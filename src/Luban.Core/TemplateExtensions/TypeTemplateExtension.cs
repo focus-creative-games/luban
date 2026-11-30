@@ -154,6 +154,6 @@ public class TypeTemplateExtension : ScriptObject
 
     public static string EscapeComment(string comment)
     {
-        return System.Web.HttpUtility.HtmlEncode(comment).Replace("\n", "<br/>");
+        return System.Web.HttpUtility.HtmlEncode(comment).ReplaceLineEndings("<br/>");
     }
 }
