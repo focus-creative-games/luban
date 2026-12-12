@@ -91,7 +91,7 @@ public class RustCodeTargetBase : TemplateCodeTargetBase
             Task.Run(() =>
             {
                 var allns = modDic.Values.Select(x => "crate::" + x.FullPath.Replace("/", "::")).ToList();
-                var allmods = modDic.Keys.Select(x => x.Replace(".", "::"));
+                var allmods = modDic.Keys.Select(x => x.Replace("/", "::"));
                 return CreateOutputFile($"{GenerationContext.Current.TopModule}/src/lib.rs", GenerateLib(ctx, allmods, allns, topMod, polymorphicBeans));
             }),
             Task.Run(() => CreateOutputFile($"{GenerationContext.Current.TopModule}/Cargo.toml", GenerateToml(ctx))),
@@ -123,23 +123,20 @@ public class RustCodeTargetBase : TemplateCodeTargetBase
         {
             var ns = item.Namespace.Split(".");
             var parent = topMod;
-            foreach (var se in ns)
+            foreach (var segment in ns)
             {
-                if (!modDic.TryGetValue(se, out mod!))
+                var fullPath = parent == topMod ? segment : $"{parent.FullPath}/{segment}";
+                if (!modDic.TryGetValue(fullPath, out mod!))
                 {
                     mod = new Mod
                     {
-                        Name = se
+                        Name = segment,
+                        FullPath = fullPath
                     };
-
-                    mod.FullPath = string.IsNullOrEmpty(parent.FullPath)
-                        ? mod.Name
-                        : $"{parent.FullPath}/{mod.Name}";
-
-                    modDic.Add(se, mod);
+                    modDic.Add(fullPath, mod);
+                    parent.SubMods.Add(mod);
                 }
 
-                parent.SubMods.Add(mod);
                 parent = mod;
             }
         }
