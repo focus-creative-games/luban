@@ -30,12 +30,13 @@
     <Nullable>disable</Nullable>
     <RootNamespace>Luban.Agent</RootNamespace>
     <Version>5.1.0</Version>
+    <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="CommandLineParser" Version="2.9.1" />
-    <PackageReference Include="NLog" Version="5.3.4" />
-    <PackageReference Include="System.Text.Encoding.CodePages" Version="10.0.11" />
+    <PackageReference Include="NLog" Version="6.2.2" />
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup>

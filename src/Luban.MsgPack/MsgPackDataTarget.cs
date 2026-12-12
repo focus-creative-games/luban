@@ -42,9 +42,10 @@ public class MsgPackDataTarget : DataTargetBase
     public override OutputFile ExportTable(DefTable table, List<Record> records)
     {
         var ms = new System.Buffers.ArrayBufferWriter<byte>();
-        var writer = new MessagePackWriter(ms);
+        var writer = new MessagePackWriter();
         WriteList(table, records, ref writer);
-        writer.Flush();
+        writer.WriteTo(ms);
+        writer.Dispose();
         return CreateOutputFile($"{table.OutputDataFile}.{OutputFileExt}", ms.WrittenSpan.ToArray());
     }
 }

@@ -86,52 +86,52 @@ class MsgPackDataVisitor
 
     public void Accept(DBool type, ref MessagePackWriter writer)
     {
-        writer.Write(type.Value);
+        writer.WriteBoolean(type.Value);
     }
 
     public void Accept(DByte type, ref MessagePackWriter writer)
     {
-        writer.Write(type.Value);
+        writer.WriteByte(type.Value);
     }
 
     public void Accept(DShort type, ref MessagePackWriter writer)
     {
-        writer.Write(type.Value);
+        writer.WriteInt16(type.Value);
     }
 
     public void Accept(DInt type, ref MessagePackWriter writer)
     {
-        writer.Write(type.Value);
+        writer.WriteInt32(type.Value);
     }
 
     public void Accept(DLong type, ref MessagePackWriter writer)
     {
-        writer.Write(type.Value);
+        writer.WriteInt64(type.Value);
     }
 
     public void Accept(DFloat type, ref MessagePackWriter writer)
     {
-        writer.Write(type.Value);
+        writer.WriteSingle(type.Value);
     }
 
     public void Accept(DDouble type, ref MessagePackWriter writer)
     {
-        writer.Write(type.Value);
+        writer.WriteDouble(type.Value);
     }
 
     public void Accept(DEnum type, ref MessagePackWriter writer)
     {
-        writer.Write(type.Value);
+        writer.WriteInt32(type.Value);
     }
 
     public void Accept(DString type, ref MessagePackWriter writer)
     {
-        writer.Write(type.Value);
+        writer.WriteString(type.Value);
     }
 
     public void Accept(DDateTime type, ref MessagePackWriter writer)
     {
-        writer.Write(type.UnixTimeOfCurrentContext());
+        writer.WriteInt64(type.UnixTimeOfCurrentContext());
     }
 
     public void Accept(DBean type, ref MessagePackWriter writer)
@@ -159,8 +159,8 @@ class MsgPackDataVisitor
         writer.WriteMapHeader(exportCount);
         if (type.Type.IsAbstractType)
         {
-            writer.Write(FieldNames.JsonTypeNameKey);
-            writer.Write(DataUtil.GetImplTypeName(type));
+            writer.WriteString(FieldNames.JsonTypeNameKey);
+            writer.WriteString(DataUtil.GetImplTypeName(type));
         }
 
         int index = 0;
@@ -171,7 +171,7 @@ class MsgPackDataVisitor
             {
                 continue;
             }
-            writer.Write(defField.Name);
+            writer.WriteString(defField.Name);
             Apply(field, ref writer);
         }
     }

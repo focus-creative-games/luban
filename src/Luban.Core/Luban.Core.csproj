@@ -40,8 +40,8 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <PackageReference Include="NLog" Version="5.3.4" />
-      <PackageReference Include="Scriban" Version="7.2.5" />
+      <PackageReference Include="NLog" Version="6.2.2" />
+      <PackageReference Include="Scriban" Version="7.6.1" />
     </ItemGroup>
 
     <ItemGroup>
