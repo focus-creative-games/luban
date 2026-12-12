@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_dispatch:
   push:
     branches: [ main, master ]
   pull_request:
@@ -9,6 +10,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    outputs:
+      generated: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v4
 
@@ -23,5 +26,99 @@ jobs:
       - name: Build
         run: dotnet build src/Luban.sln -c Release --no-restore
 
+      - name: Generate inputs for downstream compilers
+        run: python3 tests/codegen/generate.py src/Luban/bin/Release/net8.0/Luban.dll generated
+
+      - id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated
+          path: generated/
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Test
         run: dotnet test src/Luban.Tests/Luban.Tests.csproj -c Release --no-build --logger "console;verbosity=normal"
+
+      - name: Exercise Agent CLI and MCP stdio tools
+        timeout-minutes: 2
+        run: python3 tests/codegen/tooling.py
+
+  consumers:
+    needs: test
+    if: ${{ !cancelled() && needs.test.outputs.generated != '' }}
+    name: Codegen / ${{ matrix.group }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [java, node, go, rust, cpp, formats, scripts, dart]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: generated
+          path: generated
+
+      - name: Check out example runtimes
+        if: contains(fromJSON('["java","node","go","rust","cpp"]'), matrix.group)
+        uses: actions/checkout@v4
+        with:
+          repository: focus-creative-games/luban_examples
+          ref: c52e273f1f50a263e9257dddb35c8e222d9777b8
+          path: examples
+          persist-credentials: false
+          sparse-checkout: |
+            Projects/Java_bin/src/main/corelib
+            Projects/TypeScript_NodeJs_Bin/luban
+            Projects/Javascript_NodeJs_bin/luban
+            Projects/Go_bin/luban
+            Projects/Rust_bin/luban_lib
+            Projects/Cpp_rawptr_bin/luban
+            Projects/Cpp_sharedptr_bin/luban
+
+      - uses: actions/setup-java@v4
+        if: matrix.group == 'java'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Gson
+        if: matrix.group == 'java'
+        run: |
+          mvn -B -q dependency:get -Dartifact=com.google.code.gson:gson:2.11.0
+          echo "GSON_JAR=$HOME/.m2/repository/com/google/code/gson/gson/2.11.0/gson-2.11.0.jar" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        if: matrix.group == 'node'
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/codegen/node/package-lock.json
+      - uses: actions/setup-go@v5
+        if: matrix.group == 'go'
+        with:
+          go-version: '1.23.x'
+          cache: false
+      - name: Select Rust toolchain
+        if: matrix.group == 'rust'
+        run: |
+          rustup toolchain install stable --profile minimal
+          echo "RUSTUP_TOOLCHAIN=stable" >> "$GITHUB_ENV"
+      - uses: actions/setup-dotnet@v4
+        if: matrix.group == 'formats'
+        with:
+          dotnet-version: '8.0.x'
+      - name: Install schema compilers
+        if: matrix.group == 'formats'
+        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler flatbuffers-compiler
+      - name: Install script runtimes
+        if: matrix.group == 'scripts'
+        run: sudo apt-get update && sudo apt-get install -y lua5.4 php-cli
+      - uses: dart-lang/setup-dart@v1
+        if: matrix.group == 'dart'
+        with:
+          sdk: '3.7.2'
+      - name: Mount Dart's generated /gen import directory
+        if: matrix.group == 'dart'
+        run: sudo ln -s "$GITHUB_WORKSPACE/generated/dart-json" /gen
+      - name: Check generated consumers
+        run: bash tests/codegen/verify.sh "${{ matrix.group }}" generated "${{ github.workspace }}/examples"

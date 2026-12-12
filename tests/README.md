@@ -13,3 +13,27 @@ Self-contained fixtures and goldens for `src/Luban.Tests`.
 ```bash
 dotnet test src/Luban.Tests/Luban.Tests.csproj
 ```
+
+## Generated-code CI
+
+The .NET job builds the current generator, runs the data-target golden tests and
+generates fresh artifacts from `fixtures/smoke` and `fixtures/core`. Java and
+TypeScript use the latter to exercise polymorphism, singleton and indexed list
+tables, and read-only table access. Separate Linux jobs consume
+those artifacts with Java, Node.js (JS and TS), Go, Rust, C++, Dart, Python,
+PHP, Lua, protoc and flatc. The runtime sources come from the example repository
+at the revision in `.github/workflows/ci.yml`. The suite also checks CLI strict
+validation diagnostics, Agent queries and an MCP stdio request.
+
+To reproduce one group on Linux, build the generator, choose an empty output
+directory and run the corresponding toolchain with the same example revision:
+
+```bash
+dotnet build src/Luban/Luban.csproj -c Release
+python3 tests/codegen/generate.py src/Luban/bin/Release/net8.0/Luban.dll /tmp/luban-generated
+bash tests/codegen/verify.sh go /tmp/luban-generated ../luban_examples
+```
+
+The workflow contains each group's setup, including the Gson jar for Java and
+the `/gen` import directory used by the Dart generator. Engine projects run
+outside this matrix.
