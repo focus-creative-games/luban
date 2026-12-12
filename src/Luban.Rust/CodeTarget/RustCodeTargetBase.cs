@@ -164,6 +164,11 @@ public class RustCodeTargetBase : TemplateCodeTargetBase
         {
             {"__name", GenerationContext.Current.TopModule},
         };
+        if (Name == "rust-bin")
+        {
+            string path = EnvManager.Current.GetOptionOrDefault(Name, "runtimeCratePath", true, "../../luban_lib");
+            extraEnvs.Add("__runtime_crate_path", path.Replace("\\", "\\\\").Replace("\"", "\\\""));
+        }
         tplCtx.PushGlobal(extraEnvs);
         writer.Write(template.Render(tplCtx));
         return writer.ToResult(string.Empty);
