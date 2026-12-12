@@ -15,23 +15,25 @@ public final class {{__name}} {
     {{~if __this.is_map_table
      key_type = __this.key_ttype
      ~}}
-    private final java.util.HashMap<{{declaring_box_type_name key_type}}, {{declaring_box_type_name __value_type}}> _dataMap;
-    private final java.util.ArrayList<{{declaring_box_type_name __value_type}}> _dataList;
+    private final java.util.Map<{{declaring_box_type_name key_type}}, {{declaring_box_type_name __value_type}}> _dataMap;
+    private final java.util.List<{{declaring_box_type_name __value_type}}> _dataList;
     
     public {{__name}}(JsonElement _buf) {
-        _dataMap = new java.util.HashMap<{{declaring_box_type_name key_type}}, {{declaring_box_type_name __value_type}}>();
-        _dataList = new java.util.ArrayList<{{declaring_box_type_name __value_type}}>();
+        java.util.Map<{{declaring_box_type_name key_type}}, {{declaring_box_type_name __value_type}}> rowsByKey = new java.util.HashMap<>();
+        java.util.List<{{declaring_box_type_name __value_type}}> rows = new java.util.ArrayList<>();
         
         for (com.google.gson.JsonElement _e_ : _buf.getAsJsonArray()) {
             {{declaring_box_type_name __value_type}} _v;
             {{deserialize '_v' '_e_' __value_type}}
-            _dataList.add(_v);
-            _dataMap.put(_v.{{format_field_name __code_style __this.index_field.name}}, _v);
+            rows.add(_v);
+            rowsByKey.put(_v.{{format_field_name __code_style __this.index_field.name}}, _v);
         }
+        _dataMap = java.util.Collections.unmodifiableMap(rowsByKey);
+        _dataList = java.util.Collections.unmodifiableList(rows);
     }
 
-    public java.util.HashMap<{{declaring_box_type_name key_type}}, {{declaring_box_type_name __value_type}}> getDataMap() { return _dataMap; }
-    public java.util.ArrayList<{{declaring_box_type_name __value_type}}> getDataList() { return _dataList; }
+    public java.util.Map<{{declaring_box_type_name key_type}}, {{declaring_box_type_name __value_type}}> getDataMap() { return _dataMap; }
+    public java.util.List<{{declaring_box_type_name __value_type}}> getDataList() { return _dataList; }
 
 {{~if __value_type.is_dynamic~}}
     @SuppressWarnings("unchecked")
@@ -40,19 +42,20 @@ public final class {{__name}} {
     public {{declaring_box_type_name __value_type}} get({{declaring_type_name key_type}} key) { return _dataMap.get(key); }
 
     {{~else if __this.is_list_table ~}}
-    private final java.util.ArrayList<{{declaring_box_type_name __value_type}}> _dataList;
+    private final java.util.List<{{declaring_box_type_name __value_type}}> _dataList;
     
     public {{__name}}(JsonElement _buf) {
-        _dataList = new java.util.ArrayList<{{declaring_box_type_name __value_type}}>();
+        java.util.List<{{declaring_box_type_name __value_type}}> rows = new java.util.ArrayList<>();
         
         for (com.google.gson.JsonElement _e_ : _buf.getAsJsonArray()) {
             {{declaring_box_type_name __value_type}} _v;
             {{deserialize '_v' '_e_' __value_type}}
-            _dataList.add(_v);
+            rows.add(_v);
         }
+        _dataList = java.util.Collections.unmodifiableList(rows);
     }
 
-    public java.util.ArrayList<{{declaring_box_type_name __value_type}}> getDataList() { return _dataList; }
+    public java.util.List<{{declaring_box_type_name __value_type}}> getDataList() { return _dataList; }
 
     public {{declaring_box_type_name __value_type}} get(int index) { return _dataList.get(index); }
 

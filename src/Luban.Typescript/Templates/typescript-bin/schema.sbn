@@ -129,6 +129,26 @@ func table_index_getter_name
 end
 ~}}
 
+{{~for table in __tables~}}
+{{~if table.is_map_table~}}
+function _readonlyMap<K, V>(source: Map<K, V>): ReadonlyMap<K, V> {
+    const view: ReadonlyMap<K, V> = {
+        get size() { return source.size },
+        get: key => source.get(key),
+        has: key => source.has(key),
+        keys: () => source.keys(),
+        values: () => source.values(),
+        entries: () => source.entries(),
+        [Symbol.iterator]: () => source.entries(),
+        forEach: (callback, thisArg) => source.forEach((row, key) => callback.call(thisArg, row, key, view)),
+    }
+    Object.freeze(view)
+    return view
+}
+{{~break~}}
+{{~end~}}
+{{~end~}}
+
 {{~for table in __tables
     key_type = table.key_ttype
     value_type = table.value_ttype
@@ -146,22 +166,24 @@ end
 {{~end~}}
 export class {{table.name}} {
     {{~if table.is_map_table ~}}
-    private _dataMap: Map<{{declaring_type_name key_type}}, {{declaring_type_name value_type}}>
-    private _dataList: {{declaring_type_name value_type}}[]
+    private readonly _dataMap: ReadonlyMap<{{declaring_type_name key_type}}, {{declaring_type_name value_type}}>
+    private readonly _dataList: ReadonlyArray<{{declaring_type_name value_type}}>
     constructor(_buf_: ByteBuf) {
-        this._dataMap = new Map<{{declaring_type_name key_type}}, {{declaring_type_name value_type}}>()
-        this._dataList = []
+        const rowsByKey = new Map<{{declaring_type_name key_type}}, {{declaring_type_name value_type}}>()
+        const rows: {{declaring_type_name value_type}}[] = []
         for(let n = _buf_.readInt(); n > 0; n--) {
             let _v: {{declaring_type_name value_type}}
             {{deserialize '_v' '_buf_' value_type}}
-            this._dataList.push(_v)
+            rows.push(_v)
             const _key = _v.{{format_field_name __code_style table.index_field.name}}
-            this._dataMap.set(_key, _v)
+            rowsByKey.set(_key, _v)
         }
+        this._dataList = Object.freeze(rows)
+        this._dataMap = _readonlyMap(rowsByKey)
     }
 
-    getDataMap(): Map<{{declaring_type_name key_type}}, {{declaring_type_name value_type}}> { return this._dataMap; }
-    getDataList(): {{declaring_type_name value_type}}[] { return this._dataList; }
+    getDataMap(): ReadonlyMap<{{declaring_type_name key_type}}, {{declaring_type_name value_type}}> { return this._dataMap; }
+    getDataList(): ReadonlyArray<{{declaring_type_name value_type}}> { return this._dataList; }
 
     get(key: {{declaring_type_name key_type}}): {{declaring_type_name value_type}} | undefined {
         return this._dataMap.get(key); 
@@ -174,7 +196,7 @@ export class {{table.name}} {
         }
     }
     {{~else if table.is_list_table ~}}
-    private _dataList: {{declaring_type_name value_type}}[]
+    private readonly _dataList: ReadonlyArray<{{declaring_type_name value_type}}>
     {{~if table.is_union_index~}}
     private _dataMapUnion: {{unionMapType}}
     {{~else if !table.index_list.empty?~}}
@@ -184,12 +206,13 @@ export class {{table.name}} {
     {{~end~}}
     
     constructor(_buf_: ByteBuf) {
-        this._dataList = []
+        const rows: {{declaring_type_name value_type}}[] = []
         for(let n = _buf_.readInt(); n > 0; n--) {
             let _v: {{declaring_type_name value_type}}
             {{deserialize '_v' '_buf_' value_type}}
-            this._dataList.push(_v)
+            rows.push(_v)
         }
+        this._dataList = Object.freeze(rows)
     {{~if table.is_union_index~}}
         this._dataMapUnion = new Map()
         for (let _v of this._dataList) {
@@ -215,7 +238,7 @@ export class {{table.name}} {
     {{~end~}}
     }
 
-    getDataList(): {{declaring_type_name value_type}}[] { return this._dataList }
+    getDataList(): ReadonlyArray<{{declaring_type_name value_type}}> { return this._dataList }
 
     {{~if table.is_union_index~}}
     get({{table_param_def_list table}}): {{declaring_type_name value_type}} | undefined {
