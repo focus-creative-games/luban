@@ -82,6 +82,7 @@
   "error.data.map_duplicate_key": "map key:{0} is duplicated",
   "error.data.unknown_escape_mode": "unknown escape mode:{0}",
   "error.data.enum_sep_length": "enum tag sep length must be 1, but is {0}",
+  "error.data.long_out_of_range": "long value {0} is outside the safe integer range for double [{1}, {2}]",
   "error.data.invalid_bool": "{0} is not a bool value (true|1 or false|0)",
   "error.data.invalid_bool_excel": "{0} is not a bool value (true|1|y|yes or false|0|n|no)",
   "error.data.bad_string": "bad string:`{0}`",

@@ -19,6 +19,7 @@
 // SOFTWARE.
 
 using Luban.DataVisitors;
+using Luban.Diagnostics;
 using Luban.Types;
 
 namespace Luban.Datas;
@@ -27,6 +28,7 @@ public class DLong : DType<long>
 {
     public static DLong Default { get; } = new(0);
     private const int POOL_SIZE = 128;
+    private const long MaxSafeInteger = (1L << 53) - 1;
     private static readonly DLong[] s_pool = new DLong[POOL_SIZE];
 
     static DLong()
@@ -39,6 +41,10 @@ public class DLong : DType<long>
 
     public static DLong ValueOf(long x)
     {
+        if (x < -MaxSafeInteger || x > MaxSafeInteger)
+        {
+            throw new LubanException("error.data.long_out_of_range", x, -MaxSafeInteger, MaxSafeInteger);
+        }
         if (x >= 0 && x < POOL_SIZE)
         {
             return s_pool[x];
