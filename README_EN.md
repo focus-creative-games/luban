@@ -44,7 +44,7 @@ AI assets in this repo: [`ai/`](./ai/README.md).
 
 ## Developers: running tests
 
-In-repo xUnit integration tests (no dependency on external `luban_examples`):
+Building and testing Luban requires the .NET 10 SDK. Run the in-repo xUnit integration tests (no dependency on external `luban_examples`):
 
 ```bash
 dotnet test src/Luban.Tests/Luban.Tests.csproj

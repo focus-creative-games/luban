@@ -18,7 +18,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "8.0.x"
+          dotnet-version: "10.0.x"
 
       - name: Restore
         run: dotnet restore src/Luban.sln
@@ -27,7 +27,7 @@ jobs:
         run: dotnet build src/Luban.sln -c Release --no-restore
 
       - name: Generate inputs for downstream compilers
-        run: python3 tests/codegen/generate.py src/Luban/bin/Release/net8.0/Luban.dll generated
+        run: python3 tests/codegen/generate.py src/Luban/bin/Release/net10.0/Luban.dll generated
 
       - id: upload
         uses: actions/upload-artifact@v4
@@ -106,7 +106,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         if: matrix.group == 'formats'
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
       - name: Install schema compilers
         if: matrix.group == 'formats'
         run: sudo apt-get update && sudo apt-get install -y protobuf-compiler flatbuffers-compiler

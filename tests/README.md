@@ -30,7 +30,7 @@ directory and run the corresponding toolchain with the same example revision:
 
 ```bash
 dotnet build src/Luban/Luban.csproj -c Release
-python3 tests/codegen/generate.py src/Luban/bin/Release/net8.0/Luban.dll /tmp/luban-generated
+python3 tests/codegen/generate.py src/Luban/bin/Release/net10.0/Luban.dll /tmp/luban-generated
 bash tests/codegen/verify.sh go /tmp/luban-generated ../luban_examples
 ```
 

@@ -43,7 +43,7 @@ luban标准化了游戏配置开发工作流，可以极大提升策划和程序
 
 ## 开发者：运行测试
 
-主仓自带 xUnit 集成测试（不依赖外部 `luban_examples`）：
+构建和测试 Luban 需要 .NET 10 SDK。主仓自带 xUnit 集成测试（不依赖外部 `luban_examples`）：
 
 ```bash
 dotnet test src/Luban.Tests/Luban.Tests.csproj

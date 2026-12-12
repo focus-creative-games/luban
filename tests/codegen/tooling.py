@@ -9,7 +9,7 @@ CONF = Path("tests/fixtures/smoke/luban.conf").resolve()
 
 
 def release_dll(project):
-    return Path(f"src/{project}/bin/Release/net8.0/{project}.dll").resolve()
+    return Path(f"src/{project}/bin/Release/net10.0/{project}.dll").resolve()
 
 
 def agent(mode, *options):
