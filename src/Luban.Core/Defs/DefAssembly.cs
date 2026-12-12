@@ -400,9 +400,7 @@ public class DefAssembly
                 return TInt.Create(nullable, tags);
             case "int64":
             case "long":
-                return TLong.Create(nullable, tags, false);
-            case "bigint":
-                return TLong.Create(nullable, tags, true);
+                return TLong.Create(nullable, tags);
             case "float32":
             case "float":
                 return TFloat.Create(nullable, tags);

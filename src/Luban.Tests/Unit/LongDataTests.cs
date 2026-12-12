@@ -13,7 +13,7 @@ public class LongDataTests
     private static DLong Parse(long value)
     {
         using var json = JsonDocument.Parse(value.ToString(CultureInfo.InvariantCulture));
-        return (DLong)JsonDataCreator.Ins.Accept(TLong.Create(false, null, false), json.RootElement, null);
+        return (DLong)JsonDataCreator.Ins.Accept(TLong.Create(false, null), json.RootElement, null);
     }
 
     [Theory]

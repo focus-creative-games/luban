@@ -50,7 +50,7 @@ public class JsonUnderlyingDeserializeVisitor : ITypeFuncVisitor<string, string,
 
     public string Accept(TLong type, string jsonVarName, string fieldName, int depth)
     {
-        return type.IsBigInt ? $"{fieldName} = BigInt({jsonVarName})" : $"{fieldName} = {jsonVarName}";
+        return $"{fieldName} = {jsonVarName}";
     }
 
     public string Accept(TFloat type, string jsonVarName, string fieldName, int depth)
@@ -102,11 +102,6 @@ public class JsonUnderlyingDeserializeVisitor : ITypeFuncVisitor<string, string,
 
     public string Accept(TSet type, string jsonVarName, string fieldName, int depth)
     {
-        if (type.ElementType is TLong { IsBigInt: true })
-        {
-            return $"{fieldName} = new Set<bigint>({jsonVarName}.map(BigInt))";
-        }
-
         if (type.ElementType.Apply(SimpleJsonTypeVisitor.Ins))
         {
             return $"{fieldName} = {jsonVarName}";

@@ -24,18 +24,15 @@ namespace Luban.Types;
 
 public class TLong : TType
 {
-    public static TLong Create(bool isNullable, Dictionary<string, string> tags, bool isBigInt)
+    public static TLong Create(bool isNullable, Dictionary<string, string> tags)
     {
-        return new TLong(isNullable, tags, isBigInt);
+        return new TLong(isNullable, tags);
     }
 
     public override string TypeName => "long";
 
-    public bool IsBigInt { get; }
-
-    private TLong(bool isNullable, Dictionary<string, string> tags, bool isBigInt) : base(isNullable, tags)
+    private TLong(bool isNullable, Dictionary<string, string> tags) : base(isNullable, tags)
     {
-        IsBigInt = isBigInt;
     }
 
     public override bool TryParseFrom(string s)

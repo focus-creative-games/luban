@@ -47,7 +47,7 @@ public abstract class BinUnderingDeserializeVisitorBase : ITypeFuncVisitor<strin
 
     public string Accept(TLong type, string bufName, string fieldName, int depth)
     {
-        return $"{fieldName} = {bufName}.{(type.IsBigInt ? "readLong" : "readLongAsNumber")}()";
+        return $"{fieldName} = {bufName}.readLongAsNumber()";
     }
 
     public string Accept(TFloat type, string bufName, string fieldName, int depth)
