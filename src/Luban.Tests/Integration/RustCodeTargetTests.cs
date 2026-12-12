@@ -12,9 +12,11 @@ public class RustCodeTargetTests
     public void SameModuleNameUnderDifferentParentsProducesSeparateFiles(string target)
     {
         using var ws = new TempWorkspace();
-        string conf = Path.Combine(ws.Root, "luban.conf");
+        string fixture = Directory.CreateDirectory(Path.Combine(ws.Root, "fixture")).FullName;
+        string conf = Path.Combine(fixture, "luban.conf");
         File.Copy(TestPaths.FixtureConf("core"), conf);
-        string defines = Directory.CreateDirectory(Path.Combine(ws.Root, "Defines")).FullName;
+        Directory.CreateDirectory(Path.Combine(fixture, "Data"));
+        string defines = Directory.CreateDirectory(Path.Combine(fixture, "Defines")).FullName;
         foreach (var (parent, suffix) in new[] { ("a", "A"), ("b", "B") })
         {
             File.WriteAllText(Path.Combine(defines, parent + ".xml"), $"""
