@@ -57,9 +57,22 @@ public class XmlSchemaLoader : SchemaLoaderBase
         AddModule(doc);
     }
 
+    private string GetRequiredName(XElement element)
+    {
+        string name = XmlUtil.GetRequiredAttribute(element, "name");
+        ValidateIdentifier(element, "name", name);
+        return name;
+    }
+
+    private void ValidateIdentifier(XElement element, string attribute, string value)
+    {
+        StringUtil.ValidateSchemaIdentifier(value, $"{_fileName} <{element.Name.LocalName}> @{attribute}");
+    }
+
     private void AddModule(XElement me)
     {
-        var name = XmlUtil.GetOptionalAttribute(me, "name")?.Trim();
+        var name = XmlUtil.GetOptionalAttribute(me, "name").Trim();
+        ValidateIdentifier(me, "name", name);
         _namespaceStack.Push(_namespaceStack.Count > 0 ? TypeUtil.MakeFullName(_namespaceStack.Peek(), name) : name);
 
         // 加载所有module定义,允许嵌套
@@ -81,11 +94,12 @@ public class XmlSchemaLoader : SchemaLoaderBase
     protected void TryGetUpdateParent(XElement e, ref string parent)
     {
         string selfDefParent = XmlUtil.GetOptionalAttribute(e, "parent");
+        ValidateIdentifier(e, "parent", selfDefParent);
         if (!string.IsNullOrEmpty(selfDefParent))
         {
             if (!string.IsNullOrEmpty(parent))
             {
-                throw new LubanException("error.schema.nested_bean_parent", XmlUtil.GetRequiredAttribute(e, "name"), parent, selfDefParent);
+                throw new LubanException("error.schema.nested_bean_parent", GetRequiredName(e), parent, selfDefParent);
             }
             parent = selfDefParent;
         }
@@ -103,7 +117,7 @@ public class XmlSchemaLoader : SchemaLoaderBase
         var en = new RawEnum()
         {
             Source = SchemaSource.FromPath(_fileName),
-            Name = XmlUtil.GetRequiredAttribute(e, "name").Trim(),
+            Name = GetRequiredName(e),
             Namespace = CurNamespace,
             Comment = XmlUtil.GetOptionalAttribute(e, "comment"),
             IsFlags = XmlUtil.GetOptionBoolAttribute(e, "flags"),
@@ -123,7 +137,7 @@ public class XmlSchemaLoader : SchemaLoaderBase
                     XmlSchemaUtil.ValidAttrKeys(_fileName, item, _enumItemOptionalAttrs, _enumItemRequiredAttrs);
                     en.Items.Add(new EnumItem()
                     {
-                        Name = XmlUtil.GetRequiredAttribute(item, "name").Trim(),
+                        Name = GetRequiredName(item),
                         Alias = XmlUtil.GetOptionalAttribute(item, "alias"),
                         Value = XmlUtil.GetOptionalAttribute(item, "value"),
                         Comment = XmlUtil.GetOptionalAttribute(item, "comment"),
@@ -152,15 +166,17 @@ public class XmlSchemaLoader : SchemaLoaderBase
     private void AddTable(XElement e)
     {
         XmlSchemaUtil.ValidAttrKeys(_fileName, e, _tableOptionalAttrs, _tableRequireAttrs);
-        string name = XmlUtil.GetRequiredAttribute(e, "name");
+        string name = GetRequiredName(e);
         string module = CurNamespace;
         string valueType = XmlUtil.GetRequiredAttribute(e, "value");
+        ValidateIdentifier(e, "value", valueType);
         bool defineFromFile = XmlUtil.GetOptionBoolAttribute(e, "readSchemaFromFile");
         if (string.IsNullOrEmpty(TypeUtil.GetNamespace(valueType)))
         {
             valueType = TypeUtil.MakeFullName(module, valueType);
         }
         string index = XmlUtil.GetOptionalAttribute(e, "index");
+        ValidateIdentifier(e, "index", index);
         string group = XmlUtil.GetOptionalAttribute(e, "group");
         string comment = XmlUtil.GetOptionalAttribute(e, "comment");
         string input = XmlUtil.GetRequiredAttribute(e, "input");
@@ -202,7 +218,7 @@ public class XmlSchemaLoader : SchemaLoaderBase
         // }
 
         return SchemaLoaderUtil.CreateField(_fileName,
-            XmlUtil.GetRequiredAttribute(e, "name"),
+            GetRequiredName(e),
             XmlUtil.GetOptionalAttribute(e, "alias"),
             typeStr,
             XmlUtil.GetOptionalAttribute(e, "group"),
@@ -250,7 +266,7 @@ public class XmlSchemaLoader : SchemaLoaderBase
         var b = new RawBean()
         {
             Source = SchemaSource.FromPath(_fileName),
-            Name = XmlUtil.GetRequiredAttribute(e, "name"),
+            Name = GetRequiredName(e),
             Namespace = CurNamespace,
             Parent = parent,
             IsValueType = XmlUtil.GetOptionBoolAttribute(e, "valueType"),
@@ -313,7 +329,7 @@ public class XmlSchemaLoader : SchemaLoaderBase
 
     private void AddConstAlias(XElement e)
     {
-        string name = XmlUtil.GetRequiredAttribute(e, "name");
+        string name = GetRequiredName(e);
         string alias = XmlUtil.GetRequiredAttribute(e, "value");
         if (string.IsNullOrEmpty(name))
         {

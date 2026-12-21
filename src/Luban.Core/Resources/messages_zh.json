@@ -187,6 +187,7 @@
   "error.schema.excel_dir_required": "表: '{0}' valueType:'{1}' 目录:'{2}'，当 table 的 ReadSchemaFromFile 为 true 时，目录下必须有 excel 文件",
   "error.schema.input_not_found": "表 '{0}' 输入路径:'{1}' 未找到",
   "error.schema.excel_file_required": "表: '{0}' valueType:'{1}' 文件:'{2}'，当 table 的 ReadSchemaFromFile 为 true 时，文件必须是 excel 文件",
+  "error.schema.identifier_format_character": "{0}：schema 标识符包含 Unicode 格式字符 {1}，请从名称中移除。",
   "error.schema.invalid_title": "文件:{0} 标题:'{1}' 非法!",
   "error.schema.variant_field_not_found": "文件:{0} 字段:{1} 未找到，variant 字段:'{2}' 不存在!",
   "error.schema.title_type_missing": "文件:{0} 标题:'{1}' 缺失类型!",

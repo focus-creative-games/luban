@@ -19,12 +19,24 @@
 // SOFTWARE.
 
 using Luban.Diagnostics;
+using System.Globalization;
 using System.Text;
 
 namespace Luban.Utils;
 
 public static class StringUtil
 {
+    public static void ValidateSchemaIdentifier(string name, string location)
+    {
+        foreach (Rune rune in name.EnumerateRunes())
+        {
+            if (Rune.GetUnicodeCategory(rune) == UnicodeCategory.Format)
+            {
+                throw new LubanException("error.schema.identifier_format_character", location, $"U+{rune.Value:X4}");
+            }
+        }
+    }
+
     public static string CollectionToString<T>(IEnumerable<T> collection)
     {
         return string.Join(",", collection);

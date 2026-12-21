@@ -187,6 +187,7 @@
   "error.schema.excel_dir_required": "table: '{0}' valueType:'{1}' directory:'{2}', when ReadSchemaFromFile is true, the directory must contain excel files",
   "error.schema.input_not_found": "table '{0}' input path:'{1}' not found",
   "error.schema.excel_file_required": "table: '{0}' valueType:'{1}' file:'{2}', when ReadSchemaFromFile is true, the file must be an excel file",
+  "error.schema.identifier_format_character": "{0}: schema identifier contains Unicode format character {1}. Remove it from the name.",
   "error.schema.invalid_title": "file:{0} title:'{1}' is invalid!",
   "error.schema.variant_field_not_found": "file:{0} field:{1} not found for variant field:'{2}'!",
   "error.schema.title_type_missing": "file:{0} title:'{1}' type missing!",

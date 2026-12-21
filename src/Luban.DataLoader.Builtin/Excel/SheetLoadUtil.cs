@@ -299,6 +299,18 @@ public static class SheetLoadUtil
         return (titleName, tags);
     }
 
+    private static (string Name, Dictionary<string, string> Tags) ParseTitleCell(Cell cell, string text)
+    {
+        var (name, tags) = ParseNameAndMetaAttrs(text);
+        ValidateTitleName(cell, name);
+        return (name, tags);
+    }
+
+    private static void ValidateTitleName(Cell cell, string name)
+    {
+        StringUtil.ValidateSchemaIdentifier(name, $"R{cell.Row + 1}C{cell.Column + 1}");
+    }
+
     private static void ParseSubTitles(Title title, List<List<Cell>> cells, CellRange[] mergeCells, bool orientRow, int excelRowIndex)
     {
         var rowIndex = excelRowIndex - 1;
@@ -318,7 +330,7 @@ public static class SheetLoadUtil
                         {
                             continue;
                         }
-                        var (titleName, tags) = ParseNameAndMetaAttrs(nameAndAttrs);
+                        var (titleName, tags) = ParseTitleCell(titleRow[mergeCell.FromColumn], nameAndAttrs);
                         subTitle = new Title() { Name = titleName, Tags = tags, FromIndex = mergeCell.FromColumn, ToIndex = mergeCell.ToColumn };
                         //s_logger.Info("=== sheet:{sheet} title:{title}", Name, newTitle);
                     }
@@ -333,7 +345,7 @@ public static class SheetLoadUtil
                         {
                             continue;
                         }
-                        var (titleName, tags) = ParseNameAndMetaAttrs(nameAndAttrs);
+                        var (titleName, tags) = ParseTitleCell(titleRow[mergeCell.FromRow], nameAndAttrs);
                         subTitle = new Title() { Name = titleName, Tags = tags, FromIndex = mergeCell.FromRow, ToIndex = mergeCell.ToRow };
                     }
                 }
@@ -358,7 +370,7 @@ public static class SheetLoadUtil
             {
                 continue;
             }
-            var (titleName, tags) = ParseNameAndMetaAttrs(nameAndAttrs);
+            var (titleName, tags) = ParseTitleCell(titleRow[i], nameAndAttrs);
 
             Title subTitle;
             // [field,,,, field] 形成多列字段
@@ -380,6 +392,7 @@ public static class SheetLoadUtil
                     {
                         continue;
                     }
+                    ValidateTitleName(titleRow[i], endNamePair);
                     if (!endNamePair.EndsWith(']') || endNamePair[0..^1] != titleName)
                     {
                         throw new LubanException("error.excel.group_end_mismatch", titleName, endNamePair);
