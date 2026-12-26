@@ -53,7 +53,7 @@ public static class DataUtil
         //"yyyy/MM/dd HH:mm:ss", "yyyy/MM/dd HH:mm", "yyyy/MM/dd HH", "yyyy/MM/dd",
     };
 
-    public static DDateTime CreateDateTime(string x)
+    public static DDateTime CreateDateTime(string x, TimeZoneInfo timeZone = null)
     {
         DateTime dateTime = DateTime.ParseExact(
             x,
@@ -62,7 +62,7 @@ public static class DataUtil
             System.Globalization.DateTimeStyles.None
         );
         //return new DDateTime(TimeZoneInfo.ConvertTime(dateTime, TimeZoneUtil.DefaultTimeZone, TimeZoneInfo.Utc));
-        return new DDateTime(dateTime);
+        return new DDateTime(dateTime, timeZone);
     }
 
     public static string FormatDateTime(DateTime datetime)

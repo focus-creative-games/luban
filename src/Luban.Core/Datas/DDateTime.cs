@@ -30,9 +30,13 @@ public class DDateTime : DType
 
     public override string TypeName => "datetime";
 
-    public DDateTime(DateTime time)
+    public TimeZoneInfo TimeZone { get; }
+    public long UnixTime => GetUnixTime(TimeZone);
+
+    public DDateTime(DateTime time, TimeZoneInfo timeZone = null)
     {
         this.Time = time;
+        TimeZone = timeZone ?? TimeZoneUtil.GetTimeZone(null);
     }
 
     public override bool Equals(object obj)

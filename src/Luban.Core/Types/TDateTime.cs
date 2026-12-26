@@ -24,15 +24,20 @@ namespace Luban.Types;
 
 public class TDateTime : TType
 {
-    public static TDateTime Create(bool isNullable, Dictionary<string, string> tags)
+    public static TDateTime Create(bool isNullable, Dictionary<string, string> tags, TimeZoneInfo timeZone = null)
     {
-        return new TDateTime(isNullable, tags);
+        return new TDateTime(isNullable, tags, timeZone);
     }
+
+    public TimeZoneInfo TimeZone { get; }
 
     public override string TypeName => "datetime";
 
-    private TDateTime(bool isNullable, Dictionary<string, string> tags)
-        : base(isNullable, tags) { }
+    private TDateTime(bool isNullable, Dictionary<string, string> tags, TimeZoneInfo timeZone)
+        : base(isNullable, tags)
+    {
+        TimeZone = timeZone ?? Utils.TimeZoneUtil.GetTimeZone(null);
+    }
 
     public override bool TryParseFrom(string s)
     {
