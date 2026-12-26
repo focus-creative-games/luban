@@ -216,6 +216,6 @@ class YamlDataCreator : ITypeFuncVisitor<YamlNode, DefAssembly, DType>
 
     public DType Accept(TDateTime type, YamlNode x, DefAssembly y)
     {
-        return DataUtil.CreateDateTime(GetLowerTextValue(x));
+        return DataUtil.CreateDateTime(GetLowerTextValue(x), type.TimeZone);
     }
 }

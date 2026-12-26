@@ -64,7 +64,16 @@ public class RegexValidator : DataValidatorBase
     {
         if (!_regex.IsMatch(_stringGetter(data)))
         {
-            Fail(ctx, data, "error.validator.regex.mismatch", new { pattern = Args }, RecordPath, data, Source, _regex);
+            Fail(
+                ctx,
+                data,
+                "error.validator.regex.mismatch",
+                new { pattern = Args },
+                ctx.RecordPath,
+                data,
+                ctx.Source,
+                _regex
+            );
         }
     }
 }

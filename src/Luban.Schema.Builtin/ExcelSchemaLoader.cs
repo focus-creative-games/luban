@@ -35,6 +35,24 @@ namespace Luban.Schema.Builtin;
 [SchemaLoader("enum", "xlsx", "xls", "xlsm", "csv", "tsv")]
 public class ExcelSchemaLoader : SchemaLoaderBase
 {
+    private readonly DataLoader.DataLoaderManager _loaders;
+    private readonly Validator.ValidatorManager _validators;
+    private readonly SchemaManager _schema;
+    private readonly EnvManager _options;
+
+    public ExcelSchemaLoader(
+        SchemaManager schema,
+        EnvManager options,
+        DataLoader.DataLoaderManager loaders,
+        Validator.ValidatorManager validators
+    )
+    {
+        _schema = schema;
+        _options = options;
+        _loaders = loaders;
+        _validators = validators;
+    }
+
     private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
 
     public override void Load(string fileName)
@@ -102,7 +120,8 @@ public class ExcelSchemaLoader : SchemaLoaderBase
                 "default",
                 new List<string>(),
                 null,
-                null
+                null,
+                _validators
             ),
         };
         defTableRecordType.PreCompile();
@@ -110,12 +129,7 @@ public class ExcelSchemaLoader : SchemaLoaderBase
         defTableRecordType.PostCompile();
         var tableRecordType = TBean.Create(false, defTableRecordType, null);
 
-        var records = DataLoaderManager.Ins.LoadTableFile(
-            tableRecordType,
-            actualFile,
-            sheetName,
-            new Dictionary<string, string>()
-        );
+        var records = _loaders.LoadTableFile(tableRecordType, actualFile, sheetName, new Dictionary<string, string>());
         foreach (var r in records)
         {
             DBean data = r.Data;
@@ -186,7 +200,8 @@ public class ExcelSchemaLoader : SchemaLoaderBase
             "default",
             new List<string>(),
             null,
-            null
+            null,
+            _validators
         );
 
         var enumItemType = new DefBean(
@@ -247,12 +262,7 @@ public class ExcelSchemaLoader : SchemaLoaderBase
         var tableRecordType = TBean.Create(false, defTableRecordType, null);
 
         (var actualFile, var sheetName) = FileUtil.SplitFileAndSheetName(FileUtil.Standardize(fileName));
-        var records = DataLoaderManager.Ins.LoadTableFile(
-            tableRecordType,
-            actualFile,
-            sheetName,
-            new Dictionary<string, string>()
-        );
+        var records = _loaders.LoadTableFile(tableRecordType, actualFile, sheetName, new Dictionary<string, string>());
 
         foreach (var r in records)
         {
@@ -308,7 +318,8 @@ public class ExcelSchemaLoader : SchemaLoaderBase
             "default",
             new List<string>(),
             null,
-            null
+            null,
+            _validators
         );
 
         var defBeanFieldType = new DefBean(
@@ -374,12 +385,7 @@ public class ExcelSchemaLoader : SchemaLoaderBase
         defTableRecordType.PostCompile();
         var tableRecordType = TBean.Create(false, defTableRecordType, null);
         (var actualFile, var sheetName) = FileUtil.SplitFileAndSheetName(FileUtil.Standardize(fileName));
-        var records = DataLoaderManager.Ins.LoadTableFile(
-            tableRecordType,
-            actualFile,
-            sheetName,
-            new Dictionary<string, string>()
-        );
+        var records = _loaders.LoadTableFile(tableRecordType, actualFile, sheetName, new Dictionary<string, string>());
 
         foreach (var r in records)
         {

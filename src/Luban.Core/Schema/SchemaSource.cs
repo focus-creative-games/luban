@@ -37,29 +37,33 @@ public sealed class SchemaSource
     /// <summary>Log-friendly form: <c>Sheet@file</c> or just <c>file</c>.</summary>
     public string Display => string.IsNullOrEmpty(Sheet) ? File : $"{Sheet}@{File}";
 
-    public static SchemaSource Create(string file, string sheet = null)
+    public static SchemaSource Create(string file, string sheet = null, string configDir = null)
     {
         if (string.IsNullOrEmpty(file))
         {
             return null;
         }
-        return new SchemaSource { File = Relativize(file), Sheet = string.IsNullOrEmpty(sheet) ? null : sheet };
+        return new SchemaSource
+        {
+            File = Relativize(file, configDir),
+            Sheet = string.IsNullOrEmpty(sheet) ? null : sheet,
+        };
     }
 
     /// <summary>
     /// Parse <c>Sheet@path</c> (or plain path) and relativize against config dir.
     /// </summary>
-    public static SchemaSource FromPath(string fileOrSheetUrl)
+    public static SchemaSource FromPath(string fileOrSheetUrl, string configDir = null)
     {
         if (string.IsNullOrEmpty(fileOrSheetUrl))
         {
             return null;
         }
         var (file, sheet) = FileUtil.SplitFileAndSheetName(FileUtil.Standardize(fileOrSheetUrl));
-        return Create(file, sheet);
+        return Create(file, sheet, configDir);
     }
 
-    private static string Relativize(string path)
+    public static string Relativize(string path, string configDir)
     {
         path = FileUtil.Standardize(path);
         if (!Path.IsPathRooted(path))
@@ -67,11 +71,6 @@ public sealed class SchemaSource
             return path;
         }
 
-        string configDir = null;
-        if (PipelineScope.HasCurrent)
-        {
-            configDir = GenerationContext.GlobalConf?.ConfigDir;
-        }
         if (string.IsNullOrEmpty(configDir))
         {
             return path;

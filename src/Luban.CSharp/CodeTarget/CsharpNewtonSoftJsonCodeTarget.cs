@@ -30,6 +30,6 @@ public class CsharpNewtonSoftJsonCodeTarget : CsharpCodeTargetBase
     protected override void OnCreateTemplateContext(TemplateContext ctx)
     {
         base.OnCreateTemplateContext(ctx);
-        ctx.PushGlobal(new CsharpNewtonSoftJsonTemplateExtension());
+        ctx.PushGlobal(new CsharpNewtonSoftJsonTemplateExtension(Context));
     }
 }

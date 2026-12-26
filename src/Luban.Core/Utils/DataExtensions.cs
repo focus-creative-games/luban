@@ -24,8 +24,8 @@ namespace Luban.Utils;
 
 public static class DataExtensions
 {
-    public static long UnixTimeOfCurrentContext(this DDateTime dateTime)
+    public static long UnixTimeIn(this DDateTime dateTime, TimeZoneInfo timeZone)
     {
-        return dateTime.GetUnixTime(GenerationContext.Current.TimeZone);
+        return dateTime.GetUnixTime(timeZone);
     }
 }

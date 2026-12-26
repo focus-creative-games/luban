@@ -24,6 +24,10 @@ namespace Luban.OutputSaver;
 
 public abstract class OutputSaverBase : IOutputSaver
 {
+    protected EnvManager Options { get; }
+
+    protected OutputSaverBase(EnvManager options) => Options = options;
+
     public virtual string Name => GetType().GetCustomAttribute<OutputSaverAttribute>().Name;
 
     protected virtual string GetOutputDir(OutputFileManifest manifest)
@@ -32,7 +36,7 @@ public abstract class OutputSaverBase : IOutputSaver
             manifest.OutputType == OutputType.Code
                 ? BuiltinOptionNames.OutputCodeDir
                 : BuiltinOptionNames.OutputDataDir;
-        return EnvManager.Current.GetOption($"{manifest.TargetName}", optionName, true);
+        return Options.GetOption($"{manifest.TargetName}", optionName, true);
     }
 
     protected virtual void BeforeSave(OutputFileManifest outputFileManifest, string outputDir) { }

@@ -246,6 +246,6 @@ class LuaDataCreator : ITypeFuncVisitor<object, DefAssembly, DType>
 
     public DType Accept(TDateTime type, object x, DefAssembly ass)
     {
-        return DataUtil.CreateDateTime(x.ToString());
+        return DataUtil.CreateDateTime(x.ToString(), type.TimeZone);
     }
 }

@@ -25,12 +25,23 @@ namespace Luban.L10N;
 
 public class L10NManager
 {
-    public static L10NManager Ins => PipelineScope.Current.L10N;
+    private readonly CustomBehaviourManager _behaviours;
+
+    public L10NManager(CustomBehaviourManager behaviours)
+    {
+        _behaviours = behaviours;
+    }
 
     public void Init() { }
 
-    public ITextProvider CreateTextProvider(string name)
+    public ITextProvider CreateTextProvider(
+        string name,
+        GenerationContext data,
+        DataLoader.DataLoaderManager loaders,
+        Inspection.TextSourceFiles files,
+        EnvManager env
+    )
     {
-        return CustomBehaviourManager.Ins.CreateBehaviour<ITextProvider, TextProviderAttribute>(name);
+        return _behaviours.CreateBehaviour<ITextProvider, TextProviderAttribute>(name, data, loaders, files, env);
     }
 }

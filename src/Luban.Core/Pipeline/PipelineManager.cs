@@ -24,12 +24,17 @@ namespace Luban.Pipeline;
 
 public class PipelineManager
 {
-    public static PipelineManager Ins => PipelineScope.Current.Pipelines;
+    private readonly CustomBehaviourManager _behaviours;
+
+    public PipelineManager(CustomBehaviourManager behaviours)
+    {
+        _behaviours = behaviours;
+    }
 
     public void Init() { }
 
-    public IPipeline CreatePipeline(string name)
+    public IPipeline CreatePipeline(string name, RunSession session)
     {
-        return CustomBehaviourManager.Ins.CreateBehaviour<IPipeline, PipelineAttribute>(name);
+        return _behaviours.CreateBehaviour<IPipeline, PipelineAttribute>(name, session);
     }
 }

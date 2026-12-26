@@ -65,7 +65,7 @@ class ExcelStreamDataCreator : ITypeFuncVisitor<ExcelStream, DType>
         {
             return null;
         }
-        if (!LoadDataUtil.TryParseExcelByteFromNumberOrConstAlias(d.ToString(), out byte v))
+        if (!LoadDataUtil.TryParseExcelByteFromNumberOrConstAlias(type.Assembly, d.ToString(), out byte v))
         {
             throw new LubanException("error.data.invalid_byte", d);
         }
@@ -79,7 +79,7 @@ class ExcelStreamDataCreator : ITypeFuncVisitor<ExcelStream, DType>
         {
             return null;
         }
-        if (!LoadDataUtil.TryParseExcelShortFromNumberOrConstAlias(d.ToString(), out short v))
+        if (!LoadDataUtil.TryParseExcelShortFromNumberOrConstAlias(type.Assembly, d.ToString(), out short v))
         {
             throw new LubanException("error.data.invalid_short", d);
         }
@@ -101,7 +101,7 @@ class ExcelStreamDataCreator : ITypeFuncVisitor<ExcelStream, DType>
         //        return DInt.ValueOf(c);
         //    }
         //}
-        if (!LoadDataUtil.TryParseExcelIntFromNumberOrConstAlias(ds, out var v))
+        if (!LoadDataUtil.TryParseExcelIntFromNumberOrConstAlias(type.Assembly, ds, out var v))
         {
             throw new LubanException("error.data.invalid_int", d);
         }
@@ -123,7 +123,7 @@ class ExcelStreamDataCreator : ITypeFuncVisitor<ExcelStream, DType>
         //        return DLong.ValueOf(c);
         //    }
         //}
-        if (!LoadDataUtil.TryParseExcelLongFromNumberOrConstAlias(ds, out var v))
+        if (!LoadDataUtil.TryParseExcelLongFromNumberOrConstAlias(type.Assembly, ds, out var v))
         {
             throw new LubanException("error.data.invalid_long", d);
         }
@@ -196,9 +196,9 @@ class ExcelStreamDataCreator : ITypeFuncVisitor<ExcelStream, DType>
         }
         if (d is System.DateTime datetime)
         {
-            return new DDateTime(datetime);
+            return new DDateTime(datetime, type.TimeZone);
         }
-        return DataUtil.CreateDateTime(d.ToString());
+        return DataUtil.CreateDateTime(d.ToString(), type.TimeZone);
     }
 
     private List<DType> CreateBeanFields(DefBean bean, ExcelStream stream)

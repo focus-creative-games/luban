@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Types;
 using Luban.TypeVisitors;
 
@@ -25,11 +26,18 @@ namespace Luban.Rust.TypeVisitors;
 
 public class RustDeclaringBoxTypeNameVisitor : DecoratorFuncVisitor<string>
 {
-    public static readonly RustDeclaringBoxTypeNameVisitor Ins = new();
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<RustDeclaringTypeNameVisitor> _rustDeclaringTypeNameVisitor;
+
+    public RustDeclaringBoxTypeNameVisitor(CodeTargetContext context)
+    {
+        Context = context;
+        _rustDeclaringTypeNameVisitor = new(() => new RustDeclaringTypeNameVisitor(context));
+    }
 
     public override string DoAccept(TType type)
     {
-        var origin = type.Apply(RustDeclaringTypeNameVisitor.Ins);
+        var origin = type.Apply(_rustDeclaringTypeNameVisitor.Value);
         return type.IsNullable ? $"Option<{origin}>" : origin;
     }
 }

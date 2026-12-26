@@ -20,7 +20,7 @@ internal static class InspectionTestSupport
 
     public static void WithData(
         string fixture,
-        Action<PipelineScope, GenerationContext, PipelineArguments, InspectionSnapshot> action,
+        Action<RunSession, GenerationContext, PipelineArguments, InspectionSnapshot> action,
         Dictionary<string, string> variants = null
     )
     {
@@ -28,8 +28,7 @@ internal static class InspectionTestSupport
         var config = new GlobalConfigLoader().Load(
             Path.IsPathFullyQualified(fixture) ? fixture : TestPaths.FixtureConf(fixture)
         );
-        using var scope = PipelineScope.Create(new());
-        using var entered = scope.Enter();
+        var scope = RunSession.Create(new());
         scope.Config = config;
         var args = new PipelineArguments
         {
@@ -44,10 +43,10 @@ internal static class InspectionTestSupport
             ExcludeTags = new(),
         };
         scope.Validation.Start(args);
-        var ctx = SchemaCompilation.Compile(args);
+        var ctx = SchemaCompilation.Compile(args, scope);
         scope.Validation.SchemaReady(ctx);
         ctx.LoadDatas();
-        new DataValidatorContext(ctx.Assembly).ValidateTables(ctx.Tables);
+        new DataValidatorContext(ctx).ValidateTables(ctx.Tables);
         scope.Validation.Complete();
         action(scope, ctx, args, DataInspection.Capture(ctx, scope.Validation.Scope));
     }

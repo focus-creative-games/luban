@@ -18,36 +18,47 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.CSharp.TypeVisitors;
+using Luban.TemplateExtensions;
 using Luban.Types;
 using Scriban.Runtime;
 
 namespace Luban.CSharp.TemplateExtensions;
 
-public class CsharpDotNetJsonTemplateExtension : ScriptObject
+public class CsharpDotNetJsonTemplateExtension : BoundTemplateExtension
 {
-    public static string Deserialize(string fieldName, string jsonVar, TType type)
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<DotNetJsonDeserializeVisitor> _dotNetJsonDeserializeVisitor;
+
+    public CsharpDotNetJsonTemplateExtension(CodeTargetContext context)
+    {
+        Context = context;
+        _dotNetJsonDeserializeVisitor = new(() => new DotNetJsonDeserializeVisitor(context));
+    }
+
+    public string Deserialize(string fieldName, string jsonVar, TType type)
     {
         if (type.IsNullable)
         {
-            return $"{{var _j = {jsonVar}; if (_j.ValueKind != JsonValueKind.Null) {{ {type.Apply(DotNetJsonDeserializeVisitor.Ins, "_j", fieldName, 0)} }} else {{ {fieldName} = null; }} }}";
+            return $"{{var _j = {jsonVar}; if (_j.ValueKind != JsonValueKind.Null) {{ {type.Apply(_dotNetJsonDeserializeVisitor.Value, "_j", fieldName, 0)} }} else {{ {fieldName} = null; }} }}";
         }
         else
         {
-            return type.Apply(DotNetJsonDeserializeVisitor.Ins, jsonVar, fieldName, 0);
+            return type.Apply(_dotNetJsonDeserializeVisitor.Value, jsonVar, fieldName, 0);
         }
     }
 
-    public static string DeserializeField(string fieldName, string jsonVar, string jsonFieldName, TType type)
+    public string DeserializeField(string fieldName, string jsonVar, string jsonFieldName, TType type)
     {
         if (type.IsNullable)
         {
-            return $"{{if ({jsonVar}.TryGetProperty(\"{jsonFieldName}\", out var _j) && _j.ValueKind != JsonValueKind.Null) {{ {type.Apply(DotNetJsonDeserializeVisitor.Ins, "_j", fieldName, 0)} }} else {{ {fieldName} = null; }} }}";
+            return $"{{if ({jsonVar}.TryGetProperty(\"{jsonFieldName}\", out var _j) && _j.ValueKind != JsonValueKind.Null) {{ {type.Apply(_dotNetJsonDeserializeVisitor.Value, "_j", fieldName, 0)} }} else {{ {fieldName} = null; }} }}";
         }
         else
         {
             return type.Apply(
-                DotNetJsonDeserializeVisitor.Ins,
+                _dotNetJsonDeserializeVisitor.Value,
                 $"{jsonVar}.GetProperty(\"{jsonFieldName}\")",
                 fieldName,
                 0

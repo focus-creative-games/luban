@@ -32,16 +32,19 @@ public abstract class PHPCodeTargetBase : AllInOneTemplateCodeTargetBase
 
     protected override string FileSuffixName => "php";
 
-    private static readonly ICodeStyle s_codeStyle = new ConfigurableCodeStyle(
-        "pascal",
-        "pascal",
-        "camel",
-        "camel",
-        "camel",
-        "none"
-    );
+    private ICodeStyle _customStyle;
+    private ICodeStyle CustomStyle =>
+        _customStyle ??= new ConfigurableCodeStyle(
+            Context.CodeFormat,
+            "pascal",
+            "pascal",
+            "camel",
+            "camel",
+            "camel",
+            "none"
+        );
 
-    protected override ICodeStyle DefaultCodeStyle => s_codeStyle;
+    protected override ICodeStyle DefaultCodeStyle => CustomStyle;
 
     protected override string DefaultOutputFileName => "schema.php";
 

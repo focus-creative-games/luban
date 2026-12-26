@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Types;
 using Luban.TypeVisitors;
 using Luban.Utils;
@@ -26,7 +27,9 @@ namespace Luban.Rust.TypeVisitors;
 
 public class RustDeclaringTypeNameVisitor : ITypeFuncVisitor<string>
 {
-    public static readonly RustDeclaringTypeNameVisitor Ins = new();
+    protected CodeTargetContext Context { get; }
+
+    public RustDeclaringTypeNameVisitor(CodeTargetContext context) => Context = context;
 
     public string Accept(TBool type)
     {
@@ -65,7 +68,7 @@ public class RustDeclaringTypeNameVisitor : ITypeFuncVisitor<string>
 
     public string Accept(TEnum type)
     {
-        return $"crate::{(type.DefEnum.TypeNameWithTypeMapper() ?? type.DefEnum.FullName).Replace(".", "::")}";
+        return $"crate::{(type.DefEnum.TypeNameWithTypeMapper(Context.Name) ?? type.DefEnum.FullName).Replace(".", "::")}";
     }
 
     public string Accept(TString type)
@@ -82,7 +85,7 @@ public class RustDeclaringTypeNameVisitor : ITypeFuncVisitor<string>
     {
         return type.DefBean.IsAbstractType
             ? "std::sync::Arc<AbstractBase>"
-            : $"crate::{(type.DefBean.TypeNameWithTypeMapper() ?? type.DefBean.FullName).Replace(".", "::")}";
+            : $"crate::{(type.DefBean.TypeNameWithTypeMapper(Context.Name) ?? type.DefBean.FullName).Replace(".", "::")}";
     }
 
     public string Accept(TArray type)

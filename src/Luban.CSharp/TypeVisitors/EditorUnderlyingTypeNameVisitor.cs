@@ -18,13 +18,15 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Types;
 
 namespace Luban.CSharp.TypeVisitors;
 
 public class EditorUnderlyingTypeNameVisitor : UnderlyingDeclaringTypeNameVisitor
 {
-    public static new EditorUnderlyingTypeNameVisitor Ins { get; } = new();
+    public EditorUnderlyingTypeNameVisitor(CodeTargetContext context)
+        : base(context) { }
 
     public override string Accept(TDateTime type)
     {

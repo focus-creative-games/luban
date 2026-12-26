@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Types;
 using Luban.TypeVisitors;
 using Luban.Utils;
@@ -26,7 +27,14 @@ namespace Luban.Dart.TypeVisitors;
 
 class DartDeclaringTypeNameVisitor : ITypeFuncVisitor<string>
 {
-    public static DartDeclaringTypeNameVisitor Ins { get; } = new();
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<DartDeclaringBoxTypeNameVisitor> _dartDeclaringBoxTypeNameVisitor;
+
+    public DartDeclaringTypeNameVisitor(CodeTargetContext context)
+    {
+        Context = context;
+        _dartDeclaringBoxTypeNameVisitor = new(() => new DartDeclaringBoxTypeNameVisitor(context));
+    }
 
     public virtual string Accept(TBool type)
     {
@@ -65,7 +73,7 @@ class DartDeclaringTypeNameVisitor : ITypeFuncVisitor<string>
 
     public virtual string Accept(TEnum type)
     {
-        var name = type.DefEnum.TypeNameWithTypeMapper() ?? type.DefEnum.Name;
+        var name = type.DefEnum.TypeNameWithTypeMapper(Context.Name) ?? type.DefEnum.Name;
         if (type.IsNullable)
         {
             name += "?";
@@ -85,7 +93,7 @@ class DartDeclaringTypeNameVisitor : ITypeFuncVisitor<string>
 
     public string Accept(TBean type)
     {
-        var name = type.DefBean.TypeNameWithTypeMapper() ?? type.DefBean.Name;
+        var name = type.DefBean.TypeNameWithTypeMapper(Context.Name) ?? type.DefBean.Name;
         if (type.IsNullable)
         {
             name += "?";
@@ -95,21 +103,21 @@ class DartDeclaringTypeNameVisitor : ITypeFuncVisitor<string>
 
     public string Accept(TArray type)
     {
-        return $"List<{type.ElementType.Apply(DartDeclaringBoxTypeNameVisitor.Ins)}>";
+        return $"List<{type.ElementType.Apply(_dartDeclaringBoxTypeNameVisitor.Value)}>";
     }
 
     public string Accept(TList type)
     {
-        return $"List<{type.ElementType.Apply(DartDeclaringBoxTypeNameVisitor.Ins)}>";
+        return $"List<{type.ElementType.Apply(_dartDeclaringBoxTypeNameVisitor.Value)}>";
     }
 
     public string Accept(TSet type)
     {
-        return $"HashSet<{type.ElementType.Apply(DartDeclaringBoxTypeNameVisitor.Ins)}>";
+        return $"HashSet<{type.ElementType.Apply(_dartDeclaringBoxTypeNameVisitor.Value)}>";
     }
 
     public string Accept(TMap type)
     {
-        return $"Map<{type.KeyType.Apply(DartDeclaringBoxTypeNameVisitor.Ins)}, {type.ValueType.Apply(DartDeclaringBoxTypeNameVisitor.Ins)}>";
+        return $"Map<{type.KeyType.Apply(_dartDeclaringBoxTypeNameVisitor.Value)}, {type.ValueType.Apply(_dartDeclaringBoxTypeNameVisitor.Value)}>";
     }
 }

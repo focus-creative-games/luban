@@ -35,7 +35,7 @@ public class FlatBuffersSchemaTarget : AllInOneTemplateCodeTargetBase
 
     protected override string FileSuffixName => "fbs";
 
-    protected override ICodeStyle CodeStyle => CodeFormatManager.Ins.NoneCodeStyle;
+    protected override ICodeStyle CodeStyle => Context.CodeFormat.NoneCodeStyle;
 
     protected override string DefaultOutputFileName => "schema.fbs";
 
@@ -62,7 +62,7 @@ public class FlatBuffersSchemaTarget : AllInOneTemplateCodeTargetBase
     {
         ctx.PushGlobal(new FlatBuffersTemplateExtension());
 
-        var maps = CollectKeyValueEntry(GenerationContext.Current.ExportBeans).KeyValueEntries.Values;
+        var maps = CollectKeyValueEntry(Context.Data.ExportBeans).KeyValueEntries.Values;
         ctx.PushGlobal(new ScriptObject() { { "__maps", maps } });
     }
 

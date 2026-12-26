@@ -27,27 +27,39 @@ public class TableVisitor
 {
     public static TableVisitor Ins { get; } = new();
 
-    public void Visit<T>(DefTable table, IDataActionVisitor<T> visitor, T arg)
+    public void Visit<T>(GenerationContext context, DefTable table, IDataActionVisitor<T> visitor, T arg)
     {
-        var records = GenerationContext.Current.GetTableAllDataList(table);
+        var records = context.GetTableAllDataList(table);
         Visit(table, records, visitor, arg);
     }
 
-    public void Visit<T>(DefTable table, IDataActionVisitor2<T> visitor, T arg)
+    public void Visit<T>(GenerationContext context, DefTable table, IDataActionVisitor2<T> visitor, T arg)
     {
-        var records = GenerationContext.Current.GetTableAllDataList(table);
+        var records = context.GetTableAllDataList(table);
         Visit(table, records, visitor, arg);
     }
 
-    public void Visit<T1, T2>(DefTable table, IDataActionVisitor<T1, T2> visitor, T1 a1, T2 a2)
+    public void Visit<T1, T2>(
+        GenerationContext context,
+        DefTable table,
+        IDataActionVisitor<T1, T2> visitor,
+        T1 a1,
+        T2 a2
+    )
     {
-        var records = GenerationContext.Current.GetTableAllDataList(table);
+        var records = context.GetTableAllDataList(table);
         Visit(table, records, visitor, a1, a2);
     }
 
-    public void Visit<T1, T2>(DefTable table, IDataActionVisitor2<T1, T2> visitor, T1 a1, T2 a2)
+    public void Visit<T1, T2>(
+        GenerationContext context,
+        DefTable table,
+        IDataActionVisitor2<T1, T2> visitor,
+        T1 a1,
+        T2 a2
+    )
     {
-        var records = GenerationContext.Current.GetTableAllDataList(table);
+        var records = context.GetTableAllDataList(table);
         Visit(table, records, visitor, a1, a2);
     }
 

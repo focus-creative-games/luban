@@ -31,7 +31,7 @@ public abstract class JavaCodeTargetBase : TemplateCodeTargetBase
 
     protected override string FileSuffixName => "java";
 
-    protected override ICodeStyle DefaultCodeStyle => CodeFormatManager.Ins.JavaDefaultCodeStyle;
+    protected override ICodeStyle DefaultCodeStyle => Context.CodeFormat.JavaDefaultCodeStyle;
 
     private static readonly HashSet<string> s_preservedKeyWords = new()
     {
@@ -97,6 +97,6 @@ public abstract class JavaCodeTargetBase : TemplateCodeTargetBase
 
     protected override void OnCreateTemplateContext(TemplateContext ctx)
     {
-        ctx.PushGlobal(new JavaCommonTemplateExtension());
+        ctx.PushGlobal(new JavaCommonTemplateExtension(Context));
     }
 }

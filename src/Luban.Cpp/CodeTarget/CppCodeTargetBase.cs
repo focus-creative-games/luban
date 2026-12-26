@@ -33,7 +33,7 @@ public abstract class CppCodeTargetBase : TemplateCodeTargetBase
 
     protected override string FileSuffixName => "cpp";
 
-    protected override ICodeStyle DefaultCodeStyle => CodeFormatManager.Ins.CppDefaultCodeStyle;
+    protected override ICodeStyle DefaultCodeStyle => Context.CodeFormat.CppDefaultCodeStyle;
 
     private static readonly HashSet<string> s_preservedKeyWords = new HashSet<string>
     {
@@ -240,7 +240,7 @@ public abstract class CppCodeTargetBase : TemplateCodeTargetBase
 
     public override void Handle(GenerationContext ctx, OutputFileManifest manifest)
     {
-        string schemaFileNameWithoutExt = EnvManager.Current.GetOptionOrDefault(
+        string schemaFileNameWithoutExt = Context.Options.GetOptionOrDefault(
             Name,
             "schemaFileNameWithoutExt",
             true,
@@ -253,7 +253,7 @@ public abstract class CppCodeTargetBase : TemplateCodeTargetBase
         var beanTypes = ctx.ExportBeans;
 
         int typeCountPerStubFile = int.Parse(
-            EnvManager.Current.GetOptionOrDefault(Name, "typeCountPerStubFile", true, "100")
+            Context.Options.GetOptionOrDefault(Name, "typeCountPerStubFile", true, "100")
         );
 
         for (int i = 0, n = beanTypes.Count; i < n; i += typeCountPerStubFile)

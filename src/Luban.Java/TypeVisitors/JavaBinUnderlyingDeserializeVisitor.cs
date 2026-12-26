@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Types;
 using Luban.TypeVisitors;
 using Luban.Utils;
@@ -26,7 +27,16 @@ namespace Luban.Java.TypeVisitors;
 
 class JavaBinUnderlyingDeserializeVisitor : ITypeFuncVisitor<string, string, int, string>
 {
-    public static JavaBinUnderlyingDeserializeVisitor Ins { get; } = new();
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<JavaDeclaringBoxTypeNameVisitor> _javaDeclaringBoxTypeNameVisitor;
+    private readonly Lazy<JavaDeclaringTypeNameVisitor> _javaDeclaringTypeNameVisitor;
+
+    public JavaBinUnderlyingDeserializeVisitor(CodeTargetContext context)
+    {
+        Context = context;
+        _javaDeclaringBoxTypeNameVisitor = new(() => new JavaDeclaringBoxTypeNameVisitor(context));
+        _javaDeclaringTypeNameVisitor = new(() => new JavaDeclaringTypeNameVisitor(context));
+    }
 
     public string Accept(TBool type, string bufName, string fieldName, int depth)
     {
@@ -66,7 +76,7 @@ class JavaBinUnderlyingDeserializeVisitor : ITypeFuncVisitor<string, string, int
     public string Accept(TEnum type, string bufName, string fieldName, int depth)
     {
         string src = $"{bufName}.readInt()";
-        string constructor = type.DefEnum.TypeConstructorWithTypeMapper();
+        string constructor = type.DefEnum.TypeConstructorWithTypeMapper(Context.Name);
         return $"{fieldName} = {(string.IsNullOrEmpty(constructor) ? src : $"{constructor}({src})")};";
     }
 
@@ -78,57 +88,57 @@ class JavaBinUnderlyingDeserializeVisitor : ITypeFuncVisitor<string, string, int
     public string Accept(TBean type, string bufName, string fieldName, int depth)
     {
         string src = $"{type.DefBean.FullNameWithTopModule}.deserialize({bufName})";
-        string constructor = type.DefBean.TypeConstructorWithTypeMapper();
+        string constructor = type.DefBean.TypeConstructorWithTypeMapper(Context.Name);
         return $"{fieldName} = {(string.IsNullOrEmpty(constructor) ? src : $"{constructor}({src})")};";
     }
 
     public string Accept(TArray type, string bufName, string fieldName, int depth)
     {
-        //return $"{{int n = {bufName}.readSize();{fieldName} = new {type.ElementType.Apply(JavaDeclaringTypeNameVisitor.Ins)}[n];for(int i = 0 ; i < n ; i++) {{ {type.ElementType.Apply(JavaDeclaringTypeNameVisitor.Ins)} _e;{type.ElementType.Apply(this, bufName, "_e")} {fieldName}[i] = _e;}}}}";
+        //return $"{{int n = {bufName}.readSize();{fieldName} = new {type.ElementType.Apply(_javaDeclaringTypeNameVisitor.Value)}[n];for(int i = 0 ; i < n ; i++) {{ {type.ElementType.Apply(_javaDeclaringTypeNameVisitor.Value)} _e;{type.ElementType.Apply(this, bufName, "_e")} {fieldName}[i] = _e;}}}}";
         var __n = $"__n{depth}";
         var __e = $"__e{depth}";
         var __i = $"__i{depth}";
-        var typeStr = $"{type.ElementType.Apply(JavaDeclaringTypeNameVisitor.Ins)}[{__n}]";
+        var typeStr = $"{type.ElementType.Apply(_javaDeclaringTypeNameVisitor.Value)}[{__n}]";
         if (type.Dimension > 1)
         {
-            typeStr = $"{type.FinalElementType.Apply(JavaDeclaringTypeNameVisitor.Ins)}[{__n}]";
+            typeStr = $"{type.FinalElementType.Apply(_javaDeclaringTypeNameVisitor.Value)}[{__n}]";
             for (int i = 0; i < type.Dimension - 1; i++)
             {
                 typeStr += "[]";
             }
         }
-        return $"{{int {__n} = {bufName}.readSize(); {fieldName} = new {typeStr};for(int {__i} = 0 ; {__i} < {__n} ; {__i}++) {{ {type.ElementType.Apply(JavaDeclaringTypeNameVisitor.Ins)} {__e};{type.ElementType.Apply(this, bufName, __e, depth + 1)} {fieldName}[{__i}] = {__e};}}}}";
+        return $"{{int {__n} = {bufName}.readSize(); {fieldName} = new {typeStr};for(int {__i} = 0 ; {__i} < {__n} ; {__i}++) {{ {type.ElementType.Apply(_javaDeclaringTypeNameVisitor.Value)} {__e};{type.ElementType.Apply(this, bufName, __e, depth + 1)} {fieldName}[{__i}] = {__e};}}}}";
     }
 
     public string Accept(TList type, string bufName, string fieldName, int depth)
     {
-        //return $"{{int n = {bufName}.readSize();{fieldName} = new {type.Apply(JavaDeclaringTypeNameVisitor.Ins)}(n);for(int i = 0 ; i < n ; i++) {{ {type.ElementType.Apply(JavaDeclaringBoxTypeNameVisitor.Ins)} _e;  {type.ElementType.Apply(this, bufName, "_e")} {fieldName}.add(_e);}}}}";
+        //return $"{{int n = {bufName}.readSize();{fieldName} = new {type.Apply(_javaDeclaringTypeNameVisitor.Value)}(n);for(int i = 0 ; i < n ; i++) {{ {type.ElementType.Apply(_javaDeclaringBoxTypeNameVisitor.Value)} _e;  {type.ElementType.Apply(this, bufName, "_e")} {fieldName}.add(_e);}}}}";
 
         var __n = $"__n{depth}";
         var __e = $"__e{depth}";
         var __i = $"__i{depth}";
-        return $"{{int {__n} = {bufName}.readSize(); {fieldName} = new {type.Apply(JavaDeclaringTypeNameVisitor.Ins)}({__n});for(int {__i} = 0 ; {__i} < {__n} ; {__i}++) {{ {type.ElementType.Apply(JavaDeclaringBoxTypeNameVisitor.Ins)} {__e};  {type.ElementType.Apply(this, bufName, __e, depth + 1)} {fieldName}.add({__e});}}}}";
+        return $"{{int {__n} = {bufName}.readSize(); {fieldName} = new {type.Apply(_javaDeclaringTypeNameVisitor.Value)}({__n});for(int {__i} = 0 ; {__i} < {__n} ; {__i}++) {{ {type.ElementType.Apply(_javaDeclaringBoxTypeNameVisitor.Value)} {__e};  {type.ElementType.Apply(this, bufName, __e, depth + 1)} {fieldName}.add({__e});}}}}";
     }
 
     public string Accept(TSet type, string bufName, string fieldName, int depth)
     {
-        //return $"{{int n = {bufName}.readSize();{fieldName} = new {type.Apply(JavaDeclaringTypeNameVisitor.Ins)}(n * 3 / 2);for(int i = 0 ; i < n ; i++) {{ {type.ElementType.Apply(JavaDeclaringBoxTypeNameVisitor.Ins)} _e;  {type.ElementType.Apply(this, bufName, "_e")} {fieldName}.add(_e);}}}}";
+        //return $"{{int n = {bufName}.readSize();{fieldName} = new {type.Apply(_javaDeclaringTypeNameVisitor.Value)}(n * 3 / 2);for(int i = 0 ; i < n ; i++) {{ {type.ElementType.Apply(_javaDeclaringBoxTypeNameVisitor.Value)} _e;  {type.ElementType.Apply(this, bufName, "_e")} {fieldName}.add(_e);}}}}";
 
         var __n = $"__n{depth}";
         var __e = $"__e{depth}";
         var __i = $"__i{depth}";
-        return $"{{int {__n} = {bufName}.readSize(); {fieldName} = new {type.Apply(JavaDeclaringTypeNameVisitor.Ins)}({__n} * 3 / 2);for(int {__i} = 0 ; {__i} < {__n} ; {__i}++) {{ {type.ElementType.Apply(JavaDeclaringBoxTypeNameVisitor.Ins)} {__e};  {type.ElementType.Apply(this, bufName, __e, depth + 1)} {fieldName}.add({__e});}}}}";
+        return $"{{int {__n} = {bufName}.readSize(); {fieldName} = new {type.Apply(_javaDeclaringTypeNameVisitor.Value)}({__n} * 3 / 2);for(int {__i} = 0 ; {__i} < {__n} ; {__i}++) {{ {type.ElementType.Apply(_javaDeclaringBoxTypeNameVisitor.Value)} {__e};  {type.ElementType.Apply(this, bufName, __e, depth + 1)} {fieldName}.add({__e});}}}}";
     }
 
     public string Accept(TMap type, string bufName, string fieldName, int depth)
     {
-        //return $"{{int n = {bufName}.readSize();{fieldName} = new {type.Apply(JavaDeclaringTypeNameVisitor.Ins)}(n * 3 / 2);for(int i = 0 ; i < n ; i++) {{ {type.KeyType.Apply(JavaDeclaringBoxTypeNameVisitor.Ins)} _k;  {type.KeyType.Apply(this, bufName, "_k")} {type.ValueType.Apply(JavaDeclaringBoxTypeNameVisitor.Ins)} _v;  {type.ValueType.Apply(this, bufName, "_v")}     {fieldName}.put(_k, _v);}}}}";
+        //return $"{{int n = {bufName}.readSize();{fieldName} = new {type.Apply(_javaDeclaringTypeNameVisitor.Value)}(n * 3 / 2);for(int i = 0 ; i < n ; i++) {{ {type.KeyType.Apply(_javaDeclaringBoxTypeNameVisitor.Value)} _k;  {type.KeyType.Apply(this, bufName, "_k")} {type.ValueType.Apply(_javaDeclaringBoxTypeNameVisitor.Value)} _v;  {type.ValueType.Apply(this, bufName, "_v")}     {fieldName}.put(_k, _v);}}}}";
 
         var __n = $"__n{depth}";
         var __k = $"__k{depth}";
         var __v = $"__v{depth}";
         var __i = $"__i{depth}";
-        return $"{{int {__n} = {bufName}.readSize(); {fieldName} = new {type.Apply(JavaDeclaringTypeNameVisitor.Ins)}({__n} * 3 / 2);for(int {__i} = 0 ; {__i} < {__n} ; {__i}++) {{ {type.KeyType.Apply(JavaDeclaringBoxTypeNameVisitor.Ins)} {__k};  {type.KeyType.Apply(this, bufName, __k, depth + 1)} {type.ValueType.Apply(JavaDeclaringBoxTypeNameVisitor.Ins)} {__v};  {type.ValueType.Apply(this, bufName, __v, depth + 1)}     {fieldName}.put({__k}, {__v});}}}}";
+        return $"{{int {__n} = {bufName}.readSize(); {fieldName} = new {type.Apply(_javaDeclaringTypeNameVisitor.Value)}({__n} * 3 / 2);for(int {__i} = 0 ; {__i} < {__n} ; {__i}++) {{ {type.KeyType.Apply(_javaDeclaringBoxTypeNameVisitor.Value)} {__k};  {type.KeyType.Apply(this, bufName, __k, depth + 1)} {type.ValueType.Apply(_javaDeclaringBoxTypeNameVisitor.Value)} {__v};  {type.ValueType.Apply(this, bufName, __v, depth + 1)}     {fieldName}.put({__k}, {__v});}}}}";
     }
 
     public string Accept(TDateTime type, string bufName, string fieldName, int depth)

@@ -77,7 +77,7 @@ public class BinaryDataVisitor : IDataActionVisitor<ByteBuf>
 
     public void Accept(DDateTime type, ByteBuf x)
     {
-        x.WriteLong(type.UnixTimeOfCurrentContext());
+        x.WriteLong(type.UnixTime);
     }
 
     public void Accept(DBean type, ByteBuf x)

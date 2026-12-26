@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Types;
 using Luban.TypeVisitors;
 
@@ -25,7 +26,16 @@ namespace Luban.CSharp.TypeVisitors;
 
 class EditorJsonSaveUnderlying : ITypeFuncVisitor<string, string, string, int, string>
 {
-    public static EditorJsonSaveUnderlying Ins { get; } = new();
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<EditorJsonSaveUnderlying2> _editorJsonSaveUnderlying2;
+    private readonly Lazy<EditorUnderlyingTypeNameVisitor> _editorUnderlyingTypeNameVisitor;
+
+    public EditorJsonSaveUnderlying(CodeTargetContext context)
+    {
+        Context = context;
+        _editorJsonSaveUnderlying2 = new(() => new EditorJsonSaveUnderlying2(context));
+        _editorUnderlyingTypeNameVisitor = new(() => new EditorUnderlyingTypeNameVisitor(context));
+    }
 
     public string Accept(TBool type, string jsonName, string jsonFieldName, string value, int depth)
     {
@@ -79,12 +89,12 @@ class EditorJsonSaveUnderlying : ITypeFuncVisitor<string, string, string, int, s
 
     public string Accept(TBean type, string jsonName, string jsonFieldName, string value, int depth)
     {
-        return $"{{ var __bjson{depth} = new JSONObject(); {jsonName}[\"{jsonFieldName}\"] = __bjson{depth}; {type.Apply(EditorUnderlyingTypeNameVisitor.Ins)}.SaveJson{type.DefBean.Name}({value}, __bjson{depth}); }}";
+        return $"{{ var __bjson{depth} = new JSONObject(); {jsonName}[\"{jsonFieldName}\"] = __bjson{depth}; {type.Apply(_editorUnderlyingTypeNameVisitor.Value)}.SaveJson{type.DefBean.Name}({value}, __bjson{depth}); }}";
     }
 
     private string AcceptArrayLink(TType elementType, string jsonName, string jsonFieldName, string value, int depth)
     {
-        return $"{{ var __cjson{depth} = new JSONArray(); {jsonName}[\"{jsonFieldName}\"] = __cjson{depth}; foreach(var _e{depth} in {value}) {{ JSONNode __v{depth}; {elementType.Apply(EditorJsonSaveUnderlying2.Ins, $"__v{depth}", $"_e{depth}", depth + 1)} __cjson{depth}.Add(__v{depth}); }} }}";
+        return $"{{ var __cjson{depth} = new JSONArray(); {jsonName}[\"{jsonFieldName}\"] = __cjson{depth}; foreach(var _e{depth} in {value}) {{ JSONNode __v{depth}; {elementType.Apply(_editorJsonSaveUnderlying2.Value, $"__v{depth}", $"_e{depth}", depth + 1)} __cjson{depth}.Add(__v{depth}); }} }}";
     }
 
     public string Accept(TArray type, string jsonName, string jsonFieldName, string value, int depth)
@@ -104,6 +114,6 @@ class EditorJsonSaveUnderlying : ITypeFuncVisitor<string, string, string, int, s
 
     public string Accept(TMap type, string jsonName, string jsonFieldName, string value, int depth)
     {
-        return $"{{ var __cjson{depth} = new JSONArray(); {jsonName}[\"{jsonFieldName}\"] = __cjson{depth}; foreach(var _e{depth} in {value}) {{ var __entry{depth} = new JSONArray(); __cjson{depth}.Add(__entry{depth}); JSONNode __k{depth}; {type.KeyType.Apply(EditorJsonSaveUnderlying2.Ins, $"__k{depth}", $"_e{depth}.Key", depth + 1)} __entry{depth}.Add(__k{depth}); JSONNode __v{depth}; {type.ValueType.Apply(EditorJsonSaveUnderlying2.Ins, $"__v{depth}", $"_e{depth}.Value", depth + 1)} __entry{depth}.Add(__v{depth}); }}  }}";
+        return $"{{ var __cjson{depth} = new JSONArray(); {jsonName}[\"{jsonFieldName}\"] = __cjson{depth}; foreach(var _e{depth} in {value}) {{ var __entry{depth} = new JSONArray(); __cjson{depth}.Add(__entry{depth}); JSONNode __k{depth}; {type.KeyType.Apply(_editorJsonSaveUnderlying2.Value, $"__k{depth}", $"_e{depth}.Key", depth + 1)} __entry{depth}.Add(__k{depth}); JSONNode __v{depth}; {type.ValueType.Apply(_editorJsonSaveUnderlying2.Value, $"__v{depth}", $"_e{depth}.Value", depth + 1)} __entry{depth}.Add(__v{depth}); }}  }}";
     }
 }

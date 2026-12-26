@@ -61,9 +61,9 @@ public class SizeValidator : DataValidatorBase
                 data,
                 "error.validator.size.mismatch",
                 new { size = _range.RawStr, actualSize = size },
-                RecordPath,
+                ctx.RecordPath,
                 data,
-                Source,
+                ctx.Source,
                 size,
                 _range.RawStr
             );

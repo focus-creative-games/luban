@@ -36,7 +36,7 @@ public class RustCodeTargetBase : TemplateCodeTargetBase
     public override string FileHeader => CommonFileHeaders.AUTO_GENERATE_RUST;
     protected override string FileSuffixName => "rs";
 
-    protected override ICodeStyle DefaultCodeStyle => CodeFormatManager.Ins.PythonDefaultCodeStyle;
+    protected override ICodeStyle DefaultCodeStyle => Context.CodeFormat.PythonDefaultCodeStyle;
 
     private static readonly HashSet<string> _preservedKeyWords =
     [
@@ -98,7 +98,7 @@ public class RustCodeTargetBase : TemplateCodeTargetBase
     protected override void OnCreateTemplateContext(TemplateContext ctx)
     {
         ctx.PushGlobal(new TypeTemplateExtension());
-        ctx.PushGlobal(new RustCommonTemplateExtension());
+        ctx.PushGlobal(new RustCommonTemplateExtension(Context));
     }
 
     public override void Handle(GenerationContext ctx, OutputFileManifest manifest)
@@ -136,11 +136,11 @@ public class RustCodeTargetBase : TemplateCodeTargetBase
                 var allns = modDic.Values.Select(x => "crate::" + x.FullPath.Replace("/", "::")).ToList();
                 var allmods = modDic.Keys.Select(x => x.Replace("/", "::"));
                 return CreateOutputFile(
-                    $"{GenerationContext.Current.TopModule}/src/lib.rs",
+                    $"{Context.Data.TopModule}/src/lib.rs",
                     GenerateLib(ctx, allmods, allns, topMod, polymorphicBeans)
                 );
             }),
-            Task.Run(() => CreateOutputFile($"{GenerationContext.Current.TopModule}/Cargo.toml", GenerateToml(ctx))),
+            Task.Run(() => CreateOutputFile($"{Context.Data.TopModule}/Cargo.toml", GenerateToml(ctx))),
         };
 
         foreach (var mod in modDic.Values)
@@ -148,7 +148,7 @@ public class RustCodeTargetBase : TemplateCodeTargetBase
             tasks.Add(
                 Task.Run(() =>
                 {
-                    var path = $"{GenerationContext.Current.TopModule}/src/{mod.FullPath}";
+                    var path = $"{Context.Data.TopModule}/src/{mod.FullPath}";
                     path += mod.SubMods.Count <= 0 ? ".rs" : "/mod.rs";
 
                     return CreateOutputFile(path, GenerateMod(ctx, mod));
@@ -205,10 +205,10 @@ public class RustCodeTargetBase : TemplateCodeTargetBase
         var writer = new CodeWriter();
         var template = GetTemplate($"toml");
         var tplCtx = CreateTemplateContext(template);
-        var extraEnvs = new ScriptObject { { "__name", GenerationContext.Current.TopModule } };
+        var extraEnvs = new ScriptObject { { "__name", Context.Data.TopModule } };
         if (Name == "rust-bin")
         {
-            string path = EnvManager.Current.GetOptionOrDefault(Name, "runtimeCratePath", true, "../../luban_lib");
+            string path = Context.Options.GetOptionOrDefault(Name, "runtimeCratePath", true, "../../luban_lib");
             extraEnvs.Add("__runtime_crate_path", path.Replace("\\", "\\\\").Replace("\"", "\\\""));
         }
         tplCtx.PushGlobal(extraEnvs);
@@ -273,10 +273,10 @@ public class RustCodeTargetBase : TemplateCodeTargetBase
 
     protected virtual void GenerateMacros(GenerationContext ctx, OutputFileManifest manifest)
     {
-        var template = TemplateManager.Ins.GetTemplateString($"{CommonTemplateSearchPath}/macros/Cargo.toml");
+        var template = Context.Templates.GetTemplateString($"{CommonTemplateSearchPath}/macros/Cargo.toml");
         var path = $"macros/Cargo.toml";
         manifest.AddFile(CreateOutputFile(path, template));
-        template = TemplateManager.Ins.GetTemplateString($"{CommonTemplateSearchPath}/macros/src/lib.rs");
+        template = Context.Templates.GetTemplateString($"{CommonTemplateSearchPath}/macros/src/lib.rs");
         path = $"macros/src/lib.rs";
         manifest.AddFile(CreateOutputFile(path, template));
     }

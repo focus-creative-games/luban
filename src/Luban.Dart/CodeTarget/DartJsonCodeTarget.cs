@@ -30,6 +30,6 @@ class DartJsonCodeTarget : DartCodeTargetBase
     protected override void OnCreateTemplateContext(TemplateContext ctx)
     {
         base.OnCreateTemplateContext(ctx);
-        ctx.PushGlobal(new DartJsonTemplateExtension());
+        ctx.PushGlobal(new DartJsonTemplateExtension(Context));
     }
 }

@@ -31,6 +31,17 @@ namespace Luban.L10N;
 [TextProvider("default")]
 public class DefaultTextProvider : ITextProvider
 {
+    private readonly GenerationContext _data;
+    private readonly EnvManager _options;
+    private readonly DataLoaderManager _loaders;
+
+    public DefaultTextProvider(GenerationContext data, EnvManager options, DataLoaderManager loaders)
+    {
+        _data = data;
+        _options = options;
+        _loaders = loaders;
+    }
+
     private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
 
     private string _keyFieldName;
@@ -44,7 +55,7 @@ public class DefaultTextProvider : ITextProvider
 
     public void Load()
     {
-        EnvManager env = EnvManager.Current;
+        EnvManager env = _options;
 
         _keyFieldName = env.GetOptionOrDefault(
             BuiltinOptionNames.L10NFamily,
@@ -120,7 +131,8 @@ public class DefaultTextProvider : ITextProvider
             "default",
             new List<string>(),
             null,
-            null
+            null,
+            _data.Assembly.Validators
         );
 
         var rawFields = new List<RawField>
@@ -153,13 +165,13 @@ public class DefaultTextProvider : ITextProvider
         defTableRecordType.PostCompile();
         var tableRecordType = TBean.Create(false, defTableRecordType, null);
 
-        string inputDataDir = GenerationContext.GetInputDataPath();
+        string inputDataDir = _data.GetInputDataPath();
         foreach (string subFile in fileName.Split(';', ','))
         {
             foreach (var atomFile in FileUtil.GetFileOrDirectory(inputDataDir, subFile))
             {
                 (var actualFile, var sheetName) = FileUtil.SplitFileAndSheetName(FileUtil.Standardize(atomFile));
-                var records = DataLoaderManager.Ins.LoadTableFile(
+                var records = _loaders.LoadTableFile(
                     tableRecordType,
                     actualFile,
                     sheetName,
@@ -196,7 +208,7 @@ public class DefaultTextProvider : ITextProvider
     private void ReportInvalidKey(Record record, string key, string code, string file)
     {
         var source = record.GetSource(_keyFieldName);
-        Luban.Pipeline.PipelineScope.Current.Validation.Add(
+        _data.Validation.Add(
             new DiagnosticItem
             {
                 Category = "validation",
@@ -218,9 +230,9 @@ public class DefaultTextProvider : ITextProvider
         if (_convertTextKeyToValue)
         {
             var trans = new TextKeyToValueTransformer(this);
-            foreach (var table in GenerationContext.Current.Tables)
+            foreach (var table in _data.Tables)
             {
-                foreach (var record in GenerationContext.Current.GetTableAllDataList(table))
+                foreach (var record in _data.GetTableAllDataList(table))
                 {
                     record.Data = (DBean)record.Data.Apply(trans, table.ValueTType);
                 }

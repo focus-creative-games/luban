@@ -27,7 +27,17 @@ namespace Luban.Validator;
 
 public class ValidatorManager
 {
-    public static ValidatorManager Ins => PipelineScope.Current.Validators;
+    private readonly CustomBehaviourManager _behaviours;
+
+    public ValidatorManager(CustomBehaviourManager behaviours, EnvManager env, Diagnostics.ValidationSession validation)
+    {
+        _behaviours = behaviours;
+        _env = env;
+        _validation = validation;
+    }
+
+    private readonly EnvManager _env;
+    private readonly Diagnostics.ValidationSession _validation;
 
     public void Init() { }
 
@@ -86,14 +96,14 @@ public class ValidatorManager
 
     public IDataValidator CreateDataValidator(string name, string args)
     {
-        var validator = CustomBehaviourManager.Ins.CreateBehaviour<IDataValidator, ValidatorAttribute>(name);
+        var validator = _behaviours.CreateBehaviour<IDataValidator, ValidatorAttribute>(name, _env, _validation);
         validator.Args = args;
         return validator;
     }
 
     public bool TryCreateDataValidator(string name, string args, out IDataValidator validator)
     {
-        if (CustomBehaviourManager.Ins.TryCreateBehaviour<IDataValidator, ValidatorAttribute>(name, out validator))
+        if (_behaviours.TryCreateBehaviour<IDataValidator, ValidatorAttribute>(name, out validator, _env, _validation))
         {
             validator.Args = args;
             return true;

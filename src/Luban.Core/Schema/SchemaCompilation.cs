@@ -30,7 +30,7 @@ namespace Luban.Schema;
 /// </summary>
 public static class SchemaCompilation
 {
-    public static GenerationContext Compile(PipelineArguments args)
+    public static GenerationContext Compile(PipelineArguments args, RunSession session)
     {
         if (args == null)
         {
@@ -42,7 +42,7 @@ public static class SchemaCompilation
         }
 
         string collectorName = string.IsNullOrWhiteSpace(args.SchemaCollector) ? "default" : args.SchemaCollector;
-        var schemaCollector = SchemaManager.Ins.CreateSchemaCollector(collectorName);
+        var schemaCollector = session.Schema.CreateSchemaCollector(collectorName);
         schemaCollector.SetVariants(args.Variants);
         schemaCollector.Load(args.Config);
         RawAssembly rawAssembly = schemaCollector.CreateRawAssembly();
@@ -52,10 +52,20 @@ public static class SchemaCompilation
             args.Target,
             args.OutputTables ?? new List<string>(),
             args.Config.Groups,
-            args.Variants
+            args.Variants,
+            session.Validators,
+            Utils.TimeZoneUtil.GetTimeZone(args.TimeZone)
         );
 
-        var ctx = new GenerationContext();
+        var ctx = new GenerationContext(
+            args.Config,
+            session.Env,
+            session.Validation,
+            session.DataLoaders,
+            session.L10N,
+            session.SourceFiles
+        );
+        session.GenerationContext = ctx;
         ctx.Init(
             new GenerationContextBuilder
             {

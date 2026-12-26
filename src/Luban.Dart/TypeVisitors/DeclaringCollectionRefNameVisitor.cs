@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Defs;
 using Luban.Diagnostics;
 using Luban.Types;
@@ -27,7 +28,14 @@ namespace Luban.Dart.TypeVisitors;
 
 class DeclaringCollectionRefNameVisitor : ITypeFuncVisitor<string>
 {
-    public static DeclaringCollectionRefNameVisitor Ins { get; } = new();
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<DartDeclaringTypeNameVisitor> _dartDeclaringTypeNameVisitor;
+
+    public DeclaringCollectionRefNameVisitor(CodeTargetContext context)
+    {
+        Context = context;
+        _dartDeclaringTypeNameVisitor = new(() => new DartDeclaringTypeNameVisitor(context));
+    }
 
     public string Accept(TBool type)
     {
@@ -89,7 +97,7 @@ class DeclaringCollectionRefNameVisitor : ITypeFuncVisitor<string>
         var refTable = GetCollectionRefTable(type);
         if (refTable != null)
         {
-            return $"List<{refTable.ValueTType.Apply(DartDeclaringTypeNameVisitor.Ins)}>";
+            return $"List<{refTable.ValueTType.Apply(_dartDeclaringTypeNameVisitor.Value)}>";
         }
         throw new LubanException("error.codegen.collection_ref_fail", $"List<{type.ElementType}>");
     }
@@ -99,7 +107,7 @@ class DeclaringCollectionRefNameVisitor : ITypeFuncVisitor<string>
         var refTable = GetCollectionRefTable(type);
         if (refTable != null)
         {
-            return $"List<{refTable.ValueTType.Apply(DartDeclaringTypeNameVisitor.Ins)}>";
+            return $"List<{refTable.ValueTType.Apply(_dartDeclaringTypeNameVisitor.Value)}>";
         }
         throw new LubanException("error.codegen.collection_ref_fail", $"List<{type.ElementType}>");
     }
@@ -109,7 +117,7 @@ class DeclaringCollectionRefNameVisitor : ITypeFuncVisitor<string>
         var refTable = GetCollectionRefTable(type);
         if (refTable != null)
         {
-            return $"HashSet<{refTable.ValueTType.Apply(DartDeclaringTypeNameVisitor.Ins)}>";
+            return $"HashSet<{refTable.ValueTType.Apply(_dartDeclaringTypeNameVisitor.Value)}>";
         }
         throw new LubanException("error.codegen.collection_ref_fail", $"HashSet<{type.ElementType}>");
     }
@@ -119,12 +127,12 @@ class DeclaringCollectionRefNameVisitor : ITypeFuncVisitor<string>
         var refTable = GetCollectionRefTable(type);
         if (refTable != null)
         {
-            return $"Map<{type.KeyType.Apply(DartDeclaringTypeNameVisitor.Ins)}, {refTable.ValueTType.Apply(DartDeclaringTypeNameVisitor.Ins)}>";
+            return $"Map<{type.KeyType.Apply(_dartDeclaringTypeNameVisitor.Value)}, {refTable.ValueTType.Apply(_dartDeclaringTypeNameVisitor.Value)}>";
         }
         throw new LubanException("error.codegen.collection_ref_fail", $"Map<{type.KeyType}, {type.ValueType}>");
     }
 
-    private static DefTable GetCollectionRefTable(TType type)
+    private DefTable GetCollectionRefTable(TType type)
     {
         var refTag = type.GetTag("ref");
         if (refTag == null)
@@ -135,7 +143,7 @@ class DeclaringCollectionRefNameVisitor : ITypeFuncVisitor<string>
         {
             return null;
         }
-        if (GenerationContext.Current.Assembly.GetCfgTable(refTag.Replace("?", "")) is { } cfgTable)
+        if (Context.Data.Assembly.GetCfgTable(refTag.Replace("?", "")) is { } cfgTable)
         {
             return cfgTable;
         }

@@ -18,35 +18,46 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.CSharp.TypeVisitors;
+using Luban.TemplateExtensions;
 using Luban.Types;
 using Scriban.Runtime;
 
 namespace Luban.CSharp.TemplateExtensions;
 
-public class CsharpSimpleJsonTemplateExtension : ScriptObject
+public class CsharpSimpleJsonTemplateExtension : BoundTemplateExtension
 {
-    public static string Deserialize(string fieldName, string jsonVar, TType type)
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<SimpleJsonDeserializeVisitor> _simpleJsonDeserializeVisitor;
+
+    public CsharpSimpleJsonTemplateExtension(CodeTargetContext context)
+    {
+        Context = context;
+        _simpleJsonDeserializeVisitor = new(() => new SimpleJsonDeserializeVisitor(context));
+    }
+
+    public string Deserialize(string fieldName, string jsonVar, TType type)
     {
         if (type.IsNullable)
         {
-            return $"{{var _j = {jsonVar}; if (_j.Tag != JSONNodeType.None && _j.Tag != JSONNodeType.NullValue) {{ {type.Apply(SimpleJsonDeserializeVisitor.Ins, "_j", fieldName, 0)} }} else {{ {fieldName} = null; }} }}";
+            return $"{{var _j = {jsonVar}; if (_j.Tag != JSONNodeType.None && _j.Tag != JSONNodeType.NullValue) {{ {type.Apply(_simpleJsonDeserializeVisitor.Value, "_j", fieldName, 0)} }} else {{ {fieldName} = null; }} }}";
         }
         else
         {
-            return type.Apply(SimpleJsonDeserializeVisitor.Ins, jsonVar, fieldName, 0);
+            return type.Apply(_simpleJsonDeserializeVisitor.Value, jsonVar, fieldName, 0);
         }
     }
 
-    public static string DeserializeField(string fieldName, string jsonVar, string jsonFieldName, TType type)
+    public string DeserializeField(string fieldName, string jsonVar, string jsonFieldName, TType type)
     {
         if (type.IsNullable)
         {
-            return $"{{ var _j = {jsonVar}[\"{jsonFieldName}\"]; if (_j.Tag != JSONNodeType.None && _j.Tag != JSONNodeType.NullValue) {{ {type.Apply(SimpleJsonDeserializeVisitor.Ins, "_j", fieldName, 0)} }} else {{ {fieldName} = null; }} }}";
+            return $"{{ var _j = {jsonVar}[\"{jsonFieldName}\"]; if (_j.Tag != JSONNodeType.None && _j.Tag != JSONNodeType.NullValue) {{ {type.Apply(_simpleJsonDeserializeVisitor.Value, "_j", fieldName, 0)} }} else {{ {fieldName} = null; }} }}";
         }
         else
         {
-            return type.Apply(SimpleJsonDeserializeVisitor.Ins, $"{jsonVar}[\"{jsonFieldName}\"]", fieldName, 0);
+            return type.Apply(_simpleJsonDeserializeVisitor.Value, $"{jsonVar}[\"{jsonFieldName}\"]", fieldName, 0);
         }
     }
 }

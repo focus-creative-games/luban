@@ -18,41 +18,58 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.CSharp.TypeVisitors;
+using Luban.TemplateExtensions;
 using Luban.Types;
 using Scriban.Runtime;
 
 namespace Luban.CSharp.TemplateExtensions;
 
-public class CsharpEditorTemplateExtension : ScriptObject
+public class CsharpEditorTemplateExtension : BoundTemplateExtension
 {
-    public static string DeclaringTypeName(TType type)
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<EditorDeclaringTypeNameVisitor> _editorDeclaringTypeNameVisitor;
+    private readonly Lazy<EditorInitValueVisitor> _editorInitValueVisitor;
+    private readonly Lazy<EditorJsonLoad> _editorJsonLoad;
+    private readonly Lazy<EditorJsonSave> _editorJsonSave;
+
+    public CsharpEditorTemplateExtension(CodeTargetContext context)
     {
-        return type.Apply(EditorDeclaringTypeNameVisitor.Ins);
+        Context = context;
+        _editorDeclaringTypeNameVisitor = new(() => new EditorDeclaringTypeNameVisitor(context));
+        _editorInitValueVisitor = new(() => new EditorInitValueVisitor(context));
+        _editorJsonLoad = new(() => new EditorJsonLoad(context));
+        _editorJsonSave = new(() => new EditorJsonSave(context));
     }
 
-    public static string Deserialize(string jsonName, string fieldName, TType type)
+    public string DeclaringTypeName(TType type)
     {
-        return $"{type.Apply(EditorJsonLoad.Ins, jsonName, fieldName, 0)}";
+        return type.Apply(_editorDeclaringTypeNameVisitor.Value);
     }
 
-    public static string Serialize(string jsonName, string jsonFieldName, string fieldName, TType type)
+    public string Deserialize(string jsonName, string fieldName, TType type)
     {
-        return $"{type.Apply(EditorJsonSave.Ins, jsonName, jsonFieldName, fieldName, 0)}";
+        return $"{type.Apply(_editorJsonLoad.Value, jsonName, fieldName, 0)}";
     }
 
-    public static bool IsRawNullable(TType type)
+    public string Serialize(string jsonName, string jsonFieldName, string fieldName, TType type)
+    {
+        return $"{type.Apply(_editorJsonSave.Value, jsonName, jsonFieldName, fieldName, 0)}";
+    }
+
+    public bool IsRawNullable(TType type)
     {
         return type.Apply(IsRawNullableTypeVisitor.Ins);
     }
 
-    public static bool NeedInit(TType type)
+    public bool NeedInit(TType type)
     {
         return type.Apply(EditorNeedInitVisitor.Ins);
     }
 
-    public static string InitValue(TType type)
+    public string InitValue(TType type)
     {
-        return type.Apply(EditorInitValueVisitor.Ins);
+        return type.Apply(_editorInitValueVisitor.Value);
     }
 }

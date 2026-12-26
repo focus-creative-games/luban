@@ -517,8 +517,7 @@ public class RecordEditorTests
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         var config = new GlobalConfigLoader().Load(Path.Combine(ws.Root, "luban.conf"));
-        using var scope = PipelineScope.Create(new());
-        using var entered = scope.Enter();
+        var scope = RunSession.Create(new());
         scope.Config = config;
         var args = new PipelineArguments
         {
@@ -532,16 +531,24 @@ public class RecordEditorTests
             CodeTargets = new(),
             DataTargets = new(),
         };
-        RecordEditor.Begin(args);
+        RecordEditor.Begin(args, scope.SourceFiles);
         scope.Validation.Start(args);
-        var ctx = SchemaCompilation.Compile(args);
+        var ctx = SchemaCompilation.Compile(args, scope);
         scope.Validation.SchemaReady(ctx);
         ctx.LoadDatas();
-        new DataValidatorContext(ctx.Assembly).ValidateTables(ctx.Tables);
+        new DataValidatorContext(ctx).ValidateTables(ctx.Tables);
         scope.Validation.Complete();
         var snapshot = DataInspection.Capture(ctx, scope.Validation.Scope);
         beforeEdit?.Invoke();
-        return RecordEditor.Run(ctx, args, snapshot, edits, options, cancellationRequested: cancellationRequested);
+        return RecordEditor.Run(
+            scope,
+            ctx,
+            args,
+            snapshot,
+            edits,
+            options,
+            cancellationRequested: cancellationRequested
+        );
     }
 
     private static InspectionSnapshot Load(TempWorkspace ws)

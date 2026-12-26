@@ -25,17 +25,24 @@ namespace Luban.DataTarget;
 
 public class DataTargetManager
 {
-    public static DataTargetManager Ins => PipelineScope.Current.DataTargets;
+    private readonly CustomBehaviourManager _behaviours;
+
+    public DataTargetManager(CustomBehaviourManager behaviours)
+    {
+        _behaviours = behaviours;
+    }
 
     public void Init() { }
 
     public IDataExporter CreateDataExporter(string name)
     {
-        return CustomBehaviourManager.Ins.CreateBehaviour<IDataExporter, DataExporterAttribute>(name);
+        return _behaviours.CreateBehaviour<IDataExporter, DataExporterAttribute>(name);
     }
 
-    public IDataTarget CreateDataTarget(string name)
+    public IDataTarget CreateDataTarget(string name, GenerationContext data, EnvManager env)
     {
-        return CustomBehaviourManager.Ins.CreateBehaviour<IDataTarget, DataTargetAttribute>(name);
+        var target = _behaviours.CreateBehaviour<IDataTarget, DataTargetAttribute>(name, env, data);
+        target.Initialize(data, env);
+        return target;
     }
 }

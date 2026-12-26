@@ -46,14 +46,14 @@ internal class TextKeyListDataTarget : DataTargetBase
 
         foreach (var table in tables)
         {
-            TableVisitor.Ins.Visit(table, visitor, textCollection);
+            TableVisitor.Ins.Visit(Data, table, visitor, textCollection);
         }
 
         var keys = textCollection.Keys.ToList();
         keys.Sort((a, b) => string.Compare(a, b, StringComparison.Ordinal));
         var content = string.Join("\n", keys);
 
-        string outputFile = EnvManager.Current.GetOption(
+        string outputFile = Options.GetOption(
             BuiltinOptionNames.L10NFamily,
             BuiltinOptionNames.L10NTextListFile,
             false

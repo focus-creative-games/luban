@@ -131,7 +131,7 @@ class MsgPackDataVisitor
 
     public void Accept(DDateTime type, ref MessagePackWriter writer)
     {
-        writer.WriteInt64(type.UnixTimeOfCurrentContext());
+        writer.WriteInt64(type.UnixTime);
     }
 
     public void Accept(DBean type, ref MessagePackWriter writer)

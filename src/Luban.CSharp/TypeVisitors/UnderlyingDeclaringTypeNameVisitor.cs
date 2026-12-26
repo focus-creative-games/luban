@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Types;
 using Luban.TypeVisitors;
 using Luban.Utils;
@@ -26,7 +27,9 @@ namespace Luban.CSharp.TypeVisitors;
 
 public class UnderlyingDeclaringTypeNameVisitor : ITypeFuncVisitor<string>
 {
-    public static UnderlyingDeclaringTypeNameVisitor Ins { get; } = new();
+    protected CodeTargetContext Context { get; }
+
+    public UnderlyingDeclaringTypeNameVisitor(CodeTargetContext context) => Context = context;
 
     public string Accept(TBool type)
     {
@@ -65,7 +68,7 @@ public class UnderlyingDeclaringTypeNameVisitor : ITypeFuncVisitor<string>
 
     public virtual string Accept(TEnum type)
     {
-        return type.DefEnum.TypeNameWithTypeMapper() ?? type.DefEnum.FullName;
+        return type.DefEnum.TypeNameWithTypeMapper(Context.Name) ?? type.DefEnum.FullName;
     }
 
     public string Accept(TString type)
@@ -75,7 +78,7 @@ public class UnderlyingDeclaringTypeNameVisitor : ITypeFuncVisitor<string>
 
     public string Accept(TBean type)
     {
-        return type.DefBean.TypeNameWithTypeMapper() ?? type.DefBean.FullName;
+        return type.DefBean.TypeNameWithTypeMapper(Context.Name) ?? type.DefBean.FullName;
     }
 
     public string Accept(TArray type)

@@ -53,7 +53,7 @@ public class FlatBuffersDataTarget : DataTargetBase
             ss,
             new JsonWriterOptions()
             {
-                Indented = !JsonDataTarget.UseCompactJson,
+                Indented = !Options.GetBoolOptionOrDefault("json", "compact", true, false),
                 SkipValidation = false,
                 Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
             }

@@ -29,7 +29,7 @@ public abstract class AllInOneTemplateCodeTargetBase : TemplateCodeTargetBase
 
     public override void Handle(GenerationContext ctx, OutputFileManifest manifest)
     {
-        string outputSchemaFileName = EnvManager.Current.GetOptionOrDefault(
+        string outputSchemaFileName = Context.Options.GetOptionOrDefault(
             Name,
             $"outputFile",
             true,

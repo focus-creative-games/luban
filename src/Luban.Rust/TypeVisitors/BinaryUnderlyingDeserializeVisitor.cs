@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Rust;
 using Luban.Rust.TemplateExtensions;
 using Luban.Rust.TypeVisitors;
@@ -28,7 +29,16 @@ namespace Luban.CSharp.TypeVisitors;
 
 public class BinaryUnderlyingDeserializeVisitor : ITypeFuncVisitor<string, string, int, string>
 {
-    public static BinaryUnderlyingDeserializeVisitor Ins { get; } = new();
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<RustCommonTemplateExtension> _rustCommonTemplateExtension;
+    private readonly Lazy<RustDeclaringTypeNameVisitor> _rustDeclaringTypeNameVisitor;
+
+    public BinaryUnderlyingDeserializeVisitor(CodeTargetContext context)
+    {
+        Context = context;
+        _rustCommonTemplateExtension = new(() => new RustCommonTemplateExtension(context));
+        _rustDeclaringTypeNameVisitor = new(() => new RustDeclaringTypeNameVisitor(context));
+    }
 
     public string Accept(TBool type, string bufName, string fieldName, int depth)
     {
@@ -68,7 +78,7 @@ public class BinaryUnderlyingDeserializeVisitor : ITypeFuncVisitor<string, strin
     public string Accept(TEnum type, string bufName, string fieldName, int depth)
     {
         return type.DefEnum.IsFlags
-            ? $"{type.Apply(RustDeclaringTypeNameVisitor.Ins)}::from_bits_truncate({bufName}.read_uint())"
+            ? $"{type.Apply(_rustDeclaringTypeNameVisitor.Value)}::from_bits_truncate({bufName}.read_uint())"
             : $"{bufName}.read_int().into()";
     }
 
@@ -85,8 +95,8 @@ public class BinaryUnderlyingDeserializeVisitor : ITypeFuncVisitor<string, strin
     public string Accept(TBean type, string bufName, string fieldName, int depth)
     {
         return type.DefBean.IsAbstractType
-            ? $"{RustCommonTemplateExtension.FullName(type.DefBean)}::new({bufName})?"
-            : $"{type.Apply(RustDeclaringTypeNameVisitor.Ins)}::new({bufName})?";
+            ? $"{_rustCommonTemplateExtension.Value.FullName(type.DefBean)}::new({bufName})?"
+            : $"{type.Apply(_rustDeclaringTypeNameVisitor.Value)}::new({bufName})?";
     }
 
     public string Accept(TArray type, string bufName, string fieldName, int depth)

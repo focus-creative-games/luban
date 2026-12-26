@@ -91,7 +91,16 @@ public class RangeValidator : DataValidatorBase
             || (_doubleRange != null && !_doubleRange.CheckInRange(_doubleGetter(data)))
         )
         {
-            Fail(ctx, data, "error.validator.range.out_of_range", new { range = Args }, RecordPath, data, Source, Args);
+            Fail(
+                ctx,
+                data,
+                "error.validator.range.out_of_range",
+                new { range = Args },
+                ctx.RecordPath,
+                data,
+                ctx.Source,
+                Args
+            );
         }
     }
 }

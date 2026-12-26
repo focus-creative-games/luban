@@ -30,6 +30,6 @@ public class RustJsonCodeTarget : RustCodeTargetBase
     protected override void OnCreateTemplateContext(TemplateContext ctx)
     {
         base.OnCreateTemplateContext(ctx);
-        ctx.PushGlobal(new RustJsonTemplateExtension());
+        ctx.PushGlobal(new RustJsonTemplateExtension(Context));
     }
 }

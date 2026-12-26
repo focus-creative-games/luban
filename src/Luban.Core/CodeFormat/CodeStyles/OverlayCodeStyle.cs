@@ -31,6 +31,7 @@ public class OverlayCodeStyle : CodeStyleBase
     private readonly INamingConventionFormatter _enumItemFormatter;
 
     public OverlayCodeStyle(
+        CodeFormatManager formats,
         ICodeStyle defaultStyle,
         string namespaceFormatterName,
         string typeFormatterName,
@@ -41,17 +42,17 @@ public class OverlayCodeStyle : CodeStyleBase
     )
     {
         _defaultStyle = defaultStyle;
-        _namespaceFormatter = CreateFormatter(namespaceFormatterName);
-        _typeFormatter = CreateFormatter(typeFormatterName);
-        _methodFormatter = CreateFormatter(methodFormatterName);
-        _propertyFormatter = CreateFormatter(propertyFormatterName);
-        _fieldFormatter = CreateFormatter(fieldFormatterName);
-        _enumItemFormatter = CreateFormatter(enumItemFormatterName);
+        _namespaceFormatter = CreateFormatter(formats, namespaceFormatterName);
+        _typeFormatter = CreateFormatter(formats, typeFormatterName);
+        _methodFormatter = CreateFormatter(formats, methodFormatterName);
+        _propertyFormatter = CreateFormatter(formats, propertyFormatterName);
+        _fieldFormatter = CreateFormatter(formats, fieldFormatterName);
+        _enumItemFormatter = CreateFormatter(formats, enumItemFormatterName);
     }
 
-    private static INamingConventionFormatter CreateFormatter(string formatterName)
+    private static INamingConventionFormatter CreateFormatter(CodeFormatManager formats, string formatterName)
     {
-        return string.IsNullOrEmpty(formatterName) ? null : CodeFormatManager.Ins.CreateFormatter(formatterName);
+        return string.IsNullOrEmpty(formatterName) ? null : formats.CreateFormatter(formatterName);
     }
 
     public override string FormatNamespace(string ns)

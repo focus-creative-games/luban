@@ -43,7 +43,7 @@ public class SchemaJsonCodeTarget : CodeTargetBase
 
     public override void Handle(GenerationContext ctx, OutputFileManifest manifest)
     {
-        string outputFile = EnvManager.Current.GetOptionOrDefault(Name, "outputFile", true, "schema.json");
+        string outputFile = Context.Options.GetOptionOrDefault(Name, "outputFile", true, "schema.json");
         manifest.AddFile(CreateOutputFile(outputFile, SchemaJsonExporter.Export(ctx)));
     }
 

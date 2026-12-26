@@ -29,7 +29,7 @@ public abstract class GdscriptCodeTargetBase : AllInOneTemplateCodeTargetBase
 {
     public override string FileHeader => CommonFileHeaders.AUTO_GENERATE_GDSCRIPT;
 
-    protected override ICodeStyle DefaultCodeStyle => CodeFormatManager.Ins.PythonDefaultCodeStyle;
+    protected override ICodeStyle DefaultCodeStyle => Context.CodeFormat.PythonDefaultCodeStyle;
 
     protected override string FileSuffixName => "gd";
 

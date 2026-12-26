@@ -30,6 +30,6 @@ public class JavaJsonCodeTarget : JavaCodeTargetBase
     protected override void OnCreateTemplateContext(TemplateContext ctx)
     {
         base.OnCreateTemplateContext(ctx);
-        ctx.PushGlobal(new JavaJsonTemplateExtension());
+        ctx.PushGlobal(new JavaJsonTemplateExtension(Context));
     }
 }

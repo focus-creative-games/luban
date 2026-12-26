@@ -58,9 +58,8 @@ public static class RecordEditor
         };
 
     /// <summary>Enable before schema/data loading so guards refer to the bytes actually parsed.</summary>
-    public static void Begin(PipelineArguments args)
+    public static void Begin(PipelineArguments args, TextSourceFiles files)
     {
-        var files = PipelineScope.Current.SourceFiles;
         files.Enabled = true;
         files.Capture(Path.Combine(args.Config.ConfigDir, args.Config.ConfigFileName));
         foreach (var import in args.Config.Imports)
@@ -70,6 +69,7 @@ public static class RecordEditor
     }
 
     public static (RecordEditResult Result, DiagnosticReport Report) Run(
+        RunSession session,
         GenerationContext ctx,
         PipelineArguments args,
         InspectionSnapshot baseline,
@@ -81,8 +81,8 @@ public static class RecordEditor
     {
         options ??= new();
         var result = new RecordEditResult { DryRun = options.DryRun };
-        var scope = PipelineScope.Current;
-        var files = scope.SourceFiles;
+        var scope = session.CreateChild();
+        var files = session.SourceFiles;
         try
         {
             if (!files.Enabled)
@@ -136,7 +136,7 @@ public static class RecordEditor
                 RecordOrigin destination = null;
                 if (edit.Op == "addRecord")
                 {
-                    destination = Destination(args, table.Name, edit, addedId--);
+                    destination = Destination(files, args, table.Name, edit, addedId--);
                 }
                 else
                 {
@@ -192,7 +192,7 @@ public static class RecordEditor
 
                 var format = formats[0];
                 if (
-                    !CustomBehaviourManager.Ins.TryCreateBehaviour<ITextDataEditor, TextDataEditorAttribute>(
+                    !scope.CustomBehaviour.TryCreateBehaviour<ITextDataEditor, TextDataEditorAttribute>(
                         format,
                         out var editor
                     )
@@ -225,7 +225,15 @@ public static class RecordEditor
                 );
             }
             result.NoChanges = replacements.Count == 0;
-            var preview = ChangePreview.Run(ctx, args, baseline, scope.Validation.Report().Validation, edits, limit);
+            var preview = ChangePreview.Run(
+                session,
+                ctx,
+                args,
+                baseline,
+                session.Validation.Report().Validation,
+                edits,
+                limit
+            );
             result.Preview = preview.Result;
             if (!preview.Report.Ok || !preview.Result.CandidateParsed || !preview.Result.CandidateIndexed)
             {
@@ -234,14 +242,14 @@ public static class RecordEditor
 
             foreach (var pair in replacements)
             {
-                files.Overlay[pair.Key] = pair.Value;
+                scope.SourceFiles.Overlay[pair.Key] = pair.Value;
             }
 
-            scope.BeginValidation(args);
+            scope.Validation.Start(args);
             GenerationContext candidate;
             try
             {
-                candidate = SchemaCompilation.Compile(args);
+                candidate = SchemaCompilation.Compile(args, scope);
                 scope.Validation.SchemaReady(candidate);
             }
             catch
@@ -250,7 +258,7 @@ public static class RecordEditor
                 throw;
             }
             candidate.LoadDatas();
-            new DataValidatorContext(candidate.Assembly).ValidateTables(candidate.Tables);
+            new DataValidatorContext(candidate).ValidateTables(candidate.Tables);
             scope.Validation.Complete();
             var report = scope.Validation.Report();
             if (!report.Ok)
@@ -377,9 +385,14 @@ public static class RecordEditor
         }
     }
 
-    private static RecordOrigin Destination(PipelineArguments args, string table, RecordEdit edit, int id)
+    private static RecordOrigin Destination(
+        TextSourceFiles files,
+        PipelineArguments args,
+        string table,
+        RecordEdit edit,
+        int id
+    )
     {
-        var files = PipelineScope.Current.SourceFiles;
         var inputs = files
             .Inputs.Where(i => i.Table == table && (edit.SourceSelector == null || edit.SourceSelector == i.Selector))
             .ToList();

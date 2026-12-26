@@ -1,0 +1,311 @@
+// Copyright 2025 Code Philosophy
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Luban.CodeTarget;
+using Luban.CSharp.TypeVisitors;
+using Luban.CustomBehaviour;
+using Luban.Defs;
+using Luban.Diagnostics;
+using Luban.Inspection;
+using Luban.Pipeline;
+using Luban.RawDefs;
+using Luban.Tests.Helpers;
+using Luban.Types;
+using Xunit;
+
+namespace Luban.Tests;
+
+public class RunSessionTests
+{
+    [Fact]
+    public void OptionsAreCopiedAtTheExecutionBoundary()
+    {
+        var values = new Dictionary<string, string> { ["value"] = "original" };
+        var options = new EnvManager(values);
+        values["value"] = "changed";
+        Assert.Equal("original", options.GetOptionRaw("value"));
+        options.SnapshotOptions()["value"] = "other";
+        Assert.Equal("original", options.GetOptionRaw("value"));
+    }
+
+    [Fact]
+    public void GenerationContextConstructionDoesNotRegisterItself()
+    {
+        var session = RunSession.Create(new(), false);
+        var context = new GenerationContext(
+            new(),
+            session.Env,
+            session.Validation,
+            session.DataLoaders,
+            session.L10N,
+            session.SourceFiles
+        );
+        Assert.Null(session.GenerationContext);
+        Assert.Same(session.Validation, context.Validation);
+    }
+
+    [Fact]
+    public async Task ConcurrentSessionsKeepIndependentValidationAndOptions()
+    {
+        var sessions = Enumerable
+            .Range(0, 8)
+            .Select(i => RunSession.Create(new() { ["id"] = i.ToString() }, false))
+            .ToArray();
+        await Task.WhenAll(
+            sessions.Select(
+                (session, index) =>
+                    Task.Run(async () =>
+                    {
+                        for (int i = 0; i <= index; i++)
+                        {
+                            await Task.Yield();
+                            session.Validation.RecordValidated(false);
+                        }
+                        Assert.Equal(index.ToString(), session.Env.GetOptionRaw("id"));
+                    })
+            )
+        );
+        for (int i = 0; i < sessions.Length; i++)
+        {
+            Assert.Equal(i + 1, sessions[i].Validation.Scope.ValidatedRecords);
+        }
+    }
+
+    [Fact]
+    public void ChildSessionsHaveIndependentDiagnosticsAndSourceOverlays()
+    {
+        var parent = RunSession.Create(new(), false);
+        parent.SourceFiles.Enabled = true;
+        parent.SourceFiles.Overlay["source"] = [1, 2];
+        parent.Validation.RecordValidated(false);
+        var child = parent.CreateChild();
+        child.Validation.RecordValidated(true);
+        child.SourceFiles.Overlay["source"][0] = 9;
+        child.SourceFiles.Overlay["new"] = [3];
+        Assert.Equal(1, parent.Validation.Scope.ValidatedRecords);
+        Assert.Equal(0, parent.Validation.Scope.UncheckedRecords);
+        Assert.Equal(0, child.Validation.Scope.ValidatedRecords);
+        Assert.Equal(1, parent.SourceFiles.Overlay["source"][0]);
+        Assert.False(parent.SourceFiles.Overlay.ContainsKey("new"));
+        Assert.NotSame(parent.DataLoaders, child.DataLoaders);
+        Assert.NotSame(parent.CustomBehaviour, child.CustomBehaviour);
+    }
+
+    [Fact]
+    public void PluginsReceiveOnlyTheirDeclaredConstructorDependencies()
+    {
+        var env = new EnvManager(new() { ["key"] = "value" });
+        var validation = new ValidationSession(env);
+        var plugin = (InjectedPlugin)PluginActivator.Create(typeof(InjectedPlugin), validation, env);
+        Assert.Same(env, plugin.Options);
+        Assert.Same(validation, plugin.Validation);
+        Assert.IsType<ParameterlessPlugin>(PluginActivator.Create(typeof(ParameterlessPlugin), env));
+        Assert.Throws<InvalidOperationException>(() => PluginActivator.Create(typeof(InjectedPlugin), env));
+        Assert.Throws<InvalidOperationException>(() =>
+            PluginActivator.Create(typeof(AmbiguousPlugin), env, validation)
+        );
+        Assert.Throws<ArgumentException>(() => PluginActivator.Create(typeof(ThrowingPlugin)));
+    }
+
+    [Fact]
+    public async Task TypeMappersAreBoundToEachCodeTargetAcrossAwaits()
+    {
+        Task work = null;
+        InspectionTestSupport.WithData("validators/range/pass", (session, data, args, snapshot) =>
+        {
+            var bean = new DefBean(
+                new RawBean
+                {
+                    Name = "Mapped",
+                    Namespace = "",
+                    Fields = new(),
+                    TypeMappers = new()
+                    {
+                        new()
+                        {
+                            Targets = new() { "server" },
+                            CodeTargets = new() { "first" },
+                            Options = new() { ["type"] = "FirstType" },
+                        },
+                        new()
+                        {
+                            Targets = new() { "server" },
+                            CodeTargets = new() { "second" },
+                            Options = new() { ["type"] = "SecondType" },
+                        },
+                    },
+                }
+            )
+            {
+                Assembly = data.Assembly,
+            };
+            var type = TBean.Create(false, bean, null);
+            work = Task.WhenAll(
+                new[] { ("first", "FirstType"), ("second", "SecondType") }.Select(pair =>
+                    Task.Run(async () =>
+                    {
+                        var context = new CodeTargetContext(
+                            pair.Item1,
+                            data,
+                            session.Env,
+                            session.CodeFormat,
+                            session.Templates
+                        );
+                        var visitor = new UnderlyingDeclaringTypeNameVisitor(context);
+                        for (int i = 0; i < 20; i++)
+                        {
+                            await Task.Yield();
+                            Assert.Equal(pair.Item2, type.Apply(visitor));
+                        }
+                    })
+                )
+            );
+        });
+        await work;
+    }
+
+    [Fact]
+    public async Task ParallelPreviewsPreserveOriginalDataAndReports()
+    {
+        Task work = null;
+        InspectionTestSupport.WithData("validators/range/pass", (session, data, args, baseline) =>
+        {
+            string originalData = JsonSerializer.Serialize(DataInspection.Capture(data), DataInspection.JsonOptions);
+            string originalReport = JsonSerializer.Serialize(session.Validation.Report());
+            var originalValidation = session.Validation;
+            work = Task.WhenAll(
+                    new[] { 20, 999 }.Select(hp =>
+                        Task.Run(() =>
+                        {
+                            var preview = ChangePreview.Run(
+                                session,
+                                data,
+                                args,
+                                baseline,
+                                session.Validation.Report().Validation,
+                                new[]
+                                {
+                                    new ProposedChange
+                                    {
+                                        Table = "TbRow",
+                                        Key = JsonValue.Create(1),
+                                        Path = "/hp",
+                                        Value = JsonValue.Create(hp),
+                                    },
+                                }
+                            );
+                            Assert.Equal(hp == 20, preview.Report.Ok);
+                            Assert.Equal(hp, Assert.Single(preview.Result.Diff.Changes).After.GetValue<int>());
+                        })
+                    )
+                )
+                .ContinueWith(
+                    task =>
+                    {
+                        task.GetAwaiter().GetResult();
+                        Assert.Same(originalValidation, session.Validation);
+                        Assert.Equal(originalReport, JsonSerializer.Serialize(session.Validation.Report()));
+                        Assert.Equal(
+                            originalData,
+                            JsonSerializer.Serialize(DataInspection.Capture(data), DataInspection.JsonOptions)
+                        );
+                        Assert.Empty(session.SourceFiles.Overlay);
+                    },
+                    TaskScheduler.Default
+                );
+        });
+        await work;
+    }
+
+    [Fact]
+    public async Task RealConcurrentRunsKeepTheirOwnValidationEvidence()
+    {
+        await Task.WhenAll(
+            Enumerable
+                .Range(0, 6)
+                .Select(index =>
+                    Task.Run(() =>
+                    {
+                        bool shouldPass = index % 2 == 0;
+                        InspectionTestSupport.WithData(
+                            "validators/range/" + (shouldPass ? "pass" : "fail"),
+                            (session, data, args, baseline) =>
+                            {
+                                var report = session.Validation.Report();
+                                Assert.Equal(shouldPass, report.Ok);
+                                Assert.Equal(!shouldPass, data.AnyValidatorFail);
+                                Assert.All(report.Errors, error => Assert.Equal("TbRow", error.Table));
+                            }
+                        );
+                    })
+                )
+        );
+    }
+
+    [Fact]
+    public void RulePositionsAreStableWhenOtherRecordsAreVisited()
+    {
+        InspectionTestSupport.WithData("validators/range/pass", (session, data, args, snapshot) =>
+        {
+            var table = data.Tables.Single();
+            var record = data.GetTableAllDataList(table).Single();
+            var first = new Validator.DataValidatorContext(
+                data,
+                new Validator.RecordValidationContext(table, record, "hp", "TbRow[1].hp", false)
+            );
+            var second = first.ForRecord(
+                new Validator.RecordValidationContext(table, record, "id", "TbRow[1].id", true)
+            );
+            Assert.Equal("hp", first.Position.FieldPath);
+            Assert.False(first.Position.IsUnchecked);
+            Assert.Equal("id", second.Position.FieldPath);
+            Assert.True(second.Position.IsUnchecked);
+            Assert.Same(first.Data, second.Data);
+        });
+    }
+
+    public sealed class InjectedPlugin
+    {
+        public EnvManager Options { get; }
+        public ValidationSession Validation { get; }
+
+        public InjectedPlugin(EnvManager options, ValidationSession validation)
+        {
+            Options = options;
+            Validation = validation;
+        }
+    }
+
+    public sealed class ParameterlessPlugin { }
+
+    public sealed class AmbiguousPlugin
+    {
+        public AmbiguousPlugin(EnvManager options) { }
+
+        public AmbiguousPlugin(ValidationSession validation) { }
+    }
+
+    public sealed class ThrowingPlugin
+    {
+        public ThrowingPlugin() => throw new ArgumentException("plugin failed");
+    }
+}

@@ -25,12 +25,17 @@ namespace Luban.PostProcess;
 
 public class PostProcessManager
 {
-    public static PostProcessManager Ins => PipelineScope.Current.PostProcesses;
+    private readonly CustomBehaviourManager _behaviours;
+
+    public PostProcessManager(CustomBehaviourManager behaviours)
+    {
+        _behaviours = behaviours;
+    }
 
     public void Init() { }
 
     public IPostProcess GetPostProcess(string name)
     {
-        return CustomBehaviourManager.Ins.CreateBehaviour<IPostProcess, PostProcessAttribute>(name);
+        return _behaviours.CreateBehaviour<IPostProcess, PostProcessAttribute>(name);
     }
 }

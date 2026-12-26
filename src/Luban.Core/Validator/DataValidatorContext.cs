@@ -30,12 +30,14 @@ public class DataValidatorContext
 {
     private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
 
-    [field: ThreadStatic]
-    public static DataValidatorVisitor CurrentVisitor { get; set; }
+    public RecordValidationContext Position { get; }
+    public GenerationContext Data { get; }
+    public ValidationSession Validation => Data.Validation;
+    public string Source => Position?.Record?.Source;
 
-    public static string CurrentRecordPath => TypeUtil.MakeFullName(CurrentVisitor.Path);
+    public string RecordPath => Position?.RecordPath;
 
-    public DefAssembly Assembly { get; }
+    public DefAssembly Assembly => Data.Assembly;
 
     public DiagnosticItem CreateDiagnostic(
         IDataValidator validator,
@@ -46,10 +48,9 @@ public class DataValidatorContext
         IEnumerable<DiagnosticSource> related = null
     )
     {
-        var visitor = CurrentVisitor;
-        var table = visitor?.CurrentTable;
-        var record = visitor?.CurrentValidateRecord;
-        var path = visitor?.FieldPath;
+        var table = Position?.Table;
+        var record = Position?.Record;
+        var path = Position?.FieldPath;
         var source = record?.GetSource(path);
         object key =
             table == null || record == null || table.IndexList.Count == 0
@@ -81,16 +82,19 @@ public class DataValidatorContext
     {
         var message = MessageCatalog.Format(code, messageArgs);
         s_logger.Error(message);
-        PipelineScope.Current.Validation.Add(CreateDiagnostic(validator, value, code, message, expected));
+        Validation.Add(CreateDiagnostic(validator, value, code, message, expected));
     }
 
     public void Run(IDataValidator validator, Luban.Types.TType type, DType value) =>
-        PipelineScope.Current.Validation.RunRule(validator, type, value, this, CurrentVisitor.IsUnchecked);
+        Validation.RunRule(validator, type, value, this, Position?.IsUnchecked ?? false);
 
-    public DataValidatorContext(DefAssembly ass)
+    public DataValidatorContext(GenerationContext data, RecordValidationContext position = null)
     {
-        this.Assembly = ass;
+        Data = data ?? throw new ArgumentNullException(nameof(data));
+        Position = position;
     }
+
+    public DataValidatorContext ForRecord(RecordValidationContext position) => new(Data, position);
 
     public void ValidateTables(IEnumerable<DefTable> tables)
     {
@@ -100,17 +104,9 @@ public class DataValidatorContext
             tasks.Add(
                 Task.Run(() =>
                 {
-                    var records = GenerationContext.Current.GetTableAllDataList(t);
+                    var records = Data.GetTableAllDataList(t);
                     var visitor = new DataValidatorVisitor(this);
-                    try
-                    {
-                        CurrentVisitor = visitor;
-                        visitor.ValidateTable(t, records);
-                    }
-                    finally
-                    {
-                        CurrentVisitor = null;
-                    }
+                    visitor.ValidateTable(t, records);
                 })
             );
         }

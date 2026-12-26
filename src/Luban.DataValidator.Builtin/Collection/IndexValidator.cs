@@ -87,9 +87,9 @@ public class IndexValidator : DataValidatorBase
                     fieldData,
                     "error.validator.index.duplicate",
                     new { uniqueField = Args },
-                    RecordPath,
+                    ctx.RecordPath,
                     data,
-                    Source,
+                    ctx.Source,
                     Args,
                     fieldData
                 );

@@ -477,26 +477,25 @@ internal static class Program
             Variants = settings.Variants ?? new(),
             TimeZone = settings.TimeZone,
         };
-        using var scope = PipelineScope.Create(xargs);
-        using var entered = scope.Enter();
+        var scope = RunSession.Create(xargs);
         scope.Config = config;
         foreach (var dir in opts.CustomTemplateDirs ?? Array.Empty<string>())
         {
-            TemplateManager.Ins.AddTemplateSearchPath(dir, true, true);
+            scope.Templates.AddTemplateSearchPath(dir, true, true);
         }
 
         try
         {
             if (mode == "edit")
             {
-                RecordEditor.Begin(arguments);
+                RecordEditor.Begin(arguments, scope.SourceFiles);
             }
 
             scope.Validation.Start(arguments);
             object result;
             if (mode == "validate")
             {
-                scope.Pipeline = scope.Pipelines.CreatePipeline(settings.Pipeline ?? "default");
+                scope.Pipeline = scope.Pipelines.CreatePipeline(settings.Pipeline ?? "default", scope);
                 scope.Pipeline.Run(arguments);
                 result = new { validated = scope.Validation.Report().Validation.ValidationPassed };
             }
@@ -505,7 +504,7 @@ internal static class Program
                 GenerationContext ctx;
                 try
                 {
-                    ctx = SchemaCompilation.Compile(arguments);
+                    ctx = SchemaCompilation.Compile(arguments, scope);
                     scope.Validation.SchemaReady(ctx);
                 }
                 catch
@@ -521,7 +520,7 @@ internal static class Program
                 else
                 {
                     ctx.LoadDatas();
-                    new DataValidatorContext(ctx.Assembly).ValidateTables(ctx.Tables);
+                    new DataValidatorContext(ctx).ValidateTables(ctx.Tables);
                     scope.Validation.Complete();
                     var snapshot = DataInspection.Capture(ctx, scope.Validation.Scope);
                     result = mode switch
@@ -565,6 +564,7 @@ internal static class Program
                             }
 
                             var edited = RecordEditor.Run(
+                                scope,
                                 ctx,
                                 arguments,
                                 snapshot,
@@ -577,6 +577,7 @@ internal static class Program
                         }
                         var changes = Read<List<ProposedChange>>(changeJson, "changes");
                         var preview = ChangePreview.Run(
+                            scope,
                             ctx,
                             arguments,
                             snapshot,

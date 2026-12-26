@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Types;
 using Luban.TypeVisitors;
 using Luban.Utils;
@@ -26,7 +27,14 @@ namespace Luban.Java.TypeVisitors;
 
 public class JavaDeclaringTypeNameVisitor : ITypeFuncVisitor<string>
 {
-    public static JavaDeclaringTypeNameVisitor Ins { get; } = new();
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<JavaDeclaringBoxTypeNameVisitor> _javaDeclaringBoxTypeNameVisitor;
+
+    public JavaDeclaringTypeNameVisitor(CodeTargetContext context)
+    {
+        Context = context;
+        _javaDeclaringBoxTypeNameVisitor = new(() => new JavaDeclaringBoxTypeNameVisitor(context));
+    }
 
     public virtual string Accept(TBool type)
     {
@@ -66,7 +74,7 @@ public class JavaDeclaringTypeNameVisitor : ITypeFuncVisitor<string>
     public virtual string Accept(TEnum type)
     {
         string src = type.IsNullable ? "Integer" : "int";
-        return type.DefEnum.TypeNameWithTypeMapper() ?? src;
+        return type.DefEnum.TypeNameWithTypeMapper(Context.Name) ?? src;
     }
 
     public string Accept(TString type)
@@ -81,7 +89,7 @@ public class JavaDeclaringTypeNameVisitor : ITypeFuncVisitor<string>
 
     public string Accept(TBean type)
     {
-        return type.DefBean.TypeNameWithTypeMapper() ?? type.DefBean.FullNameWithTopModule;
+        return type.DefBean.TypeNameWithTypeMapper(Context.Name) ?? type.DefBean.FullNameWithTopModule;
     }
 
     public string Accept(TArray type)
@@ -91,16 +99,16 @@ public class JavaDeclaringTypeNameVisitor : ITypeFuncVisitor<string>
 
     public string Accept(TList type)
     {
-        return $"java.util.ArrayList<{type.ElementType.Apply(JavaDeclaringBoxTypeNameVisitor.Ins)}>";
+        return $"java.util.ArrayList<{type.ElementType.Apply(_javaDeclaringBoxTypeNameVisitor.Value)}>";
     }
 
     public string Accept(TSet type)
     {
-        return $"java.util.HashSet<{type.ElementType.Apply(JavaDeclaringBoxTypeNameVisitor.Ins)}>";
+        return $"java.util.HashSet<{type.ElementType.Apply(_javaDeclaringBoxTypeNameVisitor.Value)}>";
     }
 
     public string Accept(TMap type)
     {
-        return $"java.util.HashMap<{type.KeyType.Apply(JavaDeclaringBoxTypeNameVisitor.Ins)}, {type.ValueType.Apply(JavaDeclaringBoxTypeNameVisitor.Ins)}>";
+        return $"java.util.HashMap<{type.KeyType.Apply(_javaDeclaringBoxTypeNameVisitor.Value)}, {type.ValueType.Apply(_javaDeclaringBoxTypeNameVisitor.Value)}>";
     }
 }

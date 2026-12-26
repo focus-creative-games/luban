@@ -29,31 +29,35 @@ namespace Luban.Schema.Builtin;
 [TableImporter("default")]
 public class DefaultTableImporter : ITableImporter
 {
+    private readonly EnvManager _options;
+    private readonly LubanConfig _config;
+
+    public DefaultTableImporter(EnvManager options, LubanConfig config)
+    {
+        _options = options;
+        _config = config;
+    }
+
     private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
 
     public List<RawTable> LoadImportTables()
     {
-        string dataDir = GenerationContext.GlobalConf.InputDataDir;
+        string dataDir = _config.InputDataDir;
 
-        string fileNamePatternStr = EnvManager.Current.GetOptionOrDefault(
+        string fileNamePatternStr = _options.GetOptionOrDefault(
             "tableImporter",
             "filePattern",
             false,
             "#([a-zA-Z0-9-._]+)(-.*)?$"
         );
-        string tableNamespaceFormatStr = EnvManager.Current.GetOptionOrDefault(
+        string tableNamespaceFormatStr = _options.GetOptionOrDefault(
             "tableImporter",
             "tableNamespaceFormat",
             false,
             "{0}"
         );
-        string tableNameFormatStr = EnvManager.Current.GetOptionOrDefault(
-            "tableImporter",
-            "tableNameFormat",
-            false,
-            "Tb{0}"
-        );
-        string valueTypeNameFormatStr = EnvManager.Current.GetOptionOrDefault(
+        string tableNameFormatStr = _options.GetOptionOrDefault("tableImporter", "tableNameFormat", false, "Tb{0}");
+        string valueTypeNameFormatStr = _options.GetOptionOrDefault(
             "tableImporter",
             "valueTypeNameFormat",
             false,

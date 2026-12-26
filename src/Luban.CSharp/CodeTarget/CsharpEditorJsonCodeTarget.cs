@@ -119,6 +119,6 @@ public class CsharpEditorJsonCodeTarget : CsharpCodeTargetBase
     protected override void OnCreateTemplateContext(TemplateContext ctx)
     {
         base.OnCreateTemplateContext(ctx);
-        ctx.PushGlobal(new CsharpEditorTemplateExtension());
+        ctx.PushGlobal(new CsharpEditorTemplateExtension(Context));
     }
 }

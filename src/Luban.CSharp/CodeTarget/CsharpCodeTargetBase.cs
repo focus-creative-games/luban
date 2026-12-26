@@ -31,7 +31,7 @@ public abstract class CsharpCodeTargetBase : TemplateCodeTargetBase
 
     protected override string FileSuffixName => "cs";
 
-    protected override ICodeStyle DefaultCodeStyle => CodeFormatManager.Ins.CsharpDefaultCodeStyle;
+    protected override ICodeStyle DefaultCodeStyle => Context.CodeFormat.CsharpDefaultCodeStyle;
 
     private static readonly HashSet<string> s_preservedKeyWords = new()
     {
@@ -123,6 +123,6 @@ public abstract class CsharpCodeTargetBase : TemplateCodeTargetBase
 
     protected override void OnCreateTemplateContext(TemplateContext ctx)
     {
-        ctx.PushGlobal(new CsharpTemplateExtension());
+        ctx.PushGlobal(new CsharpTemplateExtension(Context));
     }
 }

@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Types;
 using Luban.TypeVisitors;
 
@@ -25,17 +26,24 @@ namespace Luban.Java.TypeVisitors;
 
 public class JavaBinDeserializeVisitor : DecoratorFuncVisitor<string, string, string>
 {
-    public static JavaBinDeserializeVisitor Ins { get; } = new();
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<JavaBinUnderlyingDeserializeVisitor> _javaBinUnderlyingDeserializeVisitor;
+
+    public JavaBinDeserializeVisitor(CodeTargetContext context)
+    {
+        Context = context;
+        _javaBinUnderlyingDeserializeVisitor = new(() => new JavaBinUnderlyingDeserializeVisitor(context));
+    }
 
     public override string DoAccept(TType type, string bufName, string fieldName)
     {
         if (type.IsNullable)
         {
-            return $"if({bufName}.readBool()){{ {type.Apply(JavaBinUnderlyingDeserializeVisitor.Ins, bufName, fieldName, 0)} }} else {{ {fieldName} = null; }}";
+            return $"if({bufName}.readBool()){{ {type.Apply(_javaBinUnderlyingDeserializeVisitor.Value, bufName, fieldName, 0)} }} else {{ {fieldName} = null; }}";
         }
         else
         {
-            return type.Apply(JavaBinUnderlyingDeserializeVisitor.Ins, bufName, fieldName, 0);
+            return type.Apply(_javaBinUnderlyingDeserializeVisitor.Value, bufName, fieldName, 0);
         }
     }
 }

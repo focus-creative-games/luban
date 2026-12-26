@@ -18,41 +18,54 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.CSharp.TypeVisitors;
 using Luban.Defs;
+using Luban.TemplateExtensions;
 using Luban.Types;
 using Scriban.Runtime;
 
 namespace Luban.CSharp.TemplateExtensions;
 
-public class CsharpTemplateExtension : ScriptObject
+public class CsharpTemplateExtension : BoundTemplateExtension
 {
-    public static string DeclaringTypeName(TType type)
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<DeclaringCollectionRefNameVisitor> _declaringCollectionRefNameVisitor;
+    private readonly Lazy<DeclaringTypeNameVisitor> _declaringTypeNameVisitor;
+
+    public CsharpTemplateExtension(CodeTargetContext context)
     {
-        return type.Apply(DeclaringTypeNameVisitor.Ins);
+        Context = context;
+        _declaringCollectionRefNameVisitor = new(() => new DeclaringCollectionRefNameVisitor(context));
+        _declaringTypeNameVisitor = new(() => new DeclaringTypeNameVisitor(context));
     }
 
-    public static string DeclaringCollectionRefName(TType type)
+    public string DeclaringTypeName(TType type)
     {
-        return type.Apply(DeclaringCollectionRefNameVisitor.Ins);
+        return type.Apply(_declaringTypeNameVisitor.Value);
     }
 
-    public static string ClassOrStruct(DefBean bean)
+    public string DeclaringCollectionRefName(TType type)
+    {
+        return type.Apply(_declaringCollectionRefNameVisitor.Value);
+    }
+
+    public string ClassOrStruct(DefBean bean)
     {
         return bean.IsValueType ? "struct" : "class";
     }
 
-    public static string ClassModifier(DefBean bean)
+    public string ClassModifier(DefBean bean)
     {
         return bean.IsAbstractType ? "abstract" : "sealed";
     }
 
-    public static string MethodModifier(DefBean bean)
+    public string MethodModifier(DefBean bean)
     {
         return bean.ParentDefType != null ? "override" : (bean.IsAbstractType ? "virtual" : "");
     }
 
-    public static string NamespaceWithGraceBegin(string ns)
+    public string NamespaceWithGraceBegin(string ns)
     {
         if (string.IsNullOrEmpty(ns))
         {
@@ -61,7 +74,7 @@ public class CsharpTemplateExtension : ScriptObject
         return $"namespace {ns}\n{{";
     }
 
-    public static string NamespaceWithGraceEnd(string ns)
+    public string NamespaceWithGraceEnd(string ns)
     {
         if (string.IsNullOrEmpty(ns))
         {
@@ -70,22 +83,13 @@ public class CsharpTemplateExtension : ScriptObject
         return "}";
     }
 
-    public static string ToPrettyString(string name, TType type)
+    public string ToPrettyString(string name, TType type)
     {
         return type.Apply(DataToStringVisitor.Ins, name);
     }
 
-    public static string GetValueOfNullableType(TType type, string varName)
+    public string GetValueOfNullableType(TType type, string varName)
     {
         return type.Apply(IsRawNullableTypeVisitor.Ins) ? varName : $"{varName}.Value";
     }
-
-    // public static string RefTypeName(DefField field)
-    // {
-    //     if (field.CType.GetTag("ref") is { } value && GenerationContext.Current.Assembly.GetCfgTable(value) is { } cfgTable)
-    //     {
-    //         return cfgTable.ValueTType.Apply(DeclaringTypeNameVisitor.Ins);
-    //     }
-    //     return string.Empty;
-    // }
 }

@@ -18,29 +18,40 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Java.TypeVisitors;
+using Luban.TemplateExtensions;
 using Luban.Types;
 using Scriban.Runtime;
 
 namespace Luban.Java.TemplateExtensions;
 
-public class JavaJsonTemplateExtension : ScriptObject
+public class JavaJsonTemplateExtension : BoundTemplateExtension
 {
-    public static string Deserialize(string fieldName, string jsonVar, TType type)
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<JavaJsonUnderlyingDeserializeVisitor> _javaJsonUnderlyingDeserializeVisitor;
+
+    public JavaJsonTemplateExtension(CodeTargetContext context)
     {
-        return type.Apply(JavaJsonUnderlyingDeserializeVisitor.Ins, jsonVar, fieldName, 0);
+        Context = context;
+        _javaJsonUnderlyingDeserializeVisitor = new(() => new JavaJsonUnderlyingDeserializeVisitor(context));
     }
 
-    public static string DeserializeField(string fieldName, string jsonName, string jsonFieldName, TType type)
+    public string Deserialize(string fieldName, string jsonVar, TType type)
+    {
+        return type.Apply(_javaJsonUnderlyingDeserializeVisitor.Value, jsonVar, fieldName, 0);
+    }
+
+    public string DeserializeField(string fieldName, string jsonName, string jsonFieldName, TType type)
     {
         if (type.IsNullable)
         {
-            return $"{{ if ({jsonName}.has(\"{jsonFieldName}\") && !{jsonName}.get(\"{jsonFieldName}\").isJsonNull()) {{ {type.Apply(JavaJsonUnderlyingDeserializeVisitor.Ins, $"{jsonName}.get(\"{jsonFieldName}\")", fieldName, 0)} }} else {{ {fieldName} = null; }} }}";
+            return $"{{ if ({jsonName}.has(\"{jsonFieldName}\") && !{jsonName}.get(\"{jsonFieldName}\").isJsonNull()) {{ {type.Apply(_javaJsonUnderlyingDeserializeVisitor.Value, $"{jsonName}.get(\"{jsonFieldName}\")", fieldName, 0)} }} else {{ {fieldName} = null; }} }}";
         }
         else
         {
             return type.Apply(
-                TypeVisitors.JavaJsonUnderlyingDeserializeVisitor.Ins,
+                new TypeVisitors.JavaJsonUnderlyingDeserializeVisitor(Context),
                 $"{jsonName}.get(\"{jsonFieldName}\")",
                 fieldName,
                 0

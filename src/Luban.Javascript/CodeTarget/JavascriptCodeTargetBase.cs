@@ -31,7 +31,7 @@ public abstract class JavascriptCodeTargetBase : AllInOneTemplateCodeTargetBase
 
     protected override string FileSuffixName => "js";
 
-    protected override ICodeStyle DefaultCodeStyle => CodeFormatManager.Ins.TypescriptDefaultCodeStyle;
+    protected override ICodeStyle DefaultCodeStyle => Context.CodeFormat.TypescriptDefaultCodeStyle;
 
     protected override string DefaultOutputFileName => "schema.js";
 

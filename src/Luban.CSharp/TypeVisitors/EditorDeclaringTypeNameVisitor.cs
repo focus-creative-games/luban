@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Types;
 using Luban.TypeVisitors;
 
@@ -25,9 +26,15 @@ namespace Luban.CSharp.TypeVisitors;
 
 public class EditorDeclaringTypeNameVisitor : DeclaringTypeNameVisitor
 {
-    public static new EditorDeclaringTypeNameVisitor Ins { get; } = new();
+    private readonly Lazy<EditorUnderlyingTypeNameVisitor> _editorUnderlyingTypeNameVisitor;
 
-    protected override ITypeFuncVisitor<string> UnderlyingVisitor => EditorUnderlyingTypeNameVisitor.Ins;
+    public EditorDeclaringTypeNameVisitor(CodeTargetContext context)
+        : base(context)
+    {
+        _editorUnderlyingTypeNameVisitor = new(() => new EditorUnderlyingTypeNameVisitor(context));
+    }
+
+    protected override ITypeFuncVisitor<string> UnderlyingVisitor => _editorUnderlyingTypeNameVisitor.Value;
 
     public override string Accept(TDateTime type)
     {

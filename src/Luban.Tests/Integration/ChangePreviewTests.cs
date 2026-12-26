@@ -24,6 +24,7 @@ public class ChangePreviewTests
         WithData("validators/range/pass", (scope, ctx, args, snapshot) =>
         {
             var preview = ChangePreview.Run(
+                scope,
                 ctx,
                 args,
                 snapshot,
@@ -56,6 +57,7 @@ public class ChangePreviewTests
         WithData("validators/ref/pass", (scope, ctx, args, snapshot) =>
         {
             var preview = ChangePreview.Run(
+                scope,
                 ctx,
                 args,
                 snapshot,
@@ -101,6 +103,7 @@ public class ChangePreviewTests
                         Value = JsonNode.Parse("{\"id\":1,\"hp\":5}"),
                     };
             var preview = ChangePreview.Run(
+                scope,
                 ctx,
                 args,
                 snapshot,
@@ -119,6 +122,7 @@ public class ChangePreviewTests
         WithData("core", (scope, ctx, args, snapshot) =>
         {
             var preview = ChangePreview.Run(
+                scope,
                 ctx,
                 args,
                 snapshot,
@@ -146,6 +150,7 @@ public class ChangePreviewTests
         {
             var conflict = Assert.Throws<LubanException>(() =>
                 ChangePreview.Run(
+                    scope,
                     ctx,
                     args,
                     snapshot,
@@ -168,6 +173,7 @@ public class ChangePreviewTests
             var replacement = DataInspection.Table(snapshot, "TbItem").Records[0].Value.DeepClone();
             replacement["typo"] = 1;
             var preview = ChangePreview.Run(
+                scope,
                 ctx,
                 args,
                 snapshot,

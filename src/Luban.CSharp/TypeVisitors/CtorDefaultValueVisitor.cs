@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Types;
 using Luban.TypeVisitors;
 
@@ -25,7 +26,14 @@ namespace Luban.CSharp.TypeVisitors;
 
 public class CtorDefaultValueVisitor : DecoratorFuncVisitor<string>
 {
-    public static CtorDefaultValueVisitor Ins { get; } = new();
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<DeclaringTypeNameVisitor> _declaringTypeNameVisitor;
+
+    public CtorDefaultValueVisitor(CodeTargetContext context)
+    {
+        Context = context;
+        _declaringTypeNameVisitor = new(() => new DeclaringTypeNameVisitor(context));
+    }
 
     public override string DoAccept(TType type)
     {
@@ -39,26 +47,26 @@ public class CtorDefaultValueVisitor : DecoratorFuncVisitor<string>
 
     public override string Accept(TBean type)
     {
-        return type.DefBean.IsAbstractType ? "default" : $"new {type.Apply(DeclaringTypeNameVisitor.Ins)}()";
+        return type.DefBean.IsAbstractType ? "default" : $"new {type.Apply(_declaringTypeNameVisitor.Value)}()";
     }
 
     public override string Accept(TArray type)
     {
-        return $"System.Array.Empty<{type.ElementType.Apply(DeclaringTypeNameVisitor.Ins)}>()";
+        return $"System.Array.Empty<{type.ElementType.Apply(_declaringTypeNameVisitor.Value)}>()";
     }
 
     public override string Accept(TList type)
     {
-        return $"new {ConstStrings.ListTypeName}<{type.ElementType.Apply(DeclaringTypeNameVisitor.Ins)}>()";
+        return $"new {ConstStrings.ListTypeName}<{type.ElementType.Apply(_declaringTypeNameVisitor.Value)}>()";
     }
 
     public override string Accept(TSet type)
     {
-        return $"new {ConstStrings.HashSetTypeName}<{type.ElementType.Apply(DeclaringTypeNameVisitor.Ins)}>()";
+        return $"new {ConstStrings.HashSetTypeName}<{type.ElementType.Apply(_declaringTypeNameVisitor.Value)}>()";
     }
 
     public override string Accept(TMap type)
     {
-        return $"new {ConstStrings.HashMapTypeName}<{type.KeyType.Apply(DeclaringTypeNameVisitor.Ins)},{type.ValueType.Apply(DeclaringTypeNameVisitor.Ins)}>()";
+        return $"new {ConstStrings.HashMapTypeName}<{type.KeyType.Apply(_declaringTypeNameVisitor.Value)},{type.ValueType.Apply(_declaringTypeNameVisitor.Value)}>()";
     }
 }

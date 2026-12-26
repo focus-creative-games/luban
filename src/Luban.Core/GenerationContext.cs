@@ -52,19 +52,12 @@ public class GenerationContext
 {
     private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
 
-    public static GenerationContext Current => PipelineScope.Current.GenerationContext;
-
-    public static ICodeTarget CurrentCodeTarget
-    {
-        get => PipelineScope.Current.CurrentCodeTarget;
-        set => PipelineScope.Current.CurrentCodeTarget = value;
-    }
-
-    public static LubanConfig GlobalConf
-    {
-        get => PipelineScope.Current.Config;
-        set => PipelineScope.Current.Config = value;
-    }
+    public LubanConfig Config { get; }
+    public EnvManager Options { get; }
+    public ValidationSession Validation { get; }
+    public Inspection.TextSourceFiles SourceFiles { get; }
+    public DataLoaderManager DataLoaders { get; }
+    private readonly L10NManager _l10n;
 
     public DefAssembly Assembly { get; private set; }
 
@@ -94,29 +87,65 @@ public class GenerationContext
 
     private readonly Dictionary<string, object> _uniqueObjects = new();
 
-    private readonly HashSet<Type> _failedValidatorTypes = new();
-
     private bool _exportEmptyGroupsTypes;
 
-    public void LoadDatas()
+    public void LoadTextResources()
     {
-        s_logger.Info("load datas begin");
         try
         {
             TextProvider?.Load();
         }
         catch
         {
-            PipelineScope.Current.Validation.Stage("text", "error", "text_provider_load_failed");
+            Validation.Stage("text", "error", "text_provider_load_failed");
             throw;
         }
-        DataLoaderManager.Ins.LoadDatas(this);
+    }
+
+    public void LoadDatas()
+    {
+        s_logger.Info("load datas begin");
+        LoadTextResources();
+        DataLoaders.LoadDatas(this);
         s_logger.Info("load datas end");
     }
 
-    public GenerationContext()
+    public GenerationContext(
+        LubanConfig config,
+        EnvManager options,
+        ValidationSession validation,
+        DataLoaderManager loaders,
+        L10NManager l10n,
+        Inspection.TextSourceFiles sourceFiles
+    )
     {
-        PipelineScope.Current.GenerationContext = this;
+        Config = config;
+        Options = options;
+        Validation = validation;
+        DataLoaders = loaders;
+        _l10n = l10n;
+        SourceFiles = sourceFiles;
+    }
+
+    public GenerationContext Fork(
+        DefAssembly assembly,
+        ValidationSession validation,
+        DataLoaderManager loaders,
+        L10NManager l10n,
+        Inspection.TextSourceFiles files
+    )
+    {
+        var candidate = new GenerationContext(Config, Options, validation, loaders, l10n, files);
+        candidate.Init(
+            new GenerationContextBuilder
+            {
+                Assembly = assembly,
+                IncludeTags = IncludeTags,
+                ExcludeTags = ExcludeTags,
+                TimeZone = TimeZone.Id,
+            }
+        );
+        return candidate;
     }
 
     public void Init(GenerationContextBuilder builder)
@@ -130,16 +159,16 @@ public class GenerationContext
         }
         TimeZone = TimeZoneUtil.GetTimeZone(builder.TimeZone);
         _exportEmptyGroupsTypes = builder.Assembly.Target.Groups.Any(g =>
-            GlobalConf.Groups.FirstOrDefault(gd => gd.Names.Contains(g))?.IsDefault == true
+            Config.Groups.FirstOrDefault(gd => gd.Names.Contains(g))?.IsDefault == true
         );
 
-        TextProvider = EnvManager.Current.TryGetOption(
+        TextProvider = Options.TryGetOption(
             BuiltinOptionNames.L10NFamily,
             BuiltinOptionNames.L10NProviderName,
             false,
             out string providerName
         )
-            ? L10NManager.Ins.CreateTextProvider(providerName)
+            ? _l10n.CreateTextProvider(providerName, this, DataLoaders, SourceFiles, Options)
             : null;
 
         ExportTables = Assembly.ExportTables;
@@ -219,9 +248,9 @@ public class GenerationContext
         return refTypes.OrderBy(p => p.Key).Select(p => p.Value).ToList();
     }
 
-    public static string GetInputDataPath()
+    public string GetInputDataPath()
     {
-        return GlobalConf.InputDataDir;
+        return Config.InputDataDir;
     }
 
     public void AddDataTable(DefTable table, List<Record> mainRecords, List<Record> patchRecords)
@@ -277,15 +306,6 @@ public class GenerationContext
         return _recordsByTables[table.FullName];
     }
 
-    public ICodeStyle GetCodeStyle(string family)
-    {
-        if (EnvManager.Current.TryGetOption(family, BuiltinOptionNames.CodeStyle, true, out var codeStyleName))
-        {
-            return CodeFormatManager.Ins.GetCodeStyle(codeStyleName);
-        }
-        return null;
-    }
-
     public object GetUniqueObject(string key)
     {
         lock (this)
@@ -320,34 +340,5 @@ public class GenerationContext
         }
     }
 
-    public void LogValidatorFail(IDataValidator validator)
-    {
-        lock (this)
-        {
-            _failedValidatorTypes.Add(validator.GetType());
-            var visitor = DataValidatorContext.CurrentVisitor;
-            if (visitor != null)
-            {
-                PipelineScope.Current.Validation.Add(
-                    visitor.Ctx.CreateDiagnostic(
-                        validator,
-                        null,
-                        "error.validation.custom_rule_failed",
-                        $"Validator '{Luban.Diagnostics.ValidationSession.RuleName(validator)}' reported failure."
-                    )
-                );
-            }
-        }
-    }
-
-    public bool AnyValidatorFail
-    {
-        get
-        {
-            lock (this)
-            {
-                return _failedValidatorTypes.Count > 0 || PipelineScope.Current.Validation.HasFailures;
-            }
-        }
-    }
+    public bool AnyValidatorFail => Validation.HasFailures;
 }

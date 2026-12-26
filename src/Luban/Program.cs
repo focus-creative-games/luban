@@ -219,13 +219,12 @@ internal static class Program
                 xargs["validation.maxDiagnostics"] = opts.MaxDiagnostics.Value.ToString();
             }
 
-            using var scope = PipelineScope.Create(xargs);
-            using (scope.Enter())
+            var scope = RunSession.Create(xargs);
             {
                 scope.Config = config;
-                AddCustomTemplateDirs(opts.CustomTemplateDirs);
+                AddCustomTemplateDirs(scope.Templates, opts.CustomTemplateDirs);
 
-                var pipeline = scope.Pipelines.CreatePipeline(opts.Pipeline ?? settings.Pipeline ?? "default");
+                var pipeline = scope.Pipelines.CreatePipeline(opts.Pipeline ?? settings.Pipeline ?? "default", scope);
                 scope.Pipeline = pipeline;
                 validation = scope.Validation;
                 var pipelineArgs = CreatePipelineArgs(opts, config, settings);
@@ -337,11 +336,11 @@ internal static class Program
         return false;
     }
 
-    private static void AddCustomTemplateDirs(IEnumerable<string> dirs)
+    private static void AddCustomTemplateDirs(TemplateManager templates, IEnumerable<string> dirs)
     {
         foreach (var dir in dirs)
         {
-            TemplateManager.Ins.AddTemplateSearchPath(dir, true, true);
+            templates.AddTemplateSearchPath(dir, true, true);
         }
     }
 

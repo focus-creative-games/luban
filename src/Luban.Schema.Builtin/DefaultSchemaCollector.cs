@@ -27,6 +27,15 @@ namespace Luban.Schema.Builtin;
 [SchemaCollector("default")]
 public class DefaultSchemaCollector : SchemaCollectorBase
 {
+    private readonly SchemaManager _schema;
+    private readonly EnvManager _options;
+
+    public DefaultSchemaCollector(SchemaManager schema, EnvManager options)
+    {
+        _schema = schema;
+        _options = options;
+    }
+
     private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
 
     private LubanConfig _config;
@@ -43,7 +52,7 @@ public class DefaultSchemaCollector : SchemaCollectorBase
             {
                 throw new LubanException("error.schema.file_no_extension", importFile.FileName);
             }
-            var schemaLoader = SchemaManager.Ins.CreateSchemaLoader(ext, importFile.Type, this);
+            var schemaLoader = _schema.CreateSchemaLoader(ext, importFile.Type, this);
             schemaLoader.Load(importFile.FileName);
         }
 
@@ -60,7 +69,7 @@ public class DefaultSchemaCollector : SchemaCollectorBase
     private void LoadTableValueTypeSchemasFromFile()
     {
         var tasks = new List<Task>();
-        string beanSchemaLoaderName = EnvManager.Current.GetOptionOrDefault(
+        string beanSchemaLoaderName = _options.GetOptionOrDefault(
             BuiltinOptionNames.SchemaCollectorFamily,
             "beanSchemaLoader",
             true,
@@ -72,10 +81,10 @@ public class DefaultSchemaCollector : SchemaCollectorBase
                 Task.Run(() =>
                 {
                     var (file, sheet) = FileUtil.SplitFileAndSheetName(FileUtil.Standardize(table.InputFiles[0]));
-                    string path = FileUtil.Combine(GenerationContext.GetInputDataPath(), file);
+                    string path = FileUtil.Combine(_config.InputDataDir, file);
                     // Keep the sheet prefix outside the path, even when the data directory contains '@'.
                     string fullPath = sheet == null ? path : $"{sheet}@{path}";
-                    IBeanSchemaLoader schemaLoader = SchemaManager.Ins.CreateBeanSchemaLoader(beanSchemaLoaderName);
+                    IBeanSchemaLoader schemaLoader = _schema.CreateBeanSchemaLoader(beanSchemaLoaderName);
                     RawBean bean = schemaLoader.Load(fullPath, table.ValueType, table);
                     bean.Groups = new List<string>(table.Groups);
                     Add(bean);
@@ -87,12 +96,12 @@ public class DefaultSchemaCollector : SchemaCollectorBase
 
     private void LoadTablesFromTableImporter()
     {
-        string tableImporterName = EnvManager.Current.GetOptionOrDefault("tableImporter", "name", false, "default");
+        string tableImporterName = _options.GetOptionOrDefault("tableImporter", "name", false, "default");
         if (string.IsNullOrWhiteSpace(tableImporterName) || tableImporterName == "none")
         {
             return;
         }
-        ITableImporter tableImporter = SchemaManager.Ins.CreateTableImporter(tableImporterName);
+        ITableImporter tableImporter = _schema.CreateTableImporter(tableImporterName, _config);
         foreach (var table in tableImporter.LoadImportTables())
         {
             Add(table);

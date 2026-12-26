@@ -34,7 +34,7 @@ public class JsonConvertTarget : DataTargetBase
 
     public override AggregationType AggregationType => AggregationType.Record;
 
-    public static bool UseCompactJson => EnvManager.Current.GetBoolOptionOrDefault("json", "compact", true, false);
+    public bool UseCompactJson => Options.GetBoolOptionOrDefault("json", "compact", true, false);
 
     protected virtual JsonDataVisitor ImplJsonDataVisitor => JsonConvertor.Ins;
 

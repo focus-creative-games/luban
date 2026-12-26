@@ -83,7 +83,7 @@ public class TypeTemplateExtension : ScriptObject
         {
             return null;
         }
-        if (GenerationContext.Current.Assembly.GetCfgTable(refTag.Replace("?", "")) is { } cfgTable)
+        if (field.Assembly.GetCfgTable(refTag.Replace("?", "")) is { } cfgTable)
         {
             return cfgTable;
         }
@@ -94,7 +94,7 @@ public class TypeTemplateExtension : ScriptObject
     {
         if (
             field.CType.GetTag("ref") is { } value
-            && GenerationContext.Current.Assembly.GetCfgTable(value.Replace("?", "")) is { } cfgTable
+            && field.Assembly.GetCfgTable(value.Replace("?", "")) is { } cfgTable
         )
         {
             return cfgTable;

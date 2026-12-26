@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Rust.TemplateExtensions;
 using Luban.Types;
 using Luban.TypeVisitors;
@@ -26,7 +27,18 @@ namespace Luban.Rust.TypeVisitors;
 
 public class RustJsonUnderlyingDeserializeVisitor : ITypeFuncVisitor<string, string, int, string>
 {
-    public static readonly RustJsonUnderlyingDeserializeVisitor Ins = new();
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<RustCommonTemplateExtension> _rustCommonTemplateExtension;
+    private readonly Lazy<RustDeclaringBoxTypeNameVisitor> _rustDeclaringBoxTypeNameVisitor;
+    private readonly Lazy<RustDeclaringTypeNameVisitor> _rustDeclaringTypeNameVisitor;
+
+    public RustJsonUnderlyingDeserializeVisitor(CodeTargetContext context)
+    {
+        Context = context;
+        _rustCommonTemplateExtension = new(() => new RustCommonTemplateExtension(context));
+        _rustDeclaringBoxTypeNameVisitor = new(() => new RustDeclaringBoxTypeNameVisitor(context));
+        _rustDeclaringTypeNameVisitor = new(() => new RustDeclaringTypeNameVisitor(context));
+    }
 
     public string Accept(TBool type, string json, string field, int depth)
     {
@@ -66,7 +78,7 @@ public class RustJsonUnderlyingDeserializeVisitor : ITypeFuncVisitor<string, str
     public string Accept(TEnum type, string json, string field, int depth)
     {
         return type.DefEnum.IsFlags
-            ? $"{type.Apply(RustDeclaringTypeNameVisitor.Ins)}::from_bits_truncate(<u32 as std::str::FromStr>::from_str(&{json}.to_string()).unwrap())"
+            ? $"{type.Apply(_rustDeclaringTypeNameVisitor.Value)}::from_bits_truncate(<u32 as std::str::FromStr>::from_str(&{json}.to_string()).unwrap())"
             : $"{json}.as_i64().unwrap().into()";
     }
 
@@ -83,8 +95,8 @@ public class RustJsonUnderlyingDeserializeVisitor : ITypeFuncVisitor<string, str
     public string Accept(TBean type, string json, string field, int depth)
     {
         return type.DefBean.IsAbstractType
-            ? $"{RustCommonTemplateExtension.FullName(type.DefBean)}::new(&{json})?"
-            : $"{type.Apply(RustDeclaringTypeNameVisitor.Ins)}::new(&{json})?";
+            ? $"{_rustCommonTemplateExtension.Value.FullName(type.DefBean)}::new(&{json})?"
+            : $"{type.Apply(_rustDeclaringTypeNameVisitor.Value)}::new(&{json})?";
     }
 
     public string Accept(TArray type, string json, string field, int depth)
@@ -113,7 +125,7 @@ public class RustJsonUnderlyingDeserializeVisitor : ITypeFuncVisitor<string, str
 
     public string Accept(TMap type, string json, string field, int depth)
     {
-        return $"std::collections::HashMap::from_iter({json}.as_array().unwrap().iter().map(|x| {{let array = x.as_array().unwrap();({type.KeyType.Apply(this, "array[0]", "", depth + 1)}, {type.ElementType.Apply(this, "array[1]", "", depth + 1)})}}).collect::<Vec<({type.KeyType.Apply(RustDeclaringBoxTypeNameVisitor.Ins)}, {type.ElementType.Apply(RustDeclaringBoxTypeNameVisitor.Ins)})>>())".Replace(
+        return $"std::collections::HashMap::from_iter({json}.as_array().unwrap().iter().map(|x| {{let array = x.as_array().unwrap();({type.KeyType.Apply(this, "array[0]", "", depth + 1)}, {type.ElementType.Apply(this, "array[1]", "", depth + 1)})}}).collect::<Vec<({type.KeyType.Apply(_rustDeclaringBoxTypeNameVisitor.Value)}, {type.ElementType.Apply(_rustDeclaringBoxTypeNameVisitor.Value)})>>())".Replace(
             "?",
             ".unwrap()"
         );

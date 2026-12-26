@@ -25,12 +25,15 @@ namespace Luban.OutputSaver;
 [OutputSaver("local")]
 public class LocalFileSaver : OutputSaverBase
 {
+    public LocalFileSaver(EnvManager options)
+        : base(options) { }
+
     private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
 
     protected override void BeforeSave(OutputFileManifest outputFileManifest, string outputDir)
     {
         if (
-            !EnvManager.Current.GetBoolOptionOrDefault(
+            !Options.GetBoolOptionOrDefault(
                 $"{BuiltinOptionNames.OutputSaver}.{outputFileManifest.TargetName}",
                 BuiltinOptionNames.CleanUpOutputDir,
                 true,

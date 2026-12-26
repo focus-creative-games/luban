@@ -27,9 +27,26 @@ namespace Luban.Schema;
 
 public class SchemaManager
 {
-    private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
+    private readonly CustomBehaviourManager _behaviours;
 
-    public static SchemaManager Ins => PipelineScope.Current.Schema;
+    public SchemaManager(
+        CustomBehaviourManager behaviours,
+        EnvManager env,
+        DataLoader.DataLoaderManager loaders,
+        Validator.ValidatorManager validators
+    )
+    {
+        _behaviours = behaviours;
+        _env = env;
+        _loaders = loaders;
+        _validators = validators;
+    }
+
+    private readonly EnvManager _env;
+    private readonly DataLoader.DataLoaderManager _loaders;
+    private readonly Validator.ValidatorManager _validators;
+
+    private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
 
     private class LoaderInfo
     {
@@ -39,10 +56,18 @@ public class SchemaManager
 
         public int Priority { get; init; }
 
-        public Func<ISchemaLoader> Creator { get; init; }
+        public Func<SchemaManager, ISchemaCollector, ISchemaLoader> Creator { get; init; }
     }
 
     private readonly Dictionary<(string, string), LoaderInfo> _schemaLoaders = new();
+
+    public void CopyRegistrationsFrom(SchemaManager parent)
+    {
+        foreach (var pair in parent._schemaLoaders)
+        {
+            _schemaLoaders.Add(pair.Key, pair.Value);
+        }
+    }
 
     public void Init()
     {
@@ -56,7 +81,7 @@ public class SchemaManager
 
     public ISchemaCollector CreateSchemaCollector(string name)
     {
-        return CustomBehaviourManager.Ins.CreateBehaviour<ISchemaCollector, SchemaCollectorAttribute>(name);
+        return _behaviours.CreateBehaviour<ISchemaCollector, SchemaCollectorAttribute>(name, _env, this);
     }
 
     public ISchemaLoader CreateSchemaLoader(string extName, string type, ISchemaCollector collector)
@@ -66,13 +91,18 @@ public class SchemaManager
             throw new LubanException("error.schema.loader_not_found", type, extName);
         }
 
-        ISchemaLoader schemaLoader = loader.Creator();
+        ISchemaLoader schemaLoader = loader.Creator(this, collector);
         schemaLoader.Type = type;
         schemaLoader.Collector = collector;
         return schemaLoader;
     }
 
-    public void RegisterSchemaLoaderCreator(string type, string extName, int priority, Func<ISchemaLoader> creator)
+    public void RegisterSchemaLoaderCreator(
+        string type,
+        string extName,
+        int priority,
+        Func<SchemaManager, ISchemaCollector, ISchemaLoader> creator
+    )
     {
         if (_schemaLoaders.TryGetValue((extName, type), out var loader))
         {
@@ -100,7 +130,16 @@ public class SchemaManager
             {
                 foreach (var attr in t.GetCustomAttributes<SchemaLoaderAttribute>())
                 {
-                    var creator = () => (ISchemaLoader)Activator.CreateInstance(t);
+                    Func<SchemaManager, ISchemaCollector, ISchemaLoader> creator = (manager, collector) =>
+                        (ISchemaLoader)
+                            PluginActivator.Create(
+                                t,
+                                manager._env,
+                                manager,
+                                collector,
+                                manager._loaders,
+                                manager._validators
+                            );
                     foreach (var extName in attr.ExtNames)
                     {
                         RegisterSchemaLoaderCreator(attr.Type, extName, attr.Priority, creator);
@@ -112,11 +151,11 @@ public class SchemaManager
 
     public IBeanSchemaLoader CreateBeanSchemaLoader(string type)
     {
-        return CustomBehaviourManager.Ins.CreateBehaviour<IBeanSchemaLoader, BeanSchemaLoaderAttribute>(type);
+        return _behaviours.CreateBehaviour<IBeanSchemaLoader, BeanSchemaLoaderAttribute>(type, _env, this);
     }
 
-    public ITableImporter CreateTableImporter(string type)
+    public ITableImporter CreateTableImporter(string type, LubanConfig config)
     {
-        return CustomBehaviourManager.Ins.CreateBehaviour<ITableImporter, TableImporterAttribute>(type);
+        return _behaviours.CreateBehaviour<ITableImporter, TableImporterAttribute>(type, _env, this, config);
     }
 }

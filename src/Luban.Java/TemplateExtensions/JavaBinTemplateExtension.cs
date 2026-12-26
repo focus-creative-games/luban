@@ -18,16 +18,27 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Java.TypeVisitors;
+using Luban.TemplateExtensions;
 using Luban.Types;
 using Scriban.Runtime;
 
 namespace Luban.Java.TemplateExtensions;
 
-public class JavaBinTemplateExtension : ScriptObject
+public class JavaBinTemplateExtension : BoundTemplateExtension
 {
-    public static string Deserialize(string bufName, string fieldName, TType type)
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<JavaBinDeserializeVisitor> _javaBinDeserializeVisitor;
+
+    public JavaBinTemplateExtension(CodeTargetContext context)
     {
-        return type.Apply(JavaBinDeserializeVisitor.Ins, bufName, fieldName);
+        Context = context;
+        _javaBinDeserializeVisitor = new(() => new JavaBinDeserializeVisitor(context));
+    }
+
+    public string Deserialize(string bufName, string fieldName, TType type)
+    {
+        return type.Apply(_javaBinDeserializeVisitor.Value, bufName, fieldName);
     }
 }

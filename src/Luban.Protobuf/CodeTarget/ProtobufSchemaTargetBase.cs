@@ -35,7 +35,7 @@ public abstract class ProtobufSchemaTargetBase : AllInOneTemplateCodeTargetBase
 
     protected override string TemplateDir => "pb";
 
-    protected override ICodeStyle CodeStyle => CodeFormatManager.Ins.NoneCodeStyle;
+    protected override ICodeStyle CodeStyle => Context.CodeFormat.NoneCodeStyle;
 
     protected override string DefaultOutputFileName => "schema.proto";
 

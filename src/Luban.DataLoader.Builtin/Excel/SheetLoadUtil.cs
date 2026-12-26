@@ -66,12 +66,9 @@ public static class SheetLoadUtil
         }
     }
 
-    private static readonly AsyncLocal<string> s_curExcel = new();
-
     public static IEnumerable<RawSheet> LoadRawSheets(string rawUrl, string sheetName, Stream stream)
     {
         s_logger.Trace("{filename} {sheet}", rawUrl, sheetName);
-        s_curExcel.Value = rawUrl;
         string ext = Path.GetExtension(rawUrl);
         using (var reader = CreateSheetReader(ext, stream))
         {
@@ -82,7 +79,7 @@ public static class SheetLoadUtil
                     RawSheet sheet;
                     try
                     {
-                        sheet = ParseRawSheet(reader);
+                        sheet = ParseRawSheet(rawUrl, reader);
                     }
                     catch (Exception e)
                     {
@@ -97,7 +94,7 @@ public static class SheetLoadUtil
         }
     }
 
-    private static RawSheet ParseRawSheet(IExcelDataReader reader)
+    private static RawSheet ParseRawSheet(string rawUrl, IExcelDataReader reader)
     {
         bool orientRow;
 
@@ -105,8 +102,8 @@ public static class SheetLoadUtil
         {
             return null;
         }
-        var cells = ParseRawSheetContent(reader, orientRow, false);
-        ValidateTitles(cells);
+        var cells = ParseRawSheetContent(rawUrl, reader, orientRow, false);
+        ValidateTitles(rawUrl, cells);
         var title = ParseTitle(cells, reader.MergeCells, orientRow);
         cells.RemoveAll(c => IsNotDataRow(c));
         return new RawSheet()
@@ -130,7 +127,7 @@ public static class SheetLoadUtil
 
     private const char s_sep = '#';
 
-    private static void ValidateTitles(List<List<Cell>> rows)
+    private static void ValidateTitles(string rawUrl, List<List<Cell>> rows)
     {
         foreach (var row in rows)
         {
@@ -155,7 +152,7 @@ public static class SheetLoadUtil
             {
                 if (!s_knownSpecialTags.Contains(tag))
                 {
-                    s_logger.Error(MessageCatalog.Format("warn.excel.unknown_row_tag", s_curExcel.Value, rowTag, tag));
+                    s_logger.Error(MessageCatalog.Format("warn.excel.unknown_row_tag", rawUrl, rowTag, tag));
                 }
             }
         }
@@ -582,7 +579,12 @@ public static class SheetLoadUtil
 
     const int maxEmptyRowCount = 300;
 
-    private static List<List<Cell>> ParseRawSheetContent(IExcelDataReader reader, bool orientRow, bool headerOnly)
+    private static List<List<Cell>> ParseRawSheetContent(
+        string rawUrl,
+        IExcelDataReader reader,
+        bool orientRow,
+        bool headerOnly
+    )
     {
         // TODO 优化性能
         // 几个思路
@@ -616,12 +618,7 @@ public static class SheetLoadUtil
                 if (emptyRowCount == maxEmptyRowCount)
                 {
                     s_logger.Warn(
-                        MessageCatalog.Format(
-                            "warn.excel.too_many_empty_rows",
-                            s_curExcel.Value,
-                            reader.Name,
-                            maxEmptyRowCount
-                        )
+                        MessageCatalog.Format("warn.excel.too_many_empty_rows", rawUrl, reader.Name, maxEmptyRowCount)
                     );
                 }
             }
@@ -696,7 +693,7 @@ public static class SheetLoadUtil
         {
             return null;
         }
-        var cells = ParseRawSheetContent(reader, orientRow, true);
+        var cells = ParseRawSheetContent(rawUrl, reader, orientRow, true);
         var title = ParseTitle(cells, reader.MergeCells, orientRow);
 
         int typeRowIndex = cells.FindIndex(IsTypeRow);

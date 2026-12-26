@@ -18,16 +18,27 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.CSharp.TypeVisitors;
+using Luban.TemplateExtensions;
 using Luban.Types;
 using Scriban.Runtime;
 
 namespace Luban.CSharp.TemplateExtensions;
 
-public class CsharpBinTemplateExtension : ScriptObject
+public class CsharpBinTemplateExtension : BoundTemplateExtension
 {
-    public static string Deserialize(string bufName, string fieldName, TType type)
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<BinaryDeserializeVisitor> _binaryDeserializeVisitor;
+
+    public CsharpBinTemplateExtension(CodeTargetContext context)
     {
-        return type.Apply(BinaryDeserializeVisitor.Ins, bufName, fieldName);
+        Context = context;
+        _binaryDeserializeVisitor = new(() => new BinaryDeserializeVisitor(context));
+    }
+
+    public string Deserialize(string bufName, string fieldName, TType type)
+    {
+        return type.Apply(_binaryDeserializeVisitor.Value, bufName, fieldName);
     }
 }

@@ -38,10 +38,10 @@ public class PathValidator : DataValidatorBase
 
     private IPathPattern _pathPattern;
 
-    public PathValidator()
+    public PathValidator(EnvManager options, ValidationSession validation)
     {
         if (
-            !EnvManager.Current.TryGetOption(
+            !options.TryGetOption(
                 BuiltinOptionNames.PathValidatorFamily,
                 BuiltinOptionNames.PathValidatorRootDir,
                 false,
@@ -50,7 +50,7 @@ public class PathValidator : DataValidatorBase
         )
         {
             string key = $"{BuiltinOptionNames.PathValidatorFamily}.{BuiltinOptionNames.PathValidatorRootDir}";
-            if (GenerationContext.Current.GetOrAddUniqueObject(key, () => this) == this)
+            if (validation.FirstWarning(key))
             {
                 s_logger.Warn(MessageCatalog.Format("warn.validator.path.disabled", key));
             }
@@ -154,9 +154,9 @@ public class PathValidator : DataValidatorBase
                 data,
                 "error.validator.path.not_found",
                 new { root = _rootDir, pattern = Args },
-                RecordPath,
+                ctx.RecordPath,
                 value,
-                Source
+                ctx.Source
             );
         }
     }

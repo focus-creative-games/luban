@@ -31,7 +31,7 @@ public class JsonDataTarget : DataTargetBase
 {
     protected override string DefaultOutputFileExt => "json";
 
-    public static bool UseCompactJson => EnvManager.Current.GetBoolOptionOrDefault("json", "compact", true, false);
+    public bool UseCompactJson => Options.GetBoolOptionOrDefault("json", "compact", true, false);
 
     protected virtual JsonDataVisitor ImplJsonDataVisitor => JsonDataVisitor.Ins;
 

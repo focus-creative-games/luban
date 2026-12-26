@@ -30,13 +30,26 @@ namespace Luban.CodeTarget;
 
 public abstract class CodeTargetBase : ICodeTarget
 {
+    protected CodeTargetContext Context { get; private set; }
+
+    public void Initialize(CodeTargetContext context)
+    {
+        if (Context != null)
+        {
+            throw new InvalidOperationException("A code target instance cannot be reused across target contexts.");
+        }
+
+        Context = context ?? throw new ArgumentNullException(nameof(context));
+        _codeStyle = new Lazy<ICodeStyle>(CreateConfigurableCodeStyle, LazyThreadSafetyMode.ExecutionAndPublication);
+    }
+
     public const string FamilyPrefix = "codeTarget";
 
     public virtual Encoding FileEncoding
     {
         get
         {
-            string encoding = EnvManager.Current.GetOptionOrDefault(Name, BuiltinOptionNames.FileEncoding, true, "");
+            string encoding = Context.Options.GetOptionOrDefault(Name, BuiltinOptionNames.FileEncoding, true, "");
             return string.IsNullOrEmpty(encoding) ? Encoding.UTF8 : System.Text.Encoding.GetEncoding(encoding);
         }
     }
@@ -46,19 +59,24 @@ public abstract class CodeTargetBase : ICodeTarget
         return name;
     }
 
-    protected virtual ICodeStyle DefaultCodeStyle => CodeFormatManager.Ins.NoneCodeStyle;
+    protected virtual ICodeStyle DefaultCodeStyle => Context.CodeFormat.NoneCodeStyle;
 
-    protected virtual ICodeStyle CodeStyle => _codeStyle ??= CreateConfigurableCodeStyle();
+    protected virtual ICodeStyle CodeStyle => _codeStyle.Value;
 
-    private ICodeStyle _codeStyle;
+    private Lazy<ICodeStyle> _codeStyle;
 
     private ICodeStyle CreateConfigurableCodeStyle()
     {
-        var baseStyle = GenerationContext.Current.GetCodeStyle(Name) ?? DefaultCodeStyle;
+        var baseStyle = (
+            Context.Options.TryGetOption(Name, BuiltinOptionNames.CodeStyle, true, out var style)
+                ? Context.CodeFormat.GetCodeStyle(style)
+                : null
+        ) ?? DefaultCodeStyle;
 
-        var env = EnvManager.Current;
+        var env = Context.Options;
         string namingKey = BuiltinOptionNames.NamingConvention;
         return new OverlayCodeStyle(
+            Context.CodeFormat,
             baseStyle,
             env.GetOptionOrDefault($"{namingKey}.{Name}", "namespace", true, ""),
             env.GetOptionOrDefault($"{namingKey}.{Name}", "type", true, ""),
@@ -246,10 +264,10 @@ public abstract class CodeTargetBase : ICodeTarget
         return fullName.Replace('.', '/') + "." + FileSuffixName;
     }
 
-    private static string GetLineEnding()
+    private string GetLineEnding()
     {
-        string endings = EnvManager
-            .Current.GetOptionOrDefault("code", BuiltinOptionNames.LineEnding, true, "")
+        string endings = Context
+            .Options.GetOptionOrDefault("code", BuiltinOptionNames.LineEnding, true, "")
             .ToLowerInvariant();
         return StringUtil.GetLineEnding(endings);
     }

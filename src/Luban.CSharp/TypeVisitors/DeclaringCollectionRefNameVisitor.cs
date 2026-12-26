@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Defs;
 using Luban.Diagnostics;
 using Luban.Types;
@@ -27,7 +28,14 @@ namespace Luban.CSharp.TypeVisitors;
 
 public class DeclaringCollectionRefNameVisitor : ITypeFuncVisitor<string>
 {
-    public static DeclaringCollectionRefNameVisitor Ins { get; } = new();
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<DeclaringTypeNameVisitor> _declaringTypeNameVisitor;
+
+    public DeclaringCollectionRefNameVisitor(CodeTargetContext context)
+    {
+        Context = context;
+        _declaringTypeNameVisitor = new(() => new DeclaringTypeNameVisitor(context));
+    }
 
     public string Accept(TBool type)
     {
@@ -89,7 +97,7 @@ public class DeclaringCollectionRefNameVisitor : ITypeFuncVisitor<string>
         var refTable = GetCollectionRefTable(type);
         if (refTable != null)
         {
-            return refTable.ValueTType.Apply(DeclaringTypeNameVisitor.Ins) + "[]";
+            return refTable.ValueTType.Apply(_declaringTypeNameVisitor.Value) + "[]";
         }
         throw new LubanException("error.codegen.collection_ref_fail", $"{type.ElementType}[]");
     }
@@ -99,7 +107,7 @@ public class DeclaringCollectionRefNameVisitor : ITypeFuncVisitor<string>
         var refTable = GetCollectionRefTable(type);
         if (refTable != null)
         {
-            return $"{ConstStrings.ListTypeName}<{refTable.ValueTType.Apply(DeclaringTypeNameVisitor.Ins)}>";
+            return $"{ConstStrings.ListTypeName}<{refTable.ValueTType.Apply(_declaringTypeNameVisitor.Value)}>";
         }
         throw new LubanException(
             "error.codegen.collection_ref_fail",
@@ -112,7 +120,7 @@ public class DeclaringCollectionRefNameVisitor : ITypeFuncVisitor<string>
         var refTable = GetCollectionRefTable(type);
         if (refTable != null)
         {
-            return $"{ConstStrings.HashSetTypeName}<{refTable.ValueTType.Apply(DeclaringTypeNameVisitor.Ins)}>";
+            return $"{ConstStrings.HashSetTypeName}<{refTable.ValueTType.Apply(_declaringTypeNameVisitor.Value)}>";
         }
         throw new LubanException(
             "error.codegen.collection_ref_fail",
@@ -125,7 +133,7 @@ public class DeclaringCollectionRefNameVisitor : ITypeFuncVisitor<string>
         var refTable = GetCollectionRefTable(type);
         if (refTable != null)
         {
-            return $"{ConstStrings.HashMapTypeName}<{type.KeyType.Apply(DeclaringTypeNameVisitor.Ins)}, {refTable.ValueTType.Apply(DeclaringTypeNameVisitor.Ins)}>";
+            return $"{ConstStrings.HashMapTypeName}<{type.KeyType.Apply(_declaringTypeNameVisitor.Value)}, {refTable.ValueTType.Apply(_declaringTypeNameVisitor.Value)}>";
         }
         throw new LubanException(
             "error.codegen.collection_ref_fail",
@@ -133,7 +141,7 @@ public class DeclaringCollectionRefNameVisitor : ITypeFuncVisitor<string>
         );
     }
 
-    private static DefTable GetCollectionRefTable(TType type)
+    private DefTable GetCollectionRefTable(TType type)
     {
         var refTag = type.GetTag("ref");
         if (refTag == null)
@@ -144,7 +152,7 @@ public class DeclaringCollectionRefNameVisitor : ITypeFuncVisitor<string>
         {
             return null;
         }
-        if (GenerationContext.Current.Assembly.GetCfgTable(refTag.Replace("?", "")) is { } cfgTable)
+        if (Context.Data.Assembly.GetCfgTable(refTag.Replace("?", "")) is { } cfgTable)
         {
             return cfgTable;
         }

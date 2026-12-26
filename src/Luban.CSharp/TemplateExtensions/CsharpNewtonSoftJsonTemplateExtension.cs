@@ -18,29 +18,40 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.CSharp.TypeVisitors;
+using Luban.TemplateExtensions;
 using Luban.Types;
 using Scriban.Runtime;
 
 namespace Luban.CSharp.TemplateExtensions;
 
-internal class CsharpNewtonSoftJsonTemplateExtension : ScriptObject
+internal class CsharpNewtonSoftJsonTemplateExtension : BoundTemplateExtension
 {
-    public static string Deserialize(string fieldName, string jsonVar, TType type)
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<NewtonSoftJsonDeserializeVisitor> _newtonSoftJsonDeserializeVisitor;
+
+    public CsharpNewtonSoftJsonTemplateExtension(CodeTargetContext context)
     {
-        return type.Apply(NewtonSoftJsonDeserializeVisitor.Ins, jsonVar, fieldName, 0);
+        Context = context;
+        _newtonSoftJsonDeserializeVisitor = new(() => new NewtonSoftJsonDeserializeVisitor(context));
     }
 
-    public static string DeserializeField(string fieldName, string jsonVar, string jsonFieldName, TType type)
+    public string Deserialize(string fieldName, string jsonVar, TType type)
+    {
+        return type.Apply(_newtonSoftJsonDeserializeVisitor.Value, jsonVar, fieldName, 0);
+    }
+
+    public string DeserializeField(string fieldName, string jsonVar, string jsonFieldName, TType type)
     {
         if (type.IsNullable)
         {
-            return $"{{if ({jsonVar}.TryGetValue(\"{jsonFieldName}\", out var _j)) {{ {type.Apply(NewtonSoftJsonDeserializeVisitor.Ins, "_j", fieldName, 0)} }} else {{ {fieldName} = null; }} }}";
+            return $"{{if ({jsonVar}.TryGetValue(\"{jsonFieldName}\", out var _j)) {{ {type.Apply(_newtonSoftJsonDeserializeVisitor.Value, "_j", fieldName, 0)} }} else {{ {fieldName} = null; }} }}";
         }
         else
         {
             return type.Apply(
-                NewtonSoftJsonDeserializeVisitor.Ins,
+                _newtonSoftJsonDeserializeVisitor.Value,
                 $"{jsonVar}.GetValue(\"{jsonFieldName}\")",
                 fieldName,
                 0

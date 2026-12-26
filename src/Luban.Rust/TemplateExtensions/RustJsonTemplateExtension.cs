@@ -18,15 +18,26 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Rust.TypeVisitors;
+using Luban.TemplateExtensions;
 using Luban.Types;
 using Scriban.Runtime;
 
 namespace Luban.Rust.TemplateExtensions;
 
-public class RustJsonTemplateExtension : ScriptObject
+public class RustJsonTemplateExtension : BoundTemplateExtension
 {
-    public static string Deserialize(string fieldName, string jsonVarName, TType type)
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<RustJsonUnderlyingDeserializeVisitor> _rustJsonUnderlyingDeserializeVisitor;
+
+    public RustJsonTemplateExtension(CodeTargetContext context)
+    {
+        Context = context;
+        _rustJsonUnderlyingDeserializeVisitor = new(() => new RustJsonUnderlyingDeserializeVisitor(context));
+    }
+
+    public string Deserialize(string fieldName, string jsonVarName, TType type)
     {
         if (type.IsNullable)
         {
@@ -34,29 +45,29 @@ public class RustJsonTemplateExtension : ScriptObject
         }
         else
         {
-            return $"let {fieldName} = {type.Apply(RustJsonUnderlyingDeserializeVisitor.Ins, $"{jsonVarName}[\"{fieldName}\"]", fieldName, 0)};";
+            return $"let {fieldName} = {type.Apply(_rustJsonUnderlyingDeserializeVisitor.Value, $"{jsonVarName}[\"{fieldName}\"]", fieldName, 0)};";
         }
     }
 
-    public static string DeserializeRow(string fieldName, string jsonVarName, TType type)
+    public string DeserializeRow(string fieldName, string jsonVarName, TType type)
     {
         if (type is TBean { DefBean: { IsAbstractType: true } })
         {
-            return $"let {fieldName} = {type.Apply(RustJsonUnderlyingDeserializeVisitor.Ins, $"{jsonVarName}", fieldName, 0)};";
+            return $"let {fieldName} = {type.Apply(_rustJsonUnderlyingDeserializeVisitor.Value, $"{jsonVarName}", fieldName, 0)};";
         }
 
-        return $"let {fieldName} = std::sync::Arc::new({type.Apply(RustJsonUnderlyingDeserializeVisitor.Ins, $"{jsonVarName}", fieldName, 0)});";
+        return $"let {fieldName} = std::sync::Arc::new({type.Apply(_rustJsonUnderlyingDeserializeVisitor.Value, $"{jsonVarName}", fieldName, 0)});";
     }
 
-    public static string DeserializeField(string fieldName, string jsonVarName, TType type)
+    public string DeserializeField(string fieldName, string jsonVarName, TType type)
     {
         if (type.IsNullable)
         {
-            return $"let {fieldName} = if let Some(value) = {jsonVarName}.get(\"{fieldName}\") {{ Some({type.Apply(RustJsonUnderlyingDeserializeVisitor.Ins, $"value", fieldName, 0)}) }} else {{ None }};";
+            return $"let {fieldName} = if let Some(value) = {jsonVarName}.get(\"{fieldName}\") {{ Some({type.Apply(_rustJsonUnderlyingDeserializeVisitor.Value, $"value", fieldName, 0)}) }} else {{ None }};";
         }
         else
         {
-            return $"let {fieldName} = {type.Apply(RustJsonUnderlyingDeserializeVisitor.Ins, $"{jsonVarName}[\"{fieldName}\"]", fieldName, 0)};";
+            return $"let {fieldName} = {type.Apply(_rustJsonUnderlyingDeserializeVisitor.Value, $"{jsonVarName}[\"{fieldName}\"]", fieldName, 0)};";
         }
     }
 }

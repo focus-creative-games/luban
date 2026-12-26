@@ -32,7 +32,7 @@ public abstract class GoCodeTargetBase : TemplateCodeTargetBase
 
     protected override string FileSuffixName => "go";
 
-    protected override ICodeStyle DefaultCodeStyle => CodeFormatManager.Ins.GoDefaultCodeStyle;
+    protected override ICodeStyle DefaultCodeStyle => Context.CodeFormat.GoDefaultCodeStyle;
 
     private static readonly HashSet<string> s_preservedKeyWords = new()
     {
@@ -45,7 +45,7 @@ public abstract class GoCodeTargetBase : TemplateCodeTargetBase
     protected override void OnCreateTemplateContext(TemplateContext ctx)
     {
         ctx.PushGlobal(new GoCommonTemplateExtension());
-        string lubanModuleName = EnvManager.Current.GetOption(Name, "lubanGoModule", true);
+        string lubanModuleName = Context.Options.GetOption(Name, "lubanGoModule", true);
         ctx.PushGlobal(new ScriptObject() { { "__luban_module_name", lubanModuleName } });
     }
 }

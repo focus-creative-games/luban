@@ -41,7 +41,7 @@ public class TextValidator : DataValidatorBase
 
     public override void Validate(DataValidatorContext ctx, TType type, DType data)
     {
-        ITextProvider provider = GenerationContext.Current.TextProvider;
+        ITextProvider provider = ctx.Data.TextProvider;
         if (provider == null)
         {
             return;
@@ -58,9 +58,9 @@ public class TextValidator : DataValidatorBase
                 data,
                 "error.validator.text.invalid_key",
                 new { provider = "text", keyMustExist = true },
-                RecordPath,
+                ctx.RecordPath,
                 data,
-                Source
+                ctx.Source
             );
         }
     }

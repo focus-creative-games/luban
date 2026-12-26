@@ -53,15 +53,9 @@ public class SchemaSourceTests
             Directory.CreateDirectory(Path.GetDirectoryName(abs)!);
             File.WriteAllText(abs, "<module/>");
 
-            var config = new LubanConfig { ConfigDir = configDir };
-            using var scope = PipelineScope.Create(new Dictionary<string, string>(), scanPluginAssemblies: false);
-            using (scope.Enter())
-            {
-                scope.Config = config;
-                var source = SchemaSource.Create(abs);
-                Assert.Equal("Defines/bean.xml", source.File);
-                Assert.Null(source.Sheet);
-            }
+            var source = SchemaSource.Create(abs, configDir: configDir);
+            Assert.Equal("Defines/bean.xml", source.File);
+            Assert.Null(source.Sheet);
         }
         finally
         {

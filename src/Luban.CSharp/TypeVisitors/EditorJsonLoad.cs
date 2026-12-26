@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Types;
 using Luban.TypeVisitors;
 
@@ -25,7 +26,18 @@ namespace Luban.CSharp.TypeVisitors;
 
 class EditorJsonLoad : ITypeFuncVisitor<string, string, int, string>
 {
-    public static EditorJsonLoad Ins { get; } = new();
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<BinaryUnderlyingDeserializeVisitor> _binaryUnderlyingDeserializeVisitor;
+    private readonly Lazy<EditorDeclaringTypeNameVisitor> _editorDeclaringTypeNameVisitor;
+    private readonly Lazy<EditorUnderlyingTypeNameVisitor> _editorUnderlyingTypeNameVisitor;
+
+    public EditorJsonLoad(CodeTargetContext context)
+    {
+        Context = context;
+        _binaryUnderlyingDeserializeVisitor = new(() => new BinaryUnderlyingDeserializeVisitor(context));
+        _editorDeclaringTypeNameVisitor = new(() => new EditorDeclaringTypeNameVisitor(context));
+        _editorUnderlyingTypeNameVisitor = new(() => new EditorUnderlyingTypeNameVisitor(context));
+    }
 
     public string Accept(TBool type, string json, string x, int depth)
     {
@@ -64,7 +76,7 @@ class EditorJsonLoad : ITypeFuncVisitor<string, string, int, string>
 
     public string Accept(TEnum type, string json, string x, int depth)
     {
-        return $"if({json}.IsString) {{ {x} = ({type.Apply(EditorDeclaringTypeNameVisitor.Ins)})System.Enum.Parse(typeof({type.Apply(EditorDeclaringTypeNameVisitor.Ins)}), {json}); }} else if({json}.IsNumber) {{ {x} = ({type.Apply(EditorDeclaringTypeNameVisitor.Ins)})(int){json}; }} else {{ throw new SerializationException(); }}  ";
+        return $"if({json}.IsString) {{ {x} = ({type.Apply(_editorDeclaringTypeNameVisitor.Value)})System.Enum.Parse(typeof({type.Apply(_editorDeclaringTypeNameVisitor.Value)}), {json}); }} else if({json}.IsNumber) {{ {x} = ({type.Apply(_editorDeclaringTypeNameVisitor.Value)})(int){json}; }} else {{ throw new SerializationException(); }}  ";
     }
 
     public string Accept(TString type, string json, string x, int depth)
@@ -74,27 +86,27 @@ class EditorJsonLoad : ITypeFuncVisitor<string, string, int, string>
 
     public string Accept(TBean type, string json, string x, int depth)
     {
-        return $"if(!{json}.IsObject) {{ throw new SerializationException(); }}  {x} = {type.Apply(EditorUnderlyingTypeNameVisitor.Ins)}.LoadJson{type.DefBean.Name}({json});";
+        return $"if(!{json}.IsObject) {{ throw new SerializationException(); }}  {x} = {type.Apply(_editorUnderlyingTypeNameVisitor.Value)}.LoadJson{type.DefBean.Name}({json});";
     }
 
     public string Accept(TArray type, string json, string x, int depth)
     {
-        return $"if(!{json}.IsArray) {{ throw new SerializationException(); }} int _n{depth} = {json}.Count; {x} = new {BinaryUnderlyingDeserializeVisitor.CreateNewArrayWithSize(type, $"_n{depth}")}; int _index{depth}=0; foreach(JSONNode __e{depth} in {json}.Children) {{ {type.ElementType.Apply(EditorDeclaringTypeNameVisitor.Ins)} __v{depth};  {type.ElementType.Apply(this, $"__e{depth}", $"__v{depth}", depth + 1)}  {x}[_index{depth}++] = __v{depth}; }}  ";
+        return $"if(!{json}.IsArray) {{ throw new SerializationException(); }} int _n{depth} = {json}.Count; {x} = new {_binaryUnderlyingDeserializeVisitor.Value.CreateNewArrayWithSize(type, $"_n{depth}")}; int _index{depth}=0; foreach(JSONNode __e{depth} in {json}.Children) {{ {type.ElementType.Apply(_editorDeclaringTypeNameVisitor.Value)} __v{depth};  {type.ElementType.Apply(this, $"__e{depth}", $"__v{depth}", depth + 1)}  {x}[_index{depth}++] = __v{depth}; }}  ";
     }
 
     public string Accept(TList type, string json, string x, int depth)
     {
-        return $"if(!{json}.IsArray) {{ throw new SerializationException(); }} {x} = new {type.Apply(EditorDeclaringTypeNameVisitor.Ins)}(); foreach(JSONNode __e{depth} in {json}.Children) {{ {type.ElementType.Apply(EditorDeclaringTypeNameVisitor.Ins)} __v{depth};  {type.ElementType.Apply(this, $"__e{depth}", $"__v{depth}", depth + 1)}  {x}.Add(__v{depth}); }}  ";
+        return $"if(!{json}.IsArray) {{ throw new SerializationException(); }} {x} = new {type.Apply(_editorDeclaringTypeNameVisitor.Value)}(); foreach(JSONNode __e{depth} in {json}.Children) {{ {type.ElementType.Apply(_editorDeclaringTypeNameVisitor.Value)} __v{depth};  {type.ElementType.Apply(this, $"__e{depth}", $"__v{depth}", depth + 1)}  {x}.Add(__v{depth}); }}  ";
     }
 
     public string Accept(TSet type, string json, string x, int depth)
     {
-        return $"if(!{json}.IsArray) {{ throw new SerializationException(); }} {x} = new {type.Apply(EditorDeclaringTypeNameVisitor.Ins)}(); foreach(JSONNode __e{depth} in {json}.Children) {{ {type.ElementType.Apply(EditorDeclaringTypeNameVisitor.Ins)} __v{depth};  {type.ElementType.Apply(this, $"__e{depth}", $"__v{depth}", depth + 1)}  {x}.Add(__v{depth}); }}  ";
+        return $"if(!{json}.IsArray) {{ throw new SerializationException(); }} {x} = new {type.Apply(_editorDeclaringTypeNameVisitor.Value)}(); foreach(JSONNode __e{depth} in {json}.Children) {{ {type.ElementType.Apply(_editorDeclaringTypeNameVisitor.Value)} __v{depth};  {type.ElementType.Apply(this, $"__e{depth}", $"__v{depth}", depth + 1)}  {x}.Add(__v{depth}); }}  ";
     }
 
     public string Accept(TMap type, string json, string x, int depth)
     {
-        return @$"if(!{json}.IsArray) {{ throw new SerializationException(); }} {x} = new {type.Apply(EditorDeclaringTypeNameVisitor.Ins)}(); foreach(JSONNode __e{depth} in {json}.Children) {{ {type.KeyType.Apply(EditorDeclaringTypeNameVisitor.Ins)} __k{depth};  {type.KeyType.Apply(this, $"__e{depth}[0]", $"__k{depth}", depth + 1)} {type.ValueType.Apply(EditorDeclaringTypeNameVisitor.Ins)} __v{depth};  {type.ValueType.Apply(this, $"__e{depth}[1]", $"__v{depth}", depth + 1)}  {x}.Add(__k{depth}, __v{depth}); }}  ";
+        return @$"if(!{json}.IsArray) {{ throw new SerializationException(); }} {x} = new {type.Apply(_editorDeclaringTypeNameVisitor.Value)}(); foreach(JSONNode __e{depth} in {json}.Children) {{ {type.KeyType.Apply(_editorDeclaringTypeNameVisitor.Value)} __k{depth};  {type.KeyType.Apply(this, $"__e{depth}[0]", $"__k{depth}", depth + 1)} {type.ValueType.Apply(_editorDeclaringTypeNameVisitor.Value)} __v{depth};  {type.ValueType.Apply(this, $"__e{depth}[1]", $"__v{depth}", depth + 1)}  {x}.Add(__k{depth}, __v{depth}); }}  ";
     }
 
     public string Accept(TDateTime type, string json, string x, int depth)

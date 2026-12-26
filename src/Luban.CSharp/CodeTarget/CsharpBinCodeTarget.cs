@@ -30,6 +30,6 @@ public class CsharpBinCodeTarget : CsharpCodeTargetBase
     protected override void OnCreateTemplateContext(TemplateContext ctx)
     {
         base.OnCreateTemplateContext(ctx);
-        ctx.PushGlobal(new CsharpBinTemplateExtension());
+        ctx.PushGlobal(new CsharpBinTemplateExtension(Context));
     }
 }

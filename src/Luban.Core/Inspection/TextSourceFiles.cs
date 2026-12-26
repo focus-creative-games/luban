@@ -57,6 +57,34 @@ public sealed class TextSourceFiles
         }
     }
 
+    public TextSourceFiles Fork()
+    {
+        lock (_gate)
+        {
+            var result = new TextSourceFiles { Enabled = Enabled };
+            foreach (var pair in _files)
+            {
+                result._files.Add(
+                    pair.Key,
+                    new SourceFileContent
+                    {
+                        File = pair.Value.File,
+                        Hash = pair.Value.Hash,
+                        Bytes = pair.Value.Bytes.ToArray(),
+                    }
+                );
+            }
+
+            result._inputs.AddRange(_inputs);
+            foreach (var pair in Overlay)
+            {
+                result.Overlay.Add(pair.Key, pair.Value?.ToArray());
+            }
+
+            return result;
+        }
+    }
+
     public static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
 
     public static string FullPath(string file) => System.IO.Path.GetFullPath(file);

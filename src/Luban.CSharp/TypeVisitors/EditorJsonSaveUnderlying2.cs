@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Types;
 using Luban.TypeVisitors;
 
@@ -25,7 +26,14 @@ namespace Luban.CSharp.TypeVisitors;
 
 class EditorJsonSaveUnderlying2 : ITypeFuncVisitor<string, string, int, string>
 {
-    public static EditorJsonSaveUnderlying2 Ins { get; } = new();
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<EditorUnderlyingTypeNameVisitor> _editorUnderlyingTypeNameVisitor;
+
+    public EditorJsonSaveUnderlying2(CodeTargetContext context)
+    {
+        Context = context;
+        _editorUnderlyingTypeNameVisitor = new(() => new EditorUnderlyingTypeNameVisitor(context));
+    }
 
     public string Accept(TBool type, string varName, string value, int depth)
     {
@@ -79,7 +87,7 @@ class EditorJsonSaveUnderlying2 : ITypeFuncVisitor<string, string, int, string>
 
     public string Accept(TBean type, string varName, string value, int depth)
     {
-        return $"{{ var __bjson{depth} = new JSONObject();  {varName} = __bjson{depth}; {type.Apply(EditorUnderlyingTypeNameVisitor.Ins)}.SaveJson{type.DefBean.Name}({value}, __bjson{depth}); }}";
+        return $"{{ var __bjson{depth} = new JSONObject();  {varName} = __bjson{depth}; {type.Apply(_editorUnderlyingTypeNameVisitor.Value)}.SaveJson{type.DefBean.Name}({value}, __bjson{depth}); }}";
     }
 
     private string AcceptArrayLike(TType elementType, string varName, string value, int depth)

@@ -30,9 +30,23 @@ namespace Luban.DataLoader;
 
 public class DataLoaderManager
 {
-    private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
+    private readonly CustomBehaviourManager _behaviours;
 
-    public static DataLoaderManager Ins => PipelineScope.Current.DataLoaders;
+    public DataLoaderManager(
+        CustomBehaviourManager behaviours,
+        ValidationSession validation,
+        TextSourceFiles sourceFiles
+    )
+    {
+        _behaviours = behaviours;
+        _validation = validation;
+        _sourceFiles = sourceFiles;
+    }
+
+    private readonly ValidationSession _validation;
+    private readonly TextSourceFiles _sourceFiles;
+
+    private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
 
     public void Init() { }
 
@@ -42,14 +56,14 @@ public class DataLoaderManager
         Task.WaitAll(tasks);
         if (tasks.Length == 0)
         {
-            PipelineScope.Current.Validation.Stage("type", "passed");
-            PipelineScope.Current.Validation.Stage("index", "passed");
+            _validation.Stage("type", "passed");
+            _validation.Stage("index", "passed");
         }
     }
 
     private void LoadTable(GenerationContext ctx, DefTable table)
     {
-        string inputDataDir = GenerationContext.GetInputDataPath();
+        string inputDataDir = ctx.GetInputDataPath();
         var records = new List<Record>();
         try
         {
@@ -61,7 +75,7 @@ public class DataLoaderManager
                 var (actualFile, subAssetName) = FileUtil.SplitFileAndSheetName(FileUtil.Standardize(inputFile));
                 var options = new Dictionary<string, string>();
                 foreach (
-                    var atomFile in PipelineScope.Current.SourceFiles.Resolve(
+                    var atomFile in _sourceFiles.Resolve(
                         table.FullName,
                         inputDataDir,
                         Path.Combine(inputDataDir, actualFile),
@@ -84,20 +98,20 @@ public class DataLoaderManager
         }
         catch
         {
-            PipelineScope.Current.Validation.Stage("type", "failed", "table_parse_failed");
+            _validation.Stage("type", "failed", "table_parse_failed");
             throw;
         }
-        PipelineScope.Current.Validation.Stage("type", "passed");
-        PipelineScope.Current.Validation.RecordLoaded(table, records.Count);
+        _validation.Stage("type", "passed");
+        _validation.RecordLoaded(table, records.Count);
         try
         {
             ctx.AddDataTable(table, records, null);
-            PipelineScope.Current.Validation.RecordFiltered(records.Count - ctx.GetTableAllDataList(table).Count);
-            PipelineScope.Current.Validation.Stage("index", "passed");
+            _validation.RecordFiltered(records.Count - ctx.GetTableAllDataList(table).Count);
+            _validation.Stage("index", "passed");
         }
         catch
         {
-            PipelineScope.Current.Validation.Stage("index", "failed", "table_index_failed");
+            _validation.Stage("index", "failed", "table_index_failed");
             throw;
         }
     }
@@ -115,7 +129,7 @@ public class DataLoaderManager
             if (
                 !File.Exists(file)
                 && !Directory.Exists(file)
-                && !PipelineScope.Current.SourceFiles.Overlay.ContainsKey(TextSourceFiles.FullPath(file))
+                && !_sourceFiles.Overlay.ContainsKey(TextSourceFiles.FullPath(file))
             )
             {
                 throw new LubanException("error.data.input_not_exist", table.FullName, file);
@@ -124,7 +138,7 @@ public class DataLoaderManager
                 ? name
                 : FileUtil.GetExtensionWithoutDot(file);
             var loader = CreateDataLoader(loaderName);
-            using var stream = PipelineScope.Current.SourceFiles.OpenRead(file);
+            using var stream = _sourceFiles.OpenRead(file);
             loader.Load(file, subAssetName, stream);
             bool multi = IsMultiRecordFile(file, subAssetName);
             var records = multi
@@ -176,7 +190,7 @@ public class DataLoaderManager
                 ? name
                 : FileUtil.GetExtensionWithoutDot(file);
             var loader = CreateDataLoader(loaderName);
-            using var stream = PipelineScope.Current.SourceFiles.OpenRead(file);
+            using var stream = _sourceFiles.OpenRead(file);
             loader.Load(file, subAssetName, stream);
             if (IsMultiRecordFile(file, subAssetName))
             {
@@ -210,6 +224,6 @@ public class DataLoaderManager
 
     public IDataLoader CreateDataLoader(string loaderName)
     {
-        return CustomBehaviourManager.Ins.CreateBehaviour<IDataLoader, DataLoaderAttribute>(loaderName);
+        return _behaviours.CreateBehaviour<IDataLoader, DataLoaderAttribute>(loaderName);
     }
 }

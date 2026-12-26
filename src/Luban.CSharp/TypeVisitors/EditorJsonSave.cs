@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Types;
 using Luban.TypeVisitors;
 
@@ -25,10 +26,17 @@ namespace Luban.CSharp.TypeVisitors;
 
 class EditorJsonSave : DecoratorFuncVisitor<string, string, string, int, string>
 {
-    public static EditorJsonSave Ins { get; } = new();
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<EditorJsonSaveUnderlying> _editorJsonSaveUnderlying;
+
+    public EditorJsonSave(CodeTargetContext context)
+    {
+        Context = context;
+        _editorJsonSaveUnderlying = new(() => new EditorJsonSaveUnderlying(context));
+    }
 
     public override string DoAccept(TType type, string jsonName, string jsonFieldName, string value, int depth)
     {
-        return $"{type.Apply(EditorJsonSaveUnderlying.Ins, jsonName, jsonFieldName, (!type.IsNullable || type.Apply(EditorIsRawNullableTypeVisitor.Ins) ? value : $"{value}.Value"), depth)}";
+        return $"{type.Apply(_editorJsonSaveUnderlying.Value, jsonName, jsonFieldName, (!type.IsNullable || type.Apply(EditorIsRawNullableTypeVisitor.Ins) ? value : $"{value}.Value"), depth)}";
     }
 }

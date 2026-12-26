@@ -18,13 +18,15 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Types;
 
 namespace Luban.Java.TypeVisitors;
 
 public class JavaDeclaringBoxTypeNameVisitor : JavaDeclaringTypeNameVisitor
 {
-    public static new JavaDeclaringBoxTypeNameVisitor Ins { get; } = new();
+    public JavaDeclaringBoxTypeNameVisitor(CodeTargetContext context)
+        : base(context) { }
 
     public override string Accept(TBool type)
     {

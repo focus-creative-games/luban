@@ -30,13 +30,28 @@ public class TemplateManager
 {
     private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
 
-    public static TemplateManager Ins => PipelineScope.Current.Templates;
-
     private readonly List<string> _templateSearchPaths = new();
 
     private readonly ConcurrentDictionary<string, Template> _templates = new();
 
     private readonly ConcurrentDictionary<string, string> _templateStrings = new();
+
+    public TemplateManager Fork()
+    {
+        var child = new TemplateManager();
+        child._templateSearchPaths.AddRange(_templateSearchPaths);
+        foreach (var pair in _templates)
+        {
+            child._templates.TryAdd(pair.Key, pair.Value);
+        }
+
+        foreach (var pair in _templateStrings)
+        {
+            child._templateStrings.TryAdd(pair.Key, pair.Value);
+        }
+
+        return child;
+    }
 
     public void Init()
     {

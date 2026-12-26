@@ -38,7 +38,7 @@ public class NotDefaultValueValidator : DataValidatorBase
     {
         if (data.Apply(IsDefaultValueVisitor.Ins))
         {
-            Fail(ctx, data, "error.validator.not_default", new { notDefault = true }, RecordPath, data, Source);
+            Fail(ctx, data, "error.validator.not_default", new { notDefault = true }, ctx.RecordPath, data, ctx.Source);
         }
     }
 }

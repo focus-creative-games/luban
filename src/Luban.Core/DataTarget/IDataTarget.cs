@@ -33,6 +33,8 @@ public enum AggregationType
 
 public interface IDataTarget
 {
+    void Initialize(GenerationContext data, EnvManager options);
+
     AggregationType AggregationType { get; }
 
     Encoding FileEncoding { get; }

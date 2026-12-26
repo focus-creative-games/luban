@@ -90,7 +90,7 @@ public class RefValidator : DataValidatorBase, IReferenceValidator
 
     public override void Validate(DataValidatorContext ctx, TType type, DType key)
     {
-        var genCtx = GenerationContext.Current;
+        var genCtx = ctx.Data;
         var excludeTags = genCtx.ExcludeTags;
 
         foreach (var tableInfo in _compiledTables)
@@ -116,7 +116,7 @@ public class RefValidator : DataValidatorBase, IReferenceValidator
                         if (!rec.IsNotFiltered(excludeTags))
                         {
                             s_logger.Error("记录 {} = {} (来自文件:{}) 在引用表:{} 中存在，但导出时被过滤了",
-                                RecordPath, key, Source, defTable.FullName);
+                                ctx.RecordPath, key, ctx.Source, defTable.FullName);
                         }
                         */
                         return;
@@ -132,7 +132,7 @@ public class RefValidator : DataValidatorBase, IReferenceValidator
                         if (!rec.IsNotFiltered(excludeTags))
                         {
                             s_logger.Error("记录 {} = {} (来自文件:{}) 在引用表:{} 中存在，但导出时被过滤了",
-                                RecordPath, key, Source, defTable.FullName);
+                                ctx.RecordPath, key, ctx.Source, defTable.FullName);
                         }
                         */
                         return;
@@ -159,9 +159,9 @@ public class RefValidator : DataValidatorBase, IReferenceValidator
                     })
                     .ToList(),
             },
-            RecordPath,
+            ctx.RecordPath,
             key,
-            Source,
+            ctx.Source,
             string.Join(",", _compiledTables.Select(t => t.Table.FullName))
         );
     }

@@ -47,7 +47,7 @@ public class DataValidatorVisitor : TypeActionVisitorAdaptor<DType>
         {
             CurrentValidateRecord = record;
             IsUnchecked = DataUtil.IsUnchecked(record);
-            PipelineScope.Current.Validation.RecordValidated(IsUnchecked);
+            Ctx.Validation.RecordValidated(IsUnchecked);
             _path.Clear();
             _fields.Clear();
             _path.Push(table.FullName);
@@ -62,9 +62,20 @@ public class DataValidatorVisitor : TypeActionVisitorAdaptor<DType>
 
     private void Visit(TType type, DType data)
     {
-        foreach (var validator in type.Validators)
+        if (type.Validators.Count > 0)
         {
-            Ctx.Run(validator, type, data);
+            var position = new RecordValidationContext(
+                CurrentTable,
+                CurrentValidateRecord,
+                FieldPath,
+                TypeUtil.MakeFullName(_path),
+                IsUnchecked
+            );
+            var context = Ctx.ForRecord(position);
+            foreach (var validator in type.Validators)
+            {
+                context.Run(validator, type, data);
+            }
         }
 
         if (data != null)

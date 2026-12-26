@@ -64,6 +64,16 @@ public abstract class SchemaCollectorBase : ISchemaCollector
 
     protected RawAssembly CreateRawAssembly(LubanConfig config)
     {
+        foreach (
+            var source in _tables
+                .Select(t => t.Source)
+                .Concat(_beans.Select(b => b.Source))
+                .Concat(_enums.Select(e => e.Source))
+                .Where(s => s != null)
+        )
+        {
+            source.File = SchemaSource.Relativize(source.File, config.ConfigDir);
+        }
         return new RawAssembly()
         {
             Tables = _tables,

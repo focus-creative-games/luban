@@ -158,13 +158,13 @@ public class DefField
             }
         }
 
-        ValidatorManager.Ins.InitValidatorsRecursive(CType);
+        Assembly.Validators.InitValidatorsRecursive(CType);
     }
 
     public void PostCompile()
     {
         CType.PostCompile(this);
-        ValidatorManager.Ins.CompileValidatorsRecursive(CType, this);
+        Assembly.Validators.CompileValidatorsRecursive(CType, this);
     }
 
     public static void CompileFields<T>(DefTypeBase hostType, List<T> fields)

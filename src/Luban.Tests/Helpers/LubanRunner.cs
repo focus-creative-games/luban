@@ -110,11 +110,10 @@ public static class LubanRunner
         DiagnosticReport report = null;
         try
         {
-            using var scope = PipelineScope.Create(options, scanPluginAssemblies: true);
-            using (scope.Enter())
+            var scope = RunSession.Create(options, scanPluginAssemblies: true);
             {
                 scope.Config = config;
-                var pipeline = scope.Pipelines.CreatePipeline("default");
+                var pipeline = scope.Pipelines.CreatePipeline("default", scope);
                 scope.Pipeline = pipeline;
                 try
                 {

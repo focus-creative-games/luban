@@ -29,7 +29,7 @@ public abstract class PythonCodeTargetBase : AllInOneTemplateCodeTargetBase
 {
     public override string FileHeader => CommonFileHeaders.AUTO_GENERATE_PYTHON;
 
-    protected override ICodeStyle DefaultCodeStyle => CodeFormatManager.Ins.PythonDefaultCodeStyle;
+    protected override ICodeStyle DefaultCodeStyle => Context.CodeFormat.PythonDefaultCodeStyle;
 
     protected override string FileSuffixName => "py";
 

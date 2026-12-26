@@ -23,22 +23,10 @@ using Luban.Pipeline;
 
 namespace Luban;
 
-/// <summary>
-/// Thin host helper. Prefer <see cref="PipelineScope"/> directly.
-/// <see cref="Start"/> creates a scope, scans plugins, and enters it so that
-/// <c>XxxManager.Ins</c> works until the returned scope is disposed.
-/// </summary>
+/// <summary>Creates explicit execution sessions for embedded hosts.</summary>
 public class SimpleLauncher
 {
-    public PipelineScope Start(Dictionary<string, string> options)
-    {
-        var scope = PipelineScope.Create(options);
-        scope.Enter();
-        return scope;
-    }
+    public RunSession Start(Dictionary<string, string> options) => RunSession.Create(options);
 
-    public void ScanRegisterAssembly(Assembly assembly)
-    {
-        PipelineScope.Current.ScanRegisterAssembly(assembly);
-    }
+    public void ScanRegisterAssembly(RunSession session, Assembly assembly) => session.ScanRegisterAssembly(assembly);
 }

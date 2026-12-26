@@ -18,32 +18,45 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Defs;
 using Luban.Java.TypeVisitors;
+using Luban.TemplateExtensions;
 using Luban.Types;
 using Luban.Utils;
 using Scriban.Runtime;
 
 namespace Luban.Java.TemplateExtensions;
 
-public class JavaCommonTemplateExtension : ScriptObject
+public class JavaCommonTemplateExtension : BoundTemplateExtension
 {
-    public static string DeclaringTypeName(TType type)
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<JavaDeclaringBoxTypeNameVisitor> _javaDeclaringBoxTypeNameVisitor;
+    private readonly Lazy<JavaDeclaringTypeNameVisitor> _javaDeclaringTypeNameVisitor;
+
+    public JavaCommonTemplateExtension(CodeTargetContext context)
     {
-        return type.Apply(JavaDeclaringTypeNameVisitor.Ins);
+        Context = context;
+        _javaDeclaringBoxTypeNameVisitor = new(() => new JavaDeclaringBoxTypeNameVisitor(context));
+        _javaDeclaringTypeNameVisitor = new(() => new JavaDeclaringTypeNameVisitor(context));
     }
 
-    public static string DeclaringBoxTypeName(TType type)
+    public string DeclaringTypeName(TType type)
     {
-        return type.Apply(JavaDeclaringBoxTypeNameVisitor.Ins);
+        return type.Apply(_javaDeclaringTypeNameVisitor.Value);
     }
 
-    public static string ClassModifier(DefBean type)
+    public string DeclaringBoxTypeName(TType type)
+    {
+        return type.Apply(_javaDeclaringBoxTypeNameVisitor.Value);
+    }
+
+    public string ClassModifier(DefBean type)
     {
         return type.IsAbstractType ? "abstract" : "final";
     }
 
-    public static string GetterName(string name)
+    public string GetterName(string name)
     {
         return TypeUtil.ToJavaGetterName(name);
     }

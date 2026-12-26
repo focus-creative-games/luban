@@ -18,31 +18,42 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Defs;
 using Luban.Rust.TypeVisitors;
+using Luban.TemplateExtensions;
 using Luban.Types;
 using Scriban.Runtime;
 
 namespace Luban.Rust.TemplateExtensions;
 
-public class RustCommonTemplateExtension : ScriptObject
+public class RustCommonTemplateExtension : BoundTemplateExtension
 {
-    public static string DeclaringTypeName(TType type)
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<RustDeclaringBoxTypeNameVisitor> _rustDeclaringBoxTypeNameVisitor;
+
+    public RustCommonTemplateExtension(CodeTargetContext context)
     {
-        return type?.Apply(RustDeclaringBoxTypeNameVisitor.Ins) ?? string.Empty;
+        Context = context;
+        _rustDeclaringBoxTypeNameVisitor = new(() => new RustDeclaringBoxTypeNameVisitor(context));
     }
 
-    public static string GetterName(string name)
+    public string DeclaringTypeName(TType type)
+    {
+        return type?.Apply(_rustDeclaringBoxTypeNameVisitor.Value) ?? string.Empty;
+    }
+
+    public string GetterName(string name)
     {
         return "get_" + name;
     }
 
-    public static string FullName(DefTypeBase type)
+    public string FullName(DefTypeBase type)
     {
         return $"crate::{type.FullName.Replace(".", "::")}";
     }
 
-    public static string BaseTraitName(DefBean bean)
+    public string BaseTraitName(DefBean bean)
     {
         if (!bean.IsAbstractType)
         {

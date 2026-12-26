@@ -80,6 +80,14 @@ public sealed class ValidationReport
 /// <summary>Per-run, thread-safe validation evidence. Does not parse log messages.</summary>
 public sealed class ValidationSession
 {
+    private readonly EnvManager _env;
+    private bool _hasTextProvider;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _warnings = new();
+
+    public ValidationSession(EnvManager env) => _env = env ?? throw new ArgumentNullException(nameof(env));
+
+    public bool FirstWarning(string key) => _warnings.TryAdd(key, 0);
+
     public static readonly string[] BuiltinChecks =
     {
         "schema",
@@ -145,7 +153,7 @@ public sealed class ValidationSession
         Scope.IncludeTags = args.IncludeTags?.ToList() ?? new();
         Scope.ExcludeTags = args.ExcludeTags?.ToList() ?? new();
         Scope.Variants = args.Variants == null ? new() : new(args.Variants);
-        var env = EnvManager.Current;
+        var env = _env;
         Scope.PathRoot = env.GetOptionRaw("pathValidator.rootDir");
         Scope.TextProvider = env.GetOptionRaw("l10n.provider");
         Scope.TextFile = env.GetOptionRaw("l10n.textFile.path");
@@ -181,6 +189,7 @@ public sealed class ValidationSession
 
     public void SchemaReady(GenerationContext ctx)
     {
+        _hasTextProvider = ctx.TextProvider != null;
         Stage("schema", "passed");
         Scope.Groups = ctx.Target.Groups?.ToList() ?? new();
         Scope.TimeZone = ctx.TimeZone.Id;
@@ -309,7 +318,7 @@ public sealed class ValidationSession
         string reason =
             uncheckedRecord ? "record_unchecked"
             : name == "path" && string.IsNullOrWhiteSpace(Scope.PathRoot) ? "missing_path_root"
-            : name == "text" && GenerationContext.Current.TextProvider == null ? "missing_text_provider"
+            : name == "text" && !_hasTextProvider ? "missing_text_provider"
             : null;
         if (reason != null)
         {

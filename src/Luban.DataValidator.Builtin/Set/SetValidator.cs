@@ -102,9 +102,9 @@ public class SetValidator : DataValidatorBase
                 data,
                 "error.validator.set.not_in_set",
                 new { allowed = _valueSetStr },
-                RecordPath,
+                ctx.RecordPath,
                 data,
-                Source,
+                ctx.Source,
                 _valueSetStr
             );
         }

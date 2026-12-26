@@ -25,12 +25,20 @@ namespace Luban.OutputSaver;
 
 public class OutputSaverManager
 {
-    public static OutputSaverManager Ins => PipelineScope.Current.OutputSavers;
+    private readonly CustomBehaviourManager _behaviours;
+
+    public OutputSaverManager(CustomBehaviourManager behaviours, EnvManager env)
+    {
+        _behaviours = behaviours;
+        _env = env;
+    }
+
+    private readonly EnvManager _env;
 
     public void Init() { }
 
     public IOutputSaver GetOutputSaver(string name)
     {
-        return CustomBehaviourManager.Ins.CreateBehaviour<IOutputSaver, OutputSaverAttribute>(name);
+        return _behaviours.CreateBehaviour<IOutputSaver, OutputSaverAttribute>(name, _env);
     }
 }

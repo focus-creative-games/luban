@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Types;
 using Luban.TypeVisitors;
 
@@ -25,17 +26,24 @@ namespace Luban.CSharp.TypeVisitors;
 
 public class BinaryDeserializeVisitor : DecoratorFuncVisitor<string, string, string>
 {
-    public static BinaryDeserializeVisitor Ins { get; } = new();
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<BinaryUnderlyingDeserializeVisitor> _binaryUnderlyingDeserializeVisitor;
+
+    public BinaryDeserializeVisitor(CodeTargetContext context)
+    {
+        Context = context;
+        _binaryUnderlyingDeserializeVisitor = new(() => new BinaryUnderlyingDeserializeVisitor(context));
+    }
 
     public override string DoAccept(TType type, string bufName, string fieldName)
     {
         if (type.IsNullable)
         {
-            return $"if({bufName}.ReadBool()){{ {type.Apply(BinaryUnderlyingDeserializeVisitor.Ins, bufName, fieldName, 0)} }} else {{ {fieldName} = null; }}";
+            return $"if({bufName}.ReadBool()){{ {type.Apply(_binaryUnderlyingDeserializeVisitor.Value, bufName, fieldName, 0)} }} else {{ {fieldName} = null; }}";
         }
         else
         {
-            return type.Apply(BinaryUnderlyingDeserializeVisitor.Ins, bufName, fieldName, 0);
+            return type.Apply(_binaryUnderlyingDeserializeVisitor.Value, bufName, fieldName, 0);
         }
     }
 }

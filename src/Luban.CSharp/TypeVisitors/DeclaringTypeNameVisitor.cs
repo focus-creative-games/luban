@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Types;
 using Luban.TypeVisitors;
 
@@ -25,9 +26,16 @@ namespace Luban.CSharp.TypeVisitors;
 
 public class DeclaringTypeNameVisitor : DecoratorFuncVisitor<string>
 {
-    public static DeclaringTypeNameVisitor Ins { get; } = new();
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<UnderlyingDeclaringTypeNameVisitor> _underlyingDeclaringTypeNameVisitor;
 
-    protected virtual ITypeFuncVisitor<string> UnderlyingVisitor => UnderlyingDeclaringTypeNameVisitor.Ins;
+    public DeclaringTypeNameVisitor(CodeTargetContext context)
+    {
+        Context = context;
+        _underlyingDeclaringTypeNameVisitor = new(() => new UnderlyingDeclaringTypeNameVisitor(context));
+    }
+
+    protected virtual ITypeFuncVisitor<string> UnderlyingVisitor => _underlyingDeclaringTypeNameVisitor.Value;
 
     public override string DoAccept(TType type)
     {

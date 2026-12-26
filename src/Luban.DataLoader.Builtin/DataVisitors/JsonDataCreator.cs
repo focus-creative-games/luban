@@ -219,6 +219,6 @@ public class JsonDataCreator : ITypeFuncVisitor<JsonElement, DefAssembly, DType>
 
     public DType Accept(TDateTime type, JsonElement x, DefAssembly ass)
     {
-        return DataUtil.CreateDateTime(x.GetString());
+        return DataUtil.CreateDateTime(x.GetString(), type.TimeZone);
     }
 }

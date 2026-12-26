@@ -31,6 +31,6 @@ public class RustBinCodeTarget : RustCodeTargetBase
     protected override void OnCreateTemplateContext(TemplateContext ctx)
     {
         base.OnCreateTemplateContext(ctx);
-        ctx.PushGlobal(new RustBinTemplateExtension());
+        ctx.PushGlobal(new RustBinTemplateExtension(Context));
     }
 }

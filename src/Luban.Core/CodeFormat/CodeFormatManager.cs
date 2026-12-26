@@ -29,9 +29,14 @@ namespace Luban.CodeFormat;
 
 public class CodeFormatManager
 {
-    private static readonly ILogger s_logger = LogManager.GetCurrentClassLogger();
+    private readonly CustomBehaviourManager _behaviours;
 
-    public static CodeFormatManager Ins => PipelineScope.Current.CodeFormat;
+    public CodeFormatManager(CustomBehaviourManager behaviours)
+    {
+        _behaviours = behaviours;
+    }
+
+    private static readonly ILogger s_logger = LogManager.GetCurrentClassLogger();
 
     public ICodeStyle NoneCodeStyle { get; private set; }
 
@@ -50,6 +55,19 @@ public class CodeFormatManager
     public ICodeStyle PythonDefaultCodeStyle { get; private set; }
 
     public ICodeStyle DartDefaultCodeStyle { get; private set; }
+
+    public void CopyDefaultsFrom(CodeFormatManager parent)
+    {
+        NoneCodeStyle = parent.NoneCodeStyle;
+        CsharpDefaultCodeStyle = parent.CsharpDefaultCodeStyle;
+        JavaDefaultCodeStyle = parent.JavaDefaultCodeStyle;
+        GoDefaultCodeStyle = parent.GoDefaultCodeStyle;
+        LuaDefaultCodeStyle = parent.LuaDefaultCodeStyle;
+        TypescriptDefaultCodeStyle = parent.TypescriptDefaultCodeStyle;
+        CppDefaultCodeStyle = parent.CppDefaultCodeStyle;
+        PythonDefaultCodeStyle = parent.PythonDefaultCodeStyle;
+        DartDefaultCodeStyle = parent.DartDefaultCodeStyle;
+    }
 
     public void Init() { }
 
@@ -92,19 +110,17 @@ public class CodeFormatManager
 
     public INamingConventionFormatter CreateFormatter(string formatterName)
     {
-        return CustomBehaviourManager.Ins.CreateBehaviour<INamingConventionFormatter, NamingConventionAttribute>(
-            formatterName
-        );
+        return _behaviours.CreateBehaviour<INamingConventionFormatter, NamingConventionAttribute>(formatterName);
     }
 
     public ICodeStyle GetCodeStyle(string codeStyleName)
     {
-        return CustomBehaviourManager.Ins.CreateBehaviour<ICodeStyle, CodeStyleAttribute>(codeStyleName);
+        return _behaviours.CreateBehaviour<ICodeStyle, CodeStyleAttribute>(codeStyleName);
     }
 
     public void RegisterCodeStyle(string name, ICodeStyle codeStyle)
     {
-        CustomBehaviourManager.Ins.RegisterBehaviour(typeof(CodeStyleAttribute), name, 0, () => codeStyle);
+        _behaviours.RegisterBehaviour(typeof(CodeStyleAttribute), name, 0, () => codeStyle);
     }
 
     public ICodeStyle RegisterCodeStyle(
@@ -118,6 +134,7 @@ public class CodeFormatManager
     )
     {
         var codeStyle = new ConfigurableCodeStyle(
+            this,
             namespaceNamingConvention,
             typeNamingConvention,
             methodNamingConvention,
@@ -143,7 +160,7 @@ public class CodeFormatManager
                         typeof(ICodeStyle).FullName
                     );
                 }
-                var codeStyle = (ICodeStyle)Activator.CreateInstance(type);
+                var codeStyle = (ICodeStyle)PluginActivator.Create(type, this);
                 RegisterCodeStyle(attr.Name, codeStyle);
             }
         }

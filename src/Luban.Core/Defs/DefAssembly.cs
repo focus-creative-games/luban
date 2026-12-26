@@ -29,6 +29,10 @@ public class DefAssembly
 {
     private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
 
+    public IReadOnlyList<RawGroup> Groups { get; }
+    public Validator.ValidatorManager Validators { get; }
+    public TimeZoneInfo TimeZone { get; }
+
     public Dictionary<string, DefTypeBase> Types { get; } = new();
 
     public List<DefTypeBase> TypeList { get; } = new();
@@ -92,9 +96,14 @@ public class DefAssembly
         string target,
         List<string> outputTables,
         List<RawGroup> groupDefs,
-        Dictionary<string, string> variants
+        Dictionary<string, string> variants,
+        Validator.ValidatorManager validators,
+        TimeZoneInfo timeZone = null
     )
     {
+        Groups = groupDefs ?? new();
+        Validators = validators ?? throw new ArgumentNullException(nameof(validators));
+        TimeZone = timeZone ?? Utils.TimeZoneUtil.GetTimeZone(null);
         _targets = assembly.Targets;
         Target = GetTarget(target);
         if (Target == null)
@@ -103,7 +112,7 @@ public class DefAssembly
         }
         foreach (var g in Target.Groups)
         {
-            if (groupDefs.All(d => !d.Names.Contains(g)))
+            if (Groups.All(d => !d.Names.Contains(g)))
             {
                 throw new LubanException("error.def.target.group_not_defined", target, g);
             }
@@ -354,6 +363,13 @@ public class DefAssembly
 
     public TType CreateType(string module, string type, bool containerElementType)
     {
+        var result = CreateTypeCore(module, type, containerElementType);
+        result.Assembly = this;
+        return result;
+    }
+
+    private TType CreateTypeCore(string module, string type, bool containerElementType)
+    {
         type = DefUtil.TrimBracePairs(type);
         int sepIndex = DefUtil.IndexOfBaseTypeEnd(type);
         if (sepIndex > 0)
@@ -433,7 +449,7 @@ public class DefAssembly
                 return TString.Create(nullable, tags);
             case "time":
             case "datetime":
-                return TDateTime.Create(nullable, tags);
+                return TDateTime.Create(nullable, tags, TimeZone);
             default:
             {
                 var dtype = GetDefTType(module, type, nullable, tags);

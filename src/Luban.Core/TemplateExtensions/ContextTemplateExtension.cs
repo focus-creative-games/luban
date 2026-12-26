@@ -22,30 +22,34 @@ using Scriban.Runtime;
 
 namespace Luban.TemplateExtensions;
 
-public class ContextTemplateExtension : ScriptObject
+public class ContextTemplateExtension : BoundTemplateExtension
 {
-    public static bool HasTag(dynamic obj, string attrName)
+    private readonly EnvManager _options;
+
+    public ContextTemplateExtension(EnvManager options) => _options = options;
+
+    public bool HasTag(dynamic obj, string attrName)
     {
         return obj.HasTag(attrName);
     }
 
-    public static string GetTag(dynamic obj, string attrName)
+    public string GetTag(dynamic obj, string attrName)
     {
         return obj.GetTag(attrName);
     }
 
-    public static bool HasOption(string name)
+    public bool HasOption(string name)
     {
-        return EnvManager.Current.HasOptionRaw(name);
+        return _options.HasOptionRaw(name);
     }
 
-    public static string GetOption(string name)
+    public string GetOption(string name)
     {
-        return EnvManager.Current.GetOptionRaw(name);
+        return _options.GetOptionRaw(name);
     }
 
-    public static string GetOptionOrDefault(string name, string defaultValue)
+    public string GetOptionOrDefault(string name, string defaultValue)
     {
-        return EnvManager.Current.GetOptionOrDefaultRaw(name, defaultValue);
+        return _options.GetOptionOrDefaultRaw(name, defaultValue);
     }
 }

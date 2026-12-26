@@ -46,13 +46,15 @@ public class DefaultPipeline : IPipeline
 
     private GenerationContext _genCtx;
 
-    public DefaultPipeline() { }
+    private readonly RunSession _session;
+
+    public DefaultPipeline(RunSession session) => _session = session;
 
     public void Run(PipelineArguments args)
     {
         _args = args;
         _config = args.Config;
-        var validation = PipelineScope.Current.Validation;
+        var validation = _session.Validation;
         validation.Start(args);
         try
         {
@@ -73,7 +75,7 @@ public class DefaultPipeline : IPipeline
     {
         string schemaCollectorName = _args.SchemaCollector;
         s_logger.Info("load schema. collector: {}", schemaCollectorName);
-        var schemaCollector = SchemaManager.Ins.CreateSchemaCollector(schemaCollectorName);
+        var schemaCollector = _session.Schema.CreateSchemaCollector(schemaCollectorName);
         schemaCollector.SetVariants(_args.Variants);
         schemaCollector.Load(_config);
         _rawAssembly = schemaCollector.CreateRawAssembly();
@@ -82,8 +84,24 @@ public class DefaultPipeline : IPipeline
     protected void PrepareGenerationContext()
     {
         s_logger.Debug("prepare generation context");
-        _genCtx = new GenerationContext();
-        _defAssembly = new DefAssembly(_rawAssembly, _args.Target, _args.OutputTables, _config.Groups, _args.Variants);
+        _genCtx = new GenerationContext(
+            _config,
+            _session.Env,
+            _session.Validation,
+            _session.DataLoaders,
+            _session.L10N,
+            _session.SourceFiles
+        );
+        _session.GenerationContext = _genCtx;
+        _defAssembly = new DefAssembly(
+            _rawAssembly,
+            _args.Target,
+            _args.OutputTables,
+            _config.Groups,
+            _args.Variants,
+            _session.Validators,
+            Utils.TimeZoneUtil.GetTimeZone(_args.TimeZone)
+        );
 
         var generationCtxBuilder = new GenerationContextBuilder
         {
@@ -105,9 +123,9 @@ public class DefaultPipeline : IPipeline
     protected void DoValidate()
     {
         s_logger.Info("validation begin");
-        var v = new DataValidatorContext(_defAssembly);
+        var v = new DataValidatorContext(_genCtx);
         v.ValidateTables(_genCtx.Tables);
-        PipelineScope.Current.Validation.Complete();
+        _session.Validation.Complete();
         s_logger.Info("validation end");
     }
 
@@ -125,13 +143,13 @@ public class DefaultPipeline : IPipeline
         if (
             _args.ForceLoadTableDatas
             || _args.DataTargets.Count > 0
-            || !string.IsNullOrWhiteSpace(EnvManager.Current.GetOptionRaw("validation.requiredChecks"))
+            || !string.IsNullOrWhiteSpace(_session.Env.GetOptionRaw("validation.requiredChecks"))
         )
         {
             LoadDatas();
         }
-        PipelineScope.Current.Validation.CheckRequirements();
-        if (PipelineScope.Current.Validation.RequirementsFailed)
+        _session.Validation.CheckRequirements();
+        if (_session.Validation.RequirementsFailed)
         {
             return;
         }
@@ -143,7 +161,16 @@ public class DefaultPipeline : IPipeline
             tasks.Add(
                 Task.Run(() =>
                 {
-                    ICodeTarget m = CodeTargetManager.Ins.CreateCodeTarget(codeTargetName);
+                    ICodeTarget m = _session.CodeTargets.CreateCodeTarget(
+                        codeTargetName,
+                        new CodeTargetContext(
+                            codeTargetName,
+                            _genCtx,
+                            _session.Env,
+                            _session.CodeFormat,
+                            _session.Templates
+                        )
+                    );
                     ProcessCodeTarget(codeTargetName, m);
                 })
             );
@@ -151,17 +178,17 @@ public class DefaultPipeline : IPipeline
 
         if (_args.DataTargets.Count > 0)
         {
-            string dataExporterName = EnvManager.Current.GetOptionOrDefault(
+            string dataExporterName = _session.Env.GetOptionOrDefault(
                 "",
                 BuiltinOptionNames.DataExporter,
                 true,
                 "default"
             );
             s_logger.Debug("dataExporter: {}", dataExporterName);
-            IDataExporter dataExporter = DataTargetManager.Ins.CreateDataExporter(dataExporterName);
+            IDataExporter dataExporter = _session.DataTargets.CreateDataExporter(dataExporterName);
             foreach (string mission in _args.DataTargets)
             {
-                IDataTarget dataTarget = DataTargetManager.Ins.CreateDataTarget(mission);
+                IDataTarget dataTarget = _session.DataTargets.CreateDataTarget(mission, _genCtx, _session.Env);
                 tasks.Add(Task.Run(() => ProcessDataTarget(mission, dataExporter, dataTarget)));
             }
         }
@@ -172,7 +199,6 @@ public class DefaultPipeline : IPipeline
     {
         s_logger.Info("process code target:{} begin", name);
         var outputManifest = new OutputFileManifest(name, OutputType.Code);
-        GenerationContext.CurrentCodeTarget = codeTarget;
         codeTarget.ValidateDefinition(_genCtx);
         codeTarget.Handle(_genCtx, outputManifest);
 
@@ -184,10 +210,10 @@ public class DefaultPipeline : IPipeline
     protected OutputFileManifest PostProcess(string familyName, OutputFileManifest manifest)
     {
         string name = manifest.TargetName;
-        if (EnvManager.Current.TryGetOption(name, familyName, true, out string postProcessName))
+        if (_session.Env.TryGetOption(name, familyName, true, out string postProcessName))
         {
             var newManifest = new OutputFileManifest(name, manifest.OutputType);
-            PostProcessManager.Ins.GetPostProcess(postProcessName).PostProcess(manifest, newManifest);
+            _session.PostProcesses.GetPostProcess(postProcessName).PostProcess(manifest, newManifest);
             return newManifest;
         }
         return manifest;
@@ -207,13 +233,8 @@ public class DefaultPipeline : IPipeline
     private void Save(OutputFileManifest manifest)
     {
         string name = manifest.TargetName;
-        string outputSaverName = EnvManager.Current.GetOptionOrDefault(
-            name,
-            BuiltinOptionNames.OutputSaver,
-            true,
-            "local"
-        );
-        var saver = OutputSaverManager.Ins.GetOutputSaver(outputSaverName);
+        string outputSaverName = _session.Env.GetOptionOrDefault(name, BuiltinOptionNames.OutputSaver, true, "local");
+        var saver = _session.OutputSavers.GetOutputSaver(outputSaverName);
         saver.Save(manifest);
     }
 }

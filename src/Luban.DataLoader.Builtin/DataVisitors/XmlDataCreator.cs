@@ -202,6 +202,6 @@ class XmlDataCreator : ITypeFuncVisitor<XElement, DefAssembly, DType>
 
     public DType Accept(TDateTime type, XElement x, DefAssembly ass)
     {
-        return DataUtil.CreateDateTime(x.Value);
+        return DataUtil.CreateDateTime(x.Value, type.TimeZone);
     }
 }

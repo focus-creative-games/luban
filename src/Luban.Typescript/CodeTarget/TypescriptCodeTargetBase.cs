@@ -31,7 +31,7 @@ public abstract class TypescriptCodeTargetBase : AllInOneTemplateCodeTargetBase
 
     protected override string FileSuffixName => "ts";
 
-    protected override ICodeStyle DefaultCodeStyle => CodeFormatManager.Ins.TypescriptDefaultCodeStyle;
+    protected override ICodeStyle DefaultCodeStyle => Context.CodeFormat.TypescriptDefaultCodeStyle;
 
     protected override string DefaultOutputFileName => "schema.ts";
 

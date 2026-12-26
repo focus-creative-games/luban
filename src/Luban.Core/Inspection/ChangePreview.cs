@@ -45,6 +45,7 @@ public sealed class PreviewResult
 public static class ChangePreview
 {
     public static (PreviewResult Result, DiagnosticReport Report) Run(
+        RunSession session,
         GenerationContext ctx,
         PipelineArguments args,
         InspectionSnapshot baseline,
@@ -72,14 +73,16 @@ public static class ChangePreview
         }
 
         var result = new PreviewResult { BaselineValidation = baselineValidation };
-        var scope = PipelineScope.Current;
-        scope.BeginValidation(args);
-        scope.Validation.SchemaReady(ctx);
-        scope.Validation.Scope.RecordPolicy =
-            "inMemoryPreviewOfEffectiveRecords; unchecked records retain their validation policy";
+        var scope = session.CreateChild();
+        scope.Validation.Start(args);
         Exception failure = null;
         try
         {
+            ctx = ctx.Fork(ctx.Assembly, scope.Validation, scope.DataLoaders, scope.L10N, scope.SourceFiles);
+            scope.Validation.SchemaReady(ctx);
+            scope.Validation.Scope.RecordPolicy =
+                "inMemoryPreviewOfEffectiveRecords; unchecked records retain their validation policy";
+            ctx.LoadTextResources();
             var parsed = new Dictionary<DefTable, List<Record>>();
             try
             {
@@ -133,7 +136,7 @@ public static class ChangePreview
                 throw;
             }
             result.CandidateIndexed = true;
-            new DataValidatorContext(ctx.Assembly).ValidateTables(ctx.Tables);
+            new DataValidatorContext(ctx).ValidateTables(ctx.Tables);
             scope.Validation.Complete();
             candidate = DataInspection.Capture(ctx, scope.Validation.Scope);
         }

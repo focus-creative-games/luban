@@ -82,7 +82,7 @@ class SheetDataCreator : ITypeFuncVisitor<RowColumnSheet, TitleRow, DType>
         {
             return DByte.Default;
         }
-        if (!LoadDataUtil.TryParseExcelByteFromNumberOrConstAlias(x.ToString(), out byte v))
+        if (!LoadDataUtil.TryParseExcelByteFromNumberOrConstAlias(type.Assembly, x.ToString(), out byte v))
         {
             throw new LubanException("error.data.invalid_byte", x);
         }
@@ -101,7 +101,7 @@ class SheetDataCreator : ITypeFuncVisitor<RowColumnSheet, TitleRow, DType>
             ThrowIfNonEmpty(row);
             return DShort.Default;
         }
-        if (!LoadDataUtil.TryParseExcelShortFromNumberOrConstAlias(x.ToString(), out short v))
+        if (!LoadDataUtil.TryParseExcelShortFromNumberOrConstAlias(type.Assembly, x.ToString(), out short v))
         {
             throw new LubanException("error.data.invalid_short", x);
         }
@@ -120,7 +120,7 @@ class SheetDataCreator : ITypeFuncVisitor<RowColumnSheet, TitleRow, DType>
             ThrowIfNonEmpty(row);
             return DInt.Default;
         }
-        if (!LoadDataUtil.TryParseExcelIntFromNumberOrConstAlias(x.ToString(), out var v))
+        if (!LoadDataUtil.TryParseExcelIntFromNumberOrConstAlias(type.Assembly, x.ToString(), out var v))
         {
             throw new LubanException("error.data.invalid_int", x);
         }
@@ -139,7 +139,7 @@ class SheetDataCreator : ITypeFuncVisitor<RowColumnSheet, TitleRow, DType>
             ThrowIfNonEmpty(row);
             return DLong.Default;
         }
-        if (!LoadDataUtil.TryParseExcelLongFromNumberOrConstAlias(x.ToString(), out var v))
+        if (!LoadDataUtil.TryParseExcelLongFromNumberOrConstAlias(type.Assembly, x.ToString(), out var v))
         {
             throw new LubanException("error.data.invalid_long", x);
         }
@@ -158,7 +158,7 @@ class SheetDataCreator : ITypeFuncVisitor<RowColumnSheet, TitleRow, DType>
             ThrowIfNonEmpty(row);
             return DFloat.Default;
         }
-        if (!LoadDataUtil.TryParseExcelFloatFromNumberOrConstAlias(x.ToString(), out var v))
+        if (!LoadDataUtil.TryParseExcelFloatFromNumberOrConstAlias(type.Assembly, x.ToString(), out var v))
         {
             throw new LubanException("error.data.invalid_float", x);
         }
@@ -177,7 +177,7 @@ class SheetDataCreator : ITypeFuncVisitor<RowColumnSheet, TitleRow, DType>
             ThrowIfNonEmpty(row);
             return DDouble.Default;
         }
-        if (!LoadDataUtil.TryParseExcelDoubleFromNumberOrConstAlias(x.ToString(), out var v))
+        if (!LoadDataUtil.TryParseExcelDoubleFromNumberOrConstAlias(type.Assembly, x.ToString(), out var v))
         {
             throw new LubanException("error.data.invalid_double", x);
         }
@@ -300,9 +300,9 @@ class SheetDataCreator : ITypeFuncVisitor<RowColumnSheet, TitleRow, DType>
         }
         if (d is System.DateTime datetime)
         {
-            return new DDateTime(datetime);
+            return new DDateTime(datetime, type.TimeZone);
         }
-        return DataUtil.CreateDateTime(d.ToString());
+        return DataUtil.CreateDateTime(d.ToString(), type.TimeZone);
     }
 
     private bool TryGetBeanField(TitleRow row, DefField field, out TitleRow ele)

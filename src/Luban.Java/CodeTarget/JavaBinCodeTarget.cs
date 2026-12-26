@@ -30,6 +30,6 @@ public class JavaBinCodeTarget : JavaCodeTargetBase
     protected override void OnCreateTemplateContext(TemplateContext ctx)
     {
         base.OnCreateTemplateContext(ctx);
-        ctx.PushGlobal(new JavaBinTemplateExtension());
+        ctx.PushGlobal(new JavaBinTemplateExtension(Context));
     }
 }

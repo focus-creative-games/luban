@@ -18,25 +18,36 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Dart.TypeVisitors;
+using Luban.TemplateExtensions;
 using Luban.Types;
 using Scriban.Runtime;
 
 namespace Luban.Dart.TemplateExtensions;
 
-class DartJsonTemplateExtension : ScriptObject
+class DartJsonTemplateExtension : BoundTemplateExtension
 {
-    public static string DeserializeField(string fieldName, string jsonVarName, string jsonFieldName, TType type)
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<JsonUnderlyingDeserializeVisitor> _jsonUnderlyingDeserializeVisitor;
+
+    public DartJsonTemplateExtension(CodeTargetContext context)
+    {
+        Context = context;
+        _jsonUnderlyingDeserializeVisitor = new(() => new JsonUnderlyingDeserializeVisitor(context));
+    }
+
+    public string DeserializeField(string fieldName, string jsonVarName, string jsonFieldName, TType type)
     {
         if (type.IsNullable)
         {
-            return $" if ({jsonVarName}.containsKey('{fieldName}')) {{ {type.Apply(JsonUnderlyingDeserializeVisitor.Ins,
+            return $" if ({jsonVarName}.containsKey('{fieldName}')) {{ {type.Apply(_jsonUnderlyingDeserializeVisitor.Value,
                 $"{jsonVarName}['{jsonFieldName}']"
                 , fieldName, 0)}; }} else {{ {fieldName} = null; }}";
         }
         else
         {
-            return $"{type.Apply(JsonUnderlyingDeserializeVisitor.Ins,
+            return $"{type.Apply(_jsonUnderlyingDeserializeVisitor.Value,
                 $"{jsonVarName}['{jsonFieldName}']",
                 fieldName, 0)};";
         }

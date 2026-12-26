@@ -30,7 +30,7 @@ public class LuaParser : TextParserBase<LuaTable>
 {
     protected override LuaTable CreateRawData(string dataStr)
     {
-        var env = LuaDataSource.LuaManager.CreateEnvironment();
+        var env = new Neo.IronLua.Lua().CreateEnvironment();
         return (LuaTable)env.DoChunk("return " + dataStr, "_")[0];
     }
 
@@ -41,18 +41,18 @@ public class LuaParser : TextParserBase<LuaTable>
 
     protected override DType ParseCollection(TType collectionType, LuaTable rawData, TitleRow title)
     {
-        return collectionType.Apply(LuaDataCreator.Ins, rawData, GenerationContext.Current.Assembly);
+        return collectionType.Apply(LuaDataCreator.Ins, rawData, collectionType.Assembly);
     }
 
     protected override DMap ParseMap(TMap type, LuaTable rawData, TitleRow title)
     {
-        return (DMap)type.Apply(LuaDataCreator.Ins, rawData, GenerationContext.Current.Assembly);
+        return (DMap)type.Apply(LuaDataCreator.Ins, rawData, type.Assembly);
     }
 
     protected override KeyValuePair<DType, DType> ParseMapEntry(TMap type, LuaTable rawData, TitleRow title)
     {
-        DType key = type.KeyType.Apply(LuaDataCreator.Ins, rawData[0], GenerationContext.Current.Assembly);
-        DType value = type.ValueType.Apply(LuaDataCreator.Ins, rawData[1], GenerationContext.Current.Assembly);
+        DType key = type.KeyType.Apply(LuaDataCreator.Ins, rawData[0], type.Assembly);
+        DType value = type.ValueType.Apply(LuaDataCreator.Ins, rawData[1], type.Assembly);
         return new KeyValuePair<DType, DType>(key, value);
     }
 }

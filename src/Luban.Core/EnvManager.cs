@@ -25,14 +25,14 @@ namespace Luban;
 
 public class EnvManager
 {
-    public static EnvManager Current => PipelineScope.Current.Env;
-
     private readonly Dictionary<string, string> _options;
 
     public EnvManager(Dictionary<string, string> options)
     {
-        _options = options;
+        _options = new Dictionary<string, string>(options ?? new());
     }
+
+    public Dictionary<string, string> SnapshotOptions() => new(_options);
 
     public bool HasOptionRaw(string optionName)
     {

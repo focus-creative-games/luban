@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Types;
 using Luban.TypeVisitors;
 
@@ -25,7 +26,14 @@ namespace Luban.Java.TypeVisitors;
 
 public class JavaJsonUnderlyingDeserializeVisitor : ITypeFuncVisitor<string, string, int, string>
 {
-    public static JavaJsonUnderlyingDeserializeVisitor Ins { get; } = new();
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<JavaDeclaringTypeNameVisitor> _javaDeclaringTypeNameVisitor;
+
+    public JavaJsonUnderlyingDeserializeVisitor(CodeTargetContext context)
+    {
+        Context = context;
+        _javaDeclaringTypeNameVisitor = new(() => new JavaDeclaringTypeNameVisitor(context));
+    }
 
     public string Accept(TBool type, string json, string x, int depth)
     {
@@ -88,30 +96,30 @@ public class JavaJsonUnderlyingDeserializeVisitor : ITypeFuncVisitor<string, str
         string __e = $"__e{depth}";
         string __v = $"__v{depth}";
         string __index = $"__index{depth}";
-        string typeStr = $"{type.ElementType.Apply(JavaDeclaringTypeNameVisitor.Ins)}[{__n}]";
+        string typeStr = $"{type.ElementType.Apply(_javaDeclaringTypeNameVisitor.Value)}[{__n}]";
         if (type.Dimension > 1)
         {
-            typeStr = $"{type.FinalElementType.Apply(JavaDeclaringTypeNameVisitor.Ins)}[{__n}]";
+            typeStr = $"{type.FinalElementType.Apply(_javaDeclaringTypeNameVisitor.Value)}[{__n}]";
             for (int i = 0; i < type.Dimension - 1; i++)
             {
                 typeStr += "[]";
             }
         }
-        return $"{{ com.google.gson.JsonArray _json{depth}_ = {json}.getAsJsonArray(); int {__n} = _json{depth}_.size(); {x} = new {typeStr}; int {__index}=0; for(JsonElement {__e} : _json{depth}_) {{ {type.ElementType.Apply(JavaDeclaringTypeNameVisitor.Ins)} {__v};  {type.ElementType.Apply(this, $"{__e}", $"{__v}", depth + 1)}  {x}[{__index}++] = {__v}; }}   }}";
+        return $"{{ com.google.gson.JsonArray _json{depth}_ = {json}.getAsJsonArray(); int {__n} = _json{depth}_.size(); {x} = new {typeStr}; int {__index}=0; for(JsonElement {__e} : _json{depth}_) {{ {type.ElementType.Apply(_javaDeclaringTypeNameVisitor.Value)} {__v};  {type.ElementType.Apply(this, $"{__e}", $"{__v}", depth + 1)}  {x}[{__index}++] = {__v}; }}   }}";
     }
 
     public string Accept(TList type, string json, string x, int depth)
     {
         string __e = $"_e{depth}";
         string __v = $"_v{depth}";
-        return $"{{ com.google.gson.JsonArray _json{depth}_ = {json}.getAsJsonArray(); {x} = new {type.Apply(JavaDeclaringTypeNameVisitor.Ins)}(_json{depth}_.size()); for(JsonElement {__e} : _json{depth}_) {{ {type.ElementType.Apply(JavaDeclaringTypeNameVisitor.Ins)} {__v};  {type.ElementType.Apply(this, __e, __v, depth + 1)}  {x}.add({__v}); }}   }}";
+        return $"{{ com.google.gson.JsonArray _json{depth}_ = {json}.getAsJsonArray(); {x} = new {type.Apply(_javaDeclaringTypeNameVisitor.Value)}(_json{depth}_.size()); for(JsonElement {__e} : _json{depth}_) {{ {type.ElementType.Apply(_javaDeclaringTypeNameVisitor.Value)} {__v};  {type.ElementType.Apply(this, __e, __v, depth + 1)}  {x}.add({__v}); }}   }}";
     }
 
     public string Accept(TSet type, string json, string x, int depth)
     {
         string __e = $"_e{depth}";
         string __v = $"_v{depth}";
-        return $"{{ com.google.gson.JsonArray _json{depth}_ = {json}.getAsJsonArray(); {x} = new {type.Apply(JavaDeclaringTypeNameVisitor.Ins)}(_json{depth}_.size()); for(JsonElement {__e} : _json{depth}_) {{ {type.ElementType.Apply(JavaDeclaringTypeNameVisitor.Ins)} {__v};  {type.ElementType.Apply(this, __e, __v, depth + 1)}  {x}.add({__v}); }}   }}";
+        return $"{{ com.google.gson.JsonArray _json{depth}_ = {json}.getAsJsonArray(); {x} = new {type.Apply(_javaDeclaringTypeNameVisitor.Value)}(_json{depth}_.size()); for(JsonElement {__e} : _json{depth}_) {{ {type.ElementType.Apply(_javaDeclaringTypeNameVisitor.Value)} {__v};  {type.ElementType.Apply(this, __e, __v, depth + 1)}  {x}.add({__v}); }}   }}";
     }
 
     public string Accept(TMap type, string json, string x, int depth)
@@ -119,6 +127,6 @@ public class JavaJsonUnderlyingDeserializeVisitor : ITypeFuncVisitor<string, str
         string __e = $"_e{depth}";
         string __k = $"_k{depth}";
         string __v = $"_v{depth}";
-        return @$"{{ com.google.gson.JsonArray _json{depth}_ = {json}.getAsJsonArray(); {x} = new {type.Apply(JavaDeclaringTypeNameVisitor.Ins)}(_json{depth}_.size()); for(JsonElement {__e} : _json{depth}_) {{ {type.KeyType.Apply(JavaDeclaringTypeNameVisitor.Ins)} {__k};  {type.KeyType.Apply(this, $"{__e}.getAsJsonArray().get(0)", __k, depth + 1)} {type.ValueType.Apply(JavaDeclaringTypeNameVisitor.Ins)} {__v};  {type.ValueType.Apply(this, $"{__e}.getAsJsonArray().get(1)", __v, depth + 1)}  {x}.put({__k}, {__v}); }}   }}";
+        return @$"{{ com.google.gson.JsonArray _json{depth}_ = {json}.getAsJsonArray(); {x} = new {type.Apply(_javaDeclaringTypeNameVisitor.Value)}(_json{depth}_.size()); for(JsonElement {__e} : _json{depth}_) {{ {type.KeyType.Apply(_javaDeclaringTypeNameVisitor.Value)} {__k};  {type.KeyType.Apply(this, $"{__e}.getAsJsonArray().get(0)", __k, depth + 1)} {type.ValueType.Apply(_javaDeclaringTypeNameVisitor.Value)} {__v};  {type.ValueType.Apply(this, $"{__e}.getAsJsonArray().get(1)", __v, depth + 1)}  {x}.put({__k}, {__v}); }}   }}";
     }
 }

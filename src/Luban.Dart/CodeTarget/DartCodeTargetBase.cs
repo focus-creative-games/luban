@@ -105,8 +105,8 @@ public abstract class DartCodeTargetBase : TemplateCodeTargetBase
 
     protected override void OnCreateTemplateContext(TemplateContext ctx)
     {
-        ctx.PushGlobal(new DartCommonTemplateExtension());
+        ctx.PushGlobal(new DartCommonTemplateExtension(Context));
     }
 
-    protected override ICodeStyle DefaultCodeStyle => CodeFormatManager.Ins.DartDefaultCodeStyle;
+    protected override ICodeStyle DefaultCodeStyle => Context.CodeFormat.DartDefaultCodeStyle;
 }

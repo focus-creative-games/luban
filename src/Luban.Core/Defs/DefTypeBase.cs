@@ -40,9 +40,9 @@ public abstract class DefTypeBase
 
     public string GoFullName => TypeUtil.MakeGoFullName(Namespace, Name);
 
-    public string NamespaceWithTopModule => TypeUtil.MakeNamespace(GenerationContext.Current.TopModule, Namespace);
+    public string NamespaceWithTopModule => TypeUtil.MakeNamespace(Assembly.Target.TopModule, Namespace);
 
-    public string FullNameWithTopModule => TypeUtil.MakeNamespace(GenerationContext.Current.TopModule, FullName);
+    public string FullNameWithTopModule => TypeUtil.MakeNamespace(Assembly.Target.TopModule, FullName);
 
     public List<string> Groups { get; set; }
 
@@ -66,17 +66,17 @@ public abstract class DefTypeBase
     {
         if (Groups != null && Groups.Count > 0)
         {
-            LubanConfig c = GenerationContext.GlobalConf;
+            var groups = Assembly.Groups;
             if (Groups.Contains("*"))
             {
                 Groups.Clear();
-                Groups.AddRange(c.Groups.SelectMany(g => g.Names));
+                Groups.AddRange(groups.SelectMany(g => g.Names));
             }
             else
             {
                 foreach (var g in Groups)
                 {
-                    if (c.Groups.All(gg => !gg.Names.Contains(g)))
+                    if (groups.All(gg => !gg.Names.Contains(g)))
                     {
                         throw new LubanException(Source, "error.def.type.group_not_found", FullName, g);
                     }

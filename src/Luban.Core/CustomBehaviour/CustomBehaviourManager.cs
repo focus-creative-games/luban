@@ -28,41 +28,50 @@ public class CustomBehaviourManager
 {
     private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
 
-    public static CustomBehaviourManager Ins => PipelineScope.Current.CustomBehaviour;
-
     private class BehaviourInfo
     {
         public int Priority { get; set; }
 
-        public Func<object> Creator { get; set; }
+        public Func<object[], object> Creator { get; set; }
     }
 
     private readonly Dictionary<(Type, string), BehaviourInfo> _behaviourCreators = new();
+
+    public CustomBehaviourManager Fork()
+    {
+        var result = new CustomBehaviourManager();
+        foreach (var pair in _behaviourCreators)
+        {
+            result._behaviourCreators.Add(pair.Key, pair.Value);
+        }
+
+        return result;
+    }
 
     public void Init()
     {
         _behaviourCreators.Clear();
     }
 
-    public T CreateBehaviour<T, C>(string name)
+    public T CreateBehaviour<T, C>(string name, params object[] dependencies)
         where C : Attribute, ICustomBehaviour
         where T : class
     {
         if (_behaviourCreators.TryGetValue((typeof(C), name), out var bi))
         {
-            return (T)bi.Creator();
+            return (T)bi.Creator(dependencies);
         }
 
         throw new LubanException("error.behaviour.not_exists", name, typeof(T));
     }
 
-    public bool TryCreateBehaviour<T, C>(string name, out T behaviour)
+    public bool TryCreateBehaviour<T, C>(string name, out T behaviour, params object[] dependencies)
         where C : Attribute, ICustomBehaviour
         where T : class
     {
         if (_behaviourCreators.TryGetValue((typeof(C), name), out var bi))
         {
-            behaviour = (T)bi.Creator();
+            behaviour = (T)bi.Creator(dependencies);
             return true;
         }
 
@@ -70,7 +79,7 @@ public class CustomBehaviourManager
         return false;
     }
 
-    public void RegisterBehaviour(Type type, string name, int priority, Func<object> behaviourCreator)
+    public void RegisterBehaviour(Type type, string name, int priority, Func<object[], object> behaviourCreator)
     {
         if (_behaviourCreators.TryGetValue((type, name), out var bi))
         {
@@ -91,6 +100,9 @@ public class CustomBehaviourManager
         _behaviourCreators[(type, name)] = new BehaviourInfo() { Priority = priority, Creator = behaviourCreator };
     }
 
+    public void RegisterBehaviour(Type type, string name, int priority, Func<object> creator) =>
+        RegisterBehaviour(type, name, priority, _ => creator());
+
     public void ScanRegisterBehaviour(Assembly assembly)
     {
         foreach (var t in assembly.GetTypes())
@@ -101,7 +113,9 @@ public class CustomBehaviourManager
             }
             foreach (var attr in t.GetCustomAttributes<BehaviourBaseAttribute>())
             {
-                RegisterBehaviour(attr.GetType(), attr.Name, attr.Priority, () => Activator.CreateInstance(t));
+                RegisterBehaviour(attr.GetType(), attr.Name, attr.Priority, dependencies =>
+                    PluginActivator.Create(t, dependencies)
+                );
             }
         }
     }

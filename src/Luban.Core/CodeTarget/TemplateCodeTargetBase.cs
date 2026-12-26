@@ -37,7 +37,7 @@ public abstract class TemplateCodeTargetBase : CodeTargetBase
     protected TemplateContext CreateTemplateContext(Template template)
     {
         var ctx = new TemplateContext() { LoopLimit = 0, NewLine = "\n" };
-        ctx.PushGlobal(new ContextTemplateExtension());
+        ctx.PushGlobal(new ContextTemplateExtension(Context.Options));
         ctx.PushGlobal(new TypeTemplateExtension());
         OnCreateTemplateContext(ctx);
         return ctx;
@@ -47,14 +47,14 @@ public abstract class TemplateCodeTargetBase : CodeTargetBase
 
     protected virtual Scriban.Template GetTemplate(string name)
     {
-        if (TemplateManager.Ins.TryGetTemplate($"{TemplateDir}/{name}", out var template))
+        if (Context.Templates.TryGetTemplate($"{TemplateDir}/{name}", out var template))
         {
             return template;
         }
 
         if (
             !string.IsNullOrWhiteSpace(CommonTemplateSearchPath)
-            && TemplateManager.Ins.TryGetTemplate($"{CommonTemplateSearchPath}/{name}", out template)
+            && Context.Templates.TryGetTemplate($"{CommonTemplateSearchPath}/{name}", out template)
         )
         {
             return template;

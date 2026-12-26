@@ -26,6 +26,8 @@ namespace Luban.Types;
 
 public abstract class TType
 {
+    public DefAssembly Assembly { get; internal set; }
+
     public bool IsNullable { get; }
 
     public Dictionary<string, string> Tags { get; }

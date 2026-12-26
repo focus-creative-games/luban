@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using Luban.CodeTarget;
 using Luban.Types;
 using Luban.TypeVisitors;
 
@@ -25,7 +26,14 @@ namespace Luban.CSharp.TypeVisitors;
 
 public class StringDeserializeVisitor : ITypeFuncVisitor<string, string, string>
 {
-    public static StringDeserializeVisitor Ins { get; } = new();
+    protected CodeTargetContext Context { get; }
+    private readonly Lazy<DeclaringTypeNameVisitor> _declaringTypeNameVisitor;
+
+    public StringDeserializeVisitor(CodeTargetContext context)
+    {
+        Context = context;
+        _declaringTypeNameVisitor = new(() => new DeclaringTypeNameVisitor(context));
+    }
 
     public string Accept(TBool type, string strName, string varName)
     {
@@ -64,7 +72,7 @@ public class StringDeserializeVisitor : ITypeFuncVisitor<string, string, string>
 
     public string Accept(TEnum type, string strName, string varName)
     {
-        return $"{varName} = ({type.Apply(DeclaringTypeNameVisitor.Ins)})int.Parse({strName});";
+        return $"{varName} = ({type.Apply(_declaringTypeNameVisitor.Value)})int.Parse({strName});";
     }
 
     public string Accept(TString type, string strName, string varName)

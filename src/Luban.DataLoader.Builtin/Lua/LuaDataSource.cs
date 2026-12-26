@@ -31,7 +31,7 @@ namespace Luban.DataLoader.Builtin.Lua;
 [DataLoader("lua")]
 public class LuaDataSource : DataLoaderBase
 {
-    public static Neo.IronLua.Lua LuaManager { get; } = new();
+    private Neo.IronLua.Lua LuaManager { get; } = new();
 
     private LuaGlobal _env;
     private LuaTable _dataTable;

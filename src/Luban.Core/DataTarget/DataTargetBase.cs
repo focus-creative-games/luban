@@ -27,6 +27,9 @@ namespace Luban.DataTarget;
 
 public abstract class DataTargetBase : IDataTarget
 {
+    protected GenerationContext Data { get; private set; }
+    protected EnvManager Options { get; private set; }
+
     public const string FamilyPrefix = "tableExporter";
 
     public string Name => GetType().GetCustomAttribute<DataTargetAttribute>().Name;
@@ -35,7 +38,7 @@ public abstract class DataTargetBase : IDataTarget
     {
         get
         {
-            string encoding = EnvManager.Current.GetOptionOrDefault(Name, BuiltinOptionNames.FileEncoding, true, "");
+            string encoding = Options.GetOptionOrDefault(Name, BuiltinOptionNames.FileEncoding, true, "");
             return string.IsNullOrEmpty(encoding) ? Encoding.UTF8 : System.Text.Encoding.GetEncoding(encoding);
         }
     }
@@ -46,10 +49,12 @@ public abstract class DataTargetBase : IDataTarget
 
     protected abstract string DefaultOutputFileExt { get; }
 
-    protected string OutputFileExt { get; }
+    protected string OutputFileExt { get; private set; }
 
-    protected DataTargetBase()
+    public void Initialize(GenerationContext data, EnvManager options)
     {
+        Data = data;
+        Options = options ?? throw new ArgumentNullException(nameof(options));
         OutputFileExt = DefaultOutputFileExt;
         var dataTargetAttr = GetType().GetCustomAttribute<DataTargetAttribute>();
         if (dataTargetAttr == null)
@@ -59,7 +64,7 @@ public abstract class DataTargetBase : IDataTarget
 
         var namespaze = dataTargetAttr.Name;
         var optionName = BuiltinOptionNames.OutputDataExtension;
-        if (EnvManager.Current.TryGetOption(namespaze, optionName, false, out var optionExt))
+        if (Options.TryGetOption(namespaze, optionName, false, out var optionExt))
         {
             if (!string.IsNullOrWhiteSpace(optionExt))
             {
@@ -80,11 +85,9 @@ public abstract class DataTargetBase : IDataTarget
         throw new NotSupportedException();
     }
 
-    private static string GetLineEnding()
+    private string GetLineEnding()
     {
-        string endings = EnvManager
-            .Current.GetOptionOrDefault("data", BuiltinOptionNames.LineEnding, true, "")
-            .ToLowerInvariant();
+        string endings = Options.GetOptionOrDefault("data", BuiltinOptionNames.LineEnding, true, "").ToLowerInvariant();
         return StringUtil.GetLineEnding(endings);
     }
 
