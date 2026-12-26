@@ -42,7 +42,9 @@ jobs:
 
       - name: Exercise Agent CLI and MCP stdio tools
         timeout-minutes: 2
-        run: python3 tests/codegen/tooling.py
+        run: |
+          python3 tests/codegen/tooling.py
+          python3 tests/scripts/agent-smoke.py --configuration Release --mcp
 
   consumers:
     needs: test

@@ -17,11 +17,18 @@ def check_cli_validation(dll):
         )
         report = json.loads(result.stderr)
         errors = [error["code"] for error in report["errors"]]
-        expected_errors = ["error.cli.validation_fail"] if expected_code else []
+        expected_errors = ["error.validator.range.out_of_range"] if expected_code else []
         if (result.returncode, report["exitCode"], report["ok"], errors) != (
             expected_code, expected_code, expected_code == 0, expected_errors
         ):
             raise RuntimeError(f"Unexpected CLI validation result for {case}: {report}")
+        validation = report["validation"]
+        assert validation["completed"] and not validation["truncated"], validation
+        assert validation["validationPassed"] == (expected_code == 0), validation
+        if expected_code:
+            error, = report["errors"]
+            assert error["rule"] == "range" and error["fieldPath"] == "hp", error
+            assert error["recordKey"] == {"id": 1} and error["actualValue"] == 999, error
 
 
 def main():

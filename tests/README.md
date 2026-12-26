@@ -14,6 +14,18 @@ Self-contained fixtures and goldens for `src/Luban.Tests`.
 dotnet test src/Luban.Tests/Luban.Tests.csproj
 ```
 
+Public CLI/MCP workflows (profiles, typed queries, field sources, validation evidence,
+semantic diffs and read-only previews) can be checked after building the solution:
+
+```bash
+dotnet build src/Luban.sln
+python tests/scripts/agent-smoke.py --mcp
+```
+
+Use `--configuration Release` for Release outputs. The process checks use temporary
+inputs, including non-ASCII paths with spaces, and verify that previews preserve input
+files. They also check the JSON schemas actually advertised by MCP `tools/list`.
+
 ## Generated-code CI
 
 The .NET job builds the current generator, runs the data-target golden tests and
