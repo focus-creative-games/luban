@@ -19,7 +19,8 @@ public class DataLoaderTests
             codeTargets: new[] { "schema-json" },
             dataTargets: new[] { "json" },
             outputCodeDir: ws.CodeDir,
-            outputDataDir: ws.DataDir);
+            outputDataDir: ws.DataDir
+        );
 
         using var schema = JsonDocument.Parse(File.ReadAllText(Path.Combine(ws.CodeDir, "schema.json")));
         var bean = schema.RootElement.GetProperty("beans")[0];
@@ -45,13 +46,11 @@ public class DataLoaderTests
     public void Loader_ExportsEquivalentJson(string fixture)
     {
         using var ws = new TempWorkspace();
-        LubanRunner.Run(
-            TestPaths.FixtureConf(fixture),
-            dataTargets: new[] { "json" },
-            outputDataDir: ws.DataDir);
+        LubanRunner.Run(TestPaths.FixtureConf(fixture), dataTargets: new[] { "json" }, outputDataDir: ws.DataDir);
 
-        Assert.True(File.Exists(Path.Combine(ws.DataDir, "tbitem.json"))
-                    || Directory.GetFiles(ws.DataDir, "*.json").Length > 0);
+        Assert.True(
+            File.Exists(Path.Combine(ws.DataDir, "tbitem.json")) || Directory.GetFiles(ws.DataDir, "*.json").Length > 0
+        );
 
         // Normalize by loading through csharp
         LubanRunner.Run(
@@ -59,7 +58,8 @@ public class DataLoaderTests
             codeTargets: new[] { "cs-dotnet-json" },
             dataTargets: new[] { "json" },
             outputCodeDir: ws.CodeDir,
-            outputDataDir: ws.DataDir);
+            outputDataDir: ws.DataDir
+        );
 
         var tables = CsharpCompileHarness.LoadTables(ws.CodeDir, ws.DataDir, "cs-dotnet-json");
         var tbItem = CsharpCompileHarness.GetProp<object>(tables, "TbItem");

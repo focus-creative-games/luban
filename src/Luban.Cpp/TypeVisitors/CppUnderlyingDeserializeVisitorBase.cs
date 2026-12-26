@@ -24,7 +24,8 @@ using Luban.TypeVisitors;
 
 namespace Luban.Cpp.TypeVisitors;
 
-public abstract class CppUnderlyingDeserializeVisitorBase : ITypeFuncVisitor<string, string, int, ITypeFuncVisitor<string>, string>
+public abstract class CppUnderlyingDeserializeVisitorBase
+    : ITypeFuncVisitor<string, string, int, ITypeFuncVisitor<string>, string>
 {
     public string Accept(TBool type, string bufName, string fieldName, int depth, ITypeFuncVisitor<string> typeVisitor)
     {
@@ -56,7 +57,13 @@ public abstract class CppUnderlyingDeserializeVisitorBase : ITypeFuncVisitor<str
         return $"if(!{bufName}.readFloat({fieldName})) return false;";
     }
 
-    public string Accept(TDouble type, string bufName, string fieldName, int depth, ITypeFuncVisitor<string> typeVisitor)
+    public string Accept(
+        TDouble type,
+        string bufName,
+        string fieldName,
+        int depth,
+        ITypeFuncVisitor<string> typeVisitor
+    )
     {
         return $"if(!{bufName}.readDouble({fieldName})) return false;";
     }
@@ -66,7 +73,13 @@ public abstract class CppUnderlyingDeserializeVisitorBase : ITypeFuncVisitor<str
         return $"{{int __enum_temp__; if(!{bufName}.readInt(__enum_temp__)) return false; {fieldName} = {CppTemplateExtension.MakeTypeCppName(type.DefEnum)}(__enum_temp__); }}";
     }
 
-    public string Accept(TString type, string bufName, string fieldName, int depth, ITypeFuncVisitor<string> typeVisitor)
+    public string Accept(
+        TString type,
+        string bufName,
+        string fieldName,
+        int depth,
+        ITypeFuncVisitor<string> typeVisitor
+    )
     {
         return $"if(!{bufName}.readString({fieldName})) return false;";
     }
@@ -76,7 +89,13 @@ public abstract class CppUnderlyingDeserializeVisitorBase : ITypeFuncVisitor<str
         return $"if(!{CppTemplateExtension.MakeTypeCppName(type.DefBean)}::deserialize{type.DefBean.Name}({bufName}, {fieldName})) return false;";
     }
 
-    public string Accept(TDateTime type, string bufName, string fieldName, int depth, ITypeFuncVisitor<string> typeVisitor)
+    public string Accept(
+        TDateTime type,
+        string bufName,
+        string fieldName,
+        int depth,
+        ITypeFuncVisitor<string> typeVisitor
+    )
     {
         return $"if(!{bufName}.readLong({fieldName})) return false;";
     }

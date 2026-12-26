@@ -65,10 +65,18 @@ public class ValidationReportTests
     [Fact]
     public void ScopeCountsTagFilteringAndUncheckedRows()
     {
-        using var ws = Fixture("<var name=\"hp\" type=\"int#(range=[1,10])\"/>",
-            "[{\"id\":1,\"hp\":999,\"__tag__\":\"unchecked\"},{\"id\":2,\"hp\":999,\"__tag__\":\"debug\"},{\"id\":3,\"hp\":5}]");
-        var report = LubanRunner.Run(Path.Combine(ws.Root, "luban.conf"), forceLoadTableDatas: true,
-            excludeTags: new[] { "debug" }, extraOptions: new() { ["validation.requiredChecks"] = "range" }).Report;
+        using var ws = Fixture(
+            "<var name=\"hp\" type=\"int#(range=[1,10])\"/>",
+            "[{\"id\":1,\"hp\":999,\"__tag__\":\"unchecked\"},{\"id\":2,\"hp\":999,\"__tag__\":\"debug\"},{\"id\":3,\"hp\":5}]"
+        );
+        var report = LubanRunner
+            .Run(
+                Path.Combine(ws.Root, "luban.conf"),
+                forceLoadTableDatas: true,
+                excludeTags: new[] { "debug" },
+                extraOptions: new() { ["validation.requiredChecks"] = "range" }
+            )
+            .Report;
         Assert.Equal(3, report.Validation.Scope.LoadedRecords);
         Assert.Equal(1, report.Validation.Scope.FilteredRecords);
         Assert.Equal(1, report.Validation.Scope.UncheckedRecords);
@@ -85,13 +93,20 @@ public class ValidationReportTests
         using var ws = Fixture("<var name=\"hp\" type=\"text\"/>", "[{\"id\":1,\"hp\":\"missing\"}]");
         var texts = Path.Combine(ws.Root, "texts.json");
         File.WriteAllText(texts, "[{\"key\":\"valid\",\"en\":\"Valid text\"}]");
-        var report = LubanRunner.Run(Path.Combine(ws.Root, "luban.conf"), forceLoadTableDatas: true,
-            extraOptions: new()
-            {
-                ["l10n.provider"] = "default", ["l10n.textFile.path"] = "*@" + texts,
-                ["l10n.textFile.keyFieldName"] = "key", ["l10n.textFile.languageFieldName"] = "en",
-                ["l10n.convertTextKeyToValue"] = "true"
-            }).Report;
+        var report = LubanRunner
+            .Run(
+                Path.Combine(ws.Root, "luban.conf"),
+                forceLoadTableDatas: true,
+                extraOptions: new()
+                {
+                    ["l10n.provider"] = "default",
+                    ["l10n.textFile.path"] = "*@" + texts,
+                    ["l10n.textFile.keyFieldName"] = "key",
+                    ["l10n.textFile.languageFieldName"] = "en",
+                    ["l10n.convertTextKeyToValue"] = "true",
+                }
+            )
+            .Report;
         Assert.Contains(report.Errors, e => e.Code == "error.validator.text.invalid_key");
         Assert.Equal("failed", Check(report, "text").Status);
     }
@@ -99,9 +114,17 @@ public class ValidationReportTests
     [Fact]
     public void NestedValuesAreVisitedOnceAndTruncationPreservesCounts()
     {
-        using var ws = Fixture("<var name=\"hp\" type=\"(list#sep=|),int#(range=[1,10])\"/>", "[{\"id\":1,\"hp\":[99,98,97]}]");
-        var report = LubanRunner.Run(Path.Combine(ws.Root, "luban.conf"), forceLoadTableDatas: true,
-            extraOptions: new() { ["validation.maxDiagnostics"] = "2" }).Report;
+        using var ws = Fixture(
+            "<var name=\"hp\" type=\"(list#sep=|),int#(range=[1,10])\"/>",
+            "[{\"id\":1,\"hp\":[99,98,97]}]"
+        );
+        var report = LubanRunner
+            .Run(
+                Path.Combine(ws.Root, "luban.conf"),
+                forceLoadTableDatas: true,
+                extraOptions: new() { ["validation.maxDiagnostics"] = "2" }
+            )
+            .Report;
         Assert.Equal(3, Check(report, "range").Executed);
         Assert.Equal(3, Check(report, "range").Failures);
         Assert.Equal(3, report.Validation.TotalDiagnostics);
@@ -116,7 +139,9 @@ public class ValidationReportTests
     public void ParseFailureLeavesRulesBlocked()
     {
         using var ws = Fixture("<var name=\"hp\" type=\"int#(range=[1,10])\"/>", "[{\"id\":1,\"hp\":\"bad\"}]");
-        var report = LubanRunner.Run(Path.Combine(ws.Root, "luban.conf"), forceLoadTableDatas: true, throwOnError: false).Report;
+        var report = LubanRunner
+            .Run(Path.Combine(ws.Root, "luban.conf"), forceLoadTableDatas: true, throwOnError: false)
+            .Report;
         Assert.False(report.Validation.Completed);
         Assert.Equal("failed", Check(report, "type").Status);
         Assert.Equal("blocked", Check(report, "range").Status);
@@ -127,7 +152,9 @@ public class ValidationReportTests
     public void DuplicatePrimaryKeyIncludesBothLocations()
     {
         using var ws = Fixture("<var name=\"hp\" type=\"int\"/>", "[{\"id\":1,\"hp\":1},{\"id\":1,\"hp\":2}]");
-        var report = LubanRunner.Run(Path.Combine(ws.Root, "luban.conf"), forceLoadTableDatas: true, throwOnError: false).Report;
+        var report = LubanRunner
+            .Run(Path.Combine(ws.Root, "luban.conf"), forceLoadTableDatas: true, throwOnError: false)
+            .Report;
         var error = Assert.Single(report.Errors, e => e.Code == "error.data.duplicate_key");
         Assert.Equal("$[1][\"id\"]", error.Source.Path);
         Assert.Equal("$[0][\"id\"]", Assert.Single(error.RelatedLocations).Path);
@@ -140,8 +167,13 @@ public class ValidationReportTests
     {
         using var ws = Fixture("<var name=\"hp\" type=\"int\"/>", "[{\"id\":1,\"hp\":2},{\"id\":1,\"hp\":2}]");
         var schema = Path.Combine(ws.Root, "Defines", "schema.xml");
-        File.WriteAllText(schema, File.ReadAllText(schema).Replace("<table name=", "<table mode=\"list\" index=\"id+hp\" name="));
-        var report = LubanRunner.Run(Path.Combine(ws.Root, "luban.conf"), forceLoadTableDatas: true, throwOnError: false).Report;
+        File.WriteAllText(
+            schema,
+            File.ReadAllText(schema).Replace("<table name=", "<table mode=\"list\" index=\"id+hp\" name=")
+        );
+        var report = LubanRunner
+            .Run(Path.Combine(ws.Root, "luban.conf"), forceLoadTableDatas: true, throwOnError: false)
+            .Report;
         var error = Assert.Single(report.Errors, e => e.Code == "error.data.duplicate_key");
         var key = Assert.IsType<Dictionary<string, object>>(error.ActualValue);
         Assert.Equal(1, key["id"]);
@@ -166,13 +198,17 @@ public class ValidationReportTests
         Directory.CreateDirectory(Path.Combine(ws.Root, "Defines"));
         Directory.CreateDirectory(Path.Combine(ws.Root, "Data"));
         File.Copy(TestPaths.FixtureConf("validators/range/pass"), Path.Combine(ws.Root, "luban.conf"));
-        File.WriteAllText(Path.Combine(ws.Root, "Defines", "schema.xml"),
-            $"<module name=\"\"><bean name=\"Row\"><var name=\"id\" type=\"int\"/>{fields}</bean><table name=\"TbRow\" value=\"Row\" input=\"*@row.json\"/></module>");
+        File.WriteAllText(
+            Path.Combine(ws.Root, "Defines", "schema.xml"),
+            $"<module name=\"\"><bean name=\"Row\"><var name=\"id\" type=\"int\"/>{fields}</bean><table name=\"TbRow\" value=\"Row\" input=\"*@row.json\"/></module>"
+        );
         File.WriteAllText(Path.Combine(ws.Root, "Data", "row.json"), data);
         return ws;
     }
 
     private static DiagnosticReport Run(string fixture, Dictionary<string, string> options = null) =>
         LubanRunner.Run(TestPaths.FixtureConf(fixture), forceLoadTableDatas: true, extraOptions: options).Report;
-    private static ValidationCheck Check(DiagnosticReport report, string name) => Assert.Single(report.Validation.Checks, c => c.Name == name);
+
+    private static ValidationCheck Check(DiagnosticReport report, string name) =>
+        Assert.Single(report.Validation.Checks, c => c.Name == name);
 }

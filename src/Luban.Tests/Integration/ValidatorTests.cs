@@ -22,7 +22,8 @@ public class ValidatorTests
         var result = LubanRunner.Run(
             TestPaths.FixtureConf(fixture),
             forceLoadTableDatas: true,
-            outputDataDir: ws.DataDir);
+            outputDataDir: ws.DataDir
+        );
         Assert.False(result.AnyValidatorFail, $"Expected pass for {fixture}");
     }
 
@@ -40,7 +41,8 @@ public class ValidatorTests
         var result = LubanRunner.Run(
             TestPaths.FixtureConf(fixture),
             forceLoadTableDatas: true,
-            outputDataDir: ws.DataDir);
+            outputDataDir: ws.DataDir
+        );
         Assert.True(result.AnyValidatorFail, $"Expected validator failure for {fixture}");
     }
 
@@ -53,10 +55,8 @@ public class ValidatorTests
             TestPaths.FixtureConf("validators/path/pass"),
             forceLoadTableDatas: true,
             outputDataDir: ws.DataDir,
-            extraOptions: new Dictionary<string, string>
-            {
-                ["pathValidator.rootDir"] = assets,
-            });
+            extraOptions: new Dictionary<string, string> { ["pathValidator.rootDir"] = assets }
+        );
         Assert.False(result.AnyValidatorFail);
     }
 
@@ -69,10 +69,8 @@ public class ValidatorTests
             TestPaths.FixtureConf("validators/path/fail"),
             forceLoadTableDatas: true,
             outputDataDir: ws.DataDir,
-            extraOptions: new Dictionary<string, string>
-            {
-                ["pathValidator.rootDir"] = assets,
-            });
+            extraOptions: new Dictionary<string, string> { ["pathValidator.rootDir"] = assets }
+        );
         Assert.True(result.AnyValidatorFail);
     }
 }

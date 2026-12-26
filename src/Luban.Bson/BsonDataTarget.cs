@@ -30,7 +30,6 @@ public class BsonDataTarget : DataTargetBase
 {
     protected override string DefaultOutputFileExt => "bson";
 
-
     private void WriteAsArray(List<Record> datas, BsonDataWriter x)
     {
         x.WriteStartArray();

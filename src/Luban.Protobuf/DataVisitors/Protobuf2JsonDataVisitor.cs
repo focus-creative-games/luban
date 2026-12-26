@@ -18,11 +18,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Text.Json;
 using Luban.DataExporter.Builtin.Json;
 using Luban.Datas;
 using Luban.Defs;
 using Luban.Utils;
-using System.Text.Json;
 
 namespace Luban.Protobuf.DataVisitors;
 
@@ -64,7 +64,6 @@ public class Protobuf2JsonDataVisitor : JsonDataVisitor
         }
         x.WriteEndObject();
     }
-
 
     public override void Accept(DMap type, Utf8JsonWriter x)
     {

@@ -36,18 +36,16 @@ public abstract class GoCodeTargetBase : TemplateCodeTargetBase
 
     private static readonly HashSet<string> s_preservedKeyWords = new()
     {
-        // go preserved key words 
+        // go preserved key words
         //"break", "default", "func", "interface", "select", "case", "defer", "go", "map", "struct", "chan", "else", "goto", "package", "switch", "const", "fallthrough", "if", "range", "continue", "for", "import", "return", "var"
     };
 
     protected override IReadOnlySet<string> PreservedKeyWords => s_preservedKeyWords;
+
     protected override void OnCreateTemplateContext(TemplateContext ctx)
     {
         ctx.PushGlobal(new GoCommonTemplateExtension());
         string lubanModuleName = EnvManager.Current.GetOption(Name, "lubanGoModule", true);
-        ctx.PushGlobal(new ScriptObject()
-        {
-            {"__luban_module_name", lubanModuleName},
-        });
+        ctx.PushGlobal(new ScriptObject() { { "__luban_module_name", lubanModuleName } });
     }
 }

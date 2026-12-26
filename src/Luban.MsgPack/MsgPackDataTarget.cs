@@ -29,7 +29,6 @@ public class MsgPackDataTarget : DataTargetBase
 {
     protected override string DefaultOutputFileExt => "bytes";
 
-
     public void WriteList(DefTable table, List<Record> records, ref MessagePackWriter writer)
     {
         writer.WriteArrayHeader(records.Count);

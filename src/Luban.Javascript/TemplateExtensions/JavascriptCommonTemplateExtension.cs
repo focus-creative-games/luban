@@ -26,7 +26,6 @@ namespace Luban.Javascript.TemplateExtensions;
 
 public class JavascriptCommonTemplateExtension : ScriptObject
 {
-
     public static string FullName(DefTypeBase bean)
     {
         return TypeUtil.MakeJavascriptFullName(bean.Namespace, bean.Name);

@@ -42,13 +42,13 @@ internal class DirectoryWatcher
             var watcher = new FileSystemWatcher(file);
 
             watcher.NotifyFilter = // NotifyFilters.Attributes
-                                   //| NotifyFilters.CreationTime
-                                 NotifyFilters.DirectoryName
-                                 | NotifyFilters.FileName
-                                 //| NotifyFilters.LastAccess
-                                 | NotifyFilters.LastWrite
-                                 //| NotifyFilters.Security
-                                 | NotifyFilters.Size;
+                //| NotifyFilters.CreationTime
+                NotifyFilters.DirectoryName
+                | NotifyFilters.FileName
+                //| NotifyFilters.LastAccess
+                | NotifyFilters.LastWrite
+                //| NotifyFilters.Security
+                | NotifyFilters.Size;
 
             watcher.Changed += this.OnChange;
             watcher.Created += this.OnChange;
@@ -79,10 +79,12 @@ internal class DirectoryWatcher
     private void OnChange(object sender, FileSystemEventArgs e)
     {
         var dirtyName = e.Name;
-        if (string.IsNullOrWhiteSpace(dirtyName)
+        if (
+            string.IsNullOrWhiteSpace(dirtyName)
             || !_filterSuffixs.Any(dirtyName.EndsWith)
             || dirtyName.Contains('~')
-            || dirtyName.Contains('$'))
+            || dirtyName.Contains('$')
+        )
         {
             return;
         }

@@ -103,7 +103,6 @@ public class LongRange
         return false;
     }
 
-
     public bool CheckInRange(long x)
     {
         if (_min is { } m && (_includeMinBound ? m > x : m >= x))

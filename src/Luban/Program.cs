@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Text;
 using CommandLine;
 using Luban.DataLoader;
 using Luban.Diagnostics;
@@ -26,16 +27,13 @@ using Luban.Schema;
 using Luban.Tmpl;
 using Luban.Utils;
 using NLog;
-using System.Text;
 
 namespace Luban;
 
 internal static class Program
 {
-
     private class CommandOptions
     {
-
         [Option('s', "schemaCollector", Required = false, HelpText = "schema collector name")]
         public string SchemaCollector { get; set; }
 
@@ -60,7 +58,12 @@ internal static class Program
         [Option("optionsJson", HelpText = "Structured RunProfile overrides")]
         public string OptionsJson { get; set; }
 
-        [Option('f', "forceLoadTableDatas", Required = false, HelpText = "force load table datas when not any dataTarget")]
+        [Option(
+            'f',
+            "forceLoadTableDatas",
+            Required = false,
+            HelpText = "force load table datas when not any dataTarget"
+        )]
         public bool ForceLoadTableDatas { get; set; }
 
         [Option('i', "includeTag", Required = false, HelpText = "include tag")]
@@ -84,13 +87,26 @@ internal static class Program
         [Option("strict", Required = false, HelpText = "treat validation failure as error")]
         public bool Strict { get; set; }
 
-        [Option("locale", Required = false, HelpText = "locale for error/warning messages (en, zh). default: system UI language")]
+        [Option(
+            "locale",
+            Required = false,
+            HelpText = "locale for error/warning messages (en, zh). default: system UI language"
+        )]
         public string Locale { get; set; }
 
-        [Option("errorFormat", Required = false, Default = "text", HelpText = "error output format: text|json (json is for AI/CI tooling)")]
+        [Option(
+            "errorFormat",
+            Required = false,
+            Default = "text",
+            HelpText = "error output format: text|json (json is for AI/CI tooling)"
+        )]
         public string ErrorFormat { get; set; } = "text";
 
-        [Option("requireChecks", Required = false, HelpText = "Comma-separated checks which must pass (e.g. type,ref,path,text)")]
+        [Option(
+            "requireChecks",
+            Required = false,
+            HelpText = "Comma-separated checks which must pass (e.g. type,ref,path,text)"
+        )]
         public string RequiredChecks { get; set; }
 
         [Option("maxDiagnostics", Required = false, HelpText = "Maximum structured diagnostic items (default 1000)")]
@@ -148,8 +164,8 @@ internal static class Program
         }
     }
 
-    private static bool UseJsonErrors(CommandOptions opts)
-        => string.Equals(opts.ErrorFormat, "json", StringComparison.OrdinalIgnoreCase);
+    private static bool UseJsonErrors(CommandOptions opts) =>
+        string.Equals(opts.ErrorFormat, "json", StringComparison.OrdinalIgnoreCase);
 
     private static void EmitErrorReport(DiagnosticReport report, CommandOptions opts)
     {
@@ -183,11 +199,26 @@ internal static class Program
         {
             IConfigLoader rootLoader = new GlobalConfigLoader();
             var config = rootLoader.Load(opts.ConfigFile);
-            var settings = RunProfileResolver.Overlay(RunProfileResolver.Resolve(config, opts.Profile), RunProfileResolver.FromJson(opts.OptionsJson));
+            var settings = RunProfileResolver.Overlay(
+                RunProfileResolver.Resolve(config, opts.Profile),
+                RunProfileResolver.FromJson(opts.OptionsJson)
+            );
             var xargs = RunProfileResolver.Xargs(config, settings);
-            foreach (var pair in ParseXargs0(opts.Xargs)) xargs[pair.Key] = pair.Value;
-            if (opts.RequiredChecks != null) xargs["validation.requiredChecks"] = opts.RequiredChecks;
-            if (opts.MaxDiagnostics.HasValue) xargs["validation.maxDiagnostics"] = opts.MaxDiagnostics.Value.ToString();
+            foreach (var pair in ParseXargs0(opts.Xargs))
+            {
+                xargs[pair.Key] = pair.Value;
+            }
+
+            if (opts.RequiredChecks != null)
+            {
+                xargs["validation.requiredChecks"] = opts.RequiredChecks;
+            }
+
+            if (opts.MaxDiagnostics.HasValue)
+            {
+                xargs["validation.maxDiagnostics"] = opts.MaxDiagnostics.Value.ToString();
+            }
+
             using var scope = PipelineScope.Create(xargs);
             using (scope.Enter())
             {
@@ -198,14 +229,28 @@ internal static class Program
                 scope.Pipeline = pipeline;
                 validation = scope.Validation;
                 var pipelineArgs = CreatePipelineArgs(opts, config, settings);
-                if (string.IsNullOrWhiteSpace(pipelineArgs.Target)) throw Luban.Inspection.DataInspection.Usage("A target is required through --target, options or profile");
+                if (string.IsNullOrWhiteSpace(pipelineArgs.Target))
+                {
+                    throw Luban.Inspection.DataInspection.Usage(
+                        "A target is required through --target, options or profile"
+                    );
+                }
+
                 validation.Start(pipelineArgs);
                 pipeline.Run(pipelineArgs);
                 var report = validation.Report();
-                bool failed = (opts.Strict && scope.GenerationContext.AnyValidatorFail) || validation.RequirementsFailed;
+                bool failed =
+                    (opts.Strict && scope.GenerationContext.AnyValidatorFail) || validation.RequirementsFailed;
                 report.ExitCode = failed ? 1 : 0;
-                if (UseJsonErrors(opts)) EmitErrorReport(report, opts);
-                else if (validation.HasFailures) EmitErrorReport(report, opts);
+                if (UseJsonErrors(opts))
+                {
+                    EmitErrorReport(report, opts);
+                }
+                else if (validation.HasFailures)
+                {
+                    EmitErrorReport(report, opts);
+                }
+
                 if (exitOnError && failed)
                 {
                     Environment.Exit(1);
@@ -232,35 +277,35 @@ internal static class Program
     }
 
     private static void PrettyPrintException(Exception e)
+    {
+        if (TryExtractDataCreateException(e, out var dce))
         {
-            if (TryExtractDataCreateException(e, out var dce))
-            {
-                s_logger.Error("=======================================================================");
-                s_logger.Error(MessageCatalog.Format("error.data.parse_failed"));
-                s_logger.Error(MessageCatalog.Format("error.data.parse_file", dce.OriginDataLocation));
-                s_logger.Error(MessageCatalog.Format("error.data.parse_location", dce.DataLocationInFile));
-                s_logger.Error(MessageCatalog.Format("error.data.parse_err", dce.OriginErrorMsg));
-                s_logger.Error(MessageCatalog.Format("error.data.parse_field", dce.VariableFullPathStr));
-                s_logger.Error("=======================================================================");
-                return;
-            }
-            do
-            {
-                s_logger.Error("===> {}", e.Message);
-                if (e is LubanException { SchemaOrigin: not null } le)
-                {
-                    if (!string.IsNullOrEmpty(le.SchemaOrigin.File))
-                    {
-                        s_logger.Error("  file: {}", le.SchemaOrigin.File);
-                    }
-                    if (!string.IsNullOrEmpty(le.SchemaOrigin.Sheet))
-                    {
-                        s_logger.Error("  sheet: {}", le.SchemaOrigin.Sheet);
-                    }
-                }
-                e = e.InnerException;
-            } while (e != null);
+            s_logger.Error("=======================================================================");
+            s_logger.Error(MessageCatalog.Format("error.data.parse_failed"));
+            s_logger.Error(MessageCatalog.Format("error.data.parse_file", dce.OriginDataLocation));
+            s_logger.Error(MessageCatalog.Format("error.data.parse_location", dce.DataLocationInFile));
+            s_logger.Error(MessageCatalog.Format("error.data.parse_err", dce.OriginErrorMsg));
+            s_logger.Error(MessageCatalog.Format("error.data.parse_field", dce.VariableFullPathStr));
+            s_logger.Error("=======================================================================");
+            return;
         }
+        do
+        {
+            s_logger.Error("===> {}", e.Message);
+            if (e is LubanException { SchemaOrigin: not null } le)
+            {
+                if (!string.IsNullOrEmpty(le.SchemaOrigin.File))
+                {
+                    s_logger.Error("  file: {}", le.SchemaOrigin.File);
+                }
+                if (!string.IsNullOrEmpty(le.SchemaOrigin.Sheet))
+                {
+                    s_logger.Error("  sheet: {}", le.SchemaOrigin.Sheet);
+                }
+            }
+            e = e.InnerException;
+        } while (e != null);
+    }
 
     private static bool TryExtractDataCreateException(Exception e, out DataCreateException extract)
     {
@@ -317,7 +362,6 @@ internal static class Program
         }
         return ((Parsed<CommandOptions>)result).Value;
     }
-
 
     private static Dictionary<string, string> ParseXargs0(IEnumerable<string> xargs)
     {
@@ -378,9 +422,14 @@ internal static class Program
 
     private static PipelineArguments CreatePipelineArgs(CommandOptions opts, LubanConfig config, RunProfile settings)
     {
-        List<string> Select(IEnumerable<string> cli, List<string> defaults) => cli?.Any() == true ? cli.ToList() : defaults ?? new();
+        List<string> Select(IEnumerable<string> cli, List<string> defaults) =>
+            cli?.Any() == true ? cli.ToList() : defaults ?? new();
         var variants = settings.Variants == null ? new Dictionary<string, string>() : new(settings.Variants);
-        foreach (var pair in ParseVariants(opts.Variants)) variants[pair.Key] = pair.Value;
+        foreach (var pair in ParseVariants(opts.Variants))
+        {
+            variants[pair.Key] = pair.Value;
+        }
+
         return new PipelineArguments()
         {
             Profile = opts.Profile,

@@ -36,10 +36,7 @@ public class SizeValidator : DataValidatorBase
 
     private Func<DType, long> _sizeGetter;
 
-    public SizeValidator()
-    {
-
-    }
+    public SizeValidator() { }
 
     public override void Compile(DefField field, TType type)
     {
@@ -59,7 +56,17 @@ public class SizeValidator : DataValidatorBase
         long size = _sizeGetter(data);
         if (!_range.CheckInRange(size))
         {
-            Fail(ctx, data, "error.validator.size.mismatch", new { size = _range.RawStr, actualSize = size }, RecordPath, data, Source, size, _range.RawStr);
+            Fail(
+                ctx,
+                data,
+                "error.validator.size.mismatch",
+                new { size = _range.RawStr, actualSize = size },
+                RecordPath,
+                data,
+                Source,
+                size,
+                _range.RawStr
+            );
         }
     }
 }

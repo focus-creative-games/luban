@@ -31,7 +31,9 @@ public class DeclaringTypeNameVisitor : DecoratorFuncVisitor<string>
 
     public override string DoAccept(TType type)
     {
-        return type.IsNullable && !type.Apply(IsRawNullableTypeVisitor.Ins) ? (type.Apply(UnderlyingVisitor) + "?") : type.Apply(UnderlyingVisitor);
+        return type.IsNullable && !type.Apply(IsRawNullableTypeVisitor.Ins)
+            ? (type.Apply(UnderlyingVisitor) + "?")
+            : type.Apply(UnderlyingVisitor);
     }
 
     public override string Accept(TArray type)

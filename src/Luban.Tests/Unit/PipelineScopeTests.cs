@@ -44,7 +44,10 @@ public class PipelineScopeTests
     [Fact]
     public async Task TaskRun_Inherits_Current()
     {
-        using var scope = PipelineScope.Create(new Dictionary<string, string> { ["k"] = "v" }, scanPluginAssemblies: false);
+        using var scope = PipelineScope.Create(
+            new Dictionary<string, string> { ["k"] = "v" },
+            scanPluginAssemblies: false
+        );
         using (scope.Enter())
         {
             Assert.Same(scope, PipelineScope.Current);
@@ -68,8 +71,14 @@ public class PipelineScopeTests
     [Fact]
     public void NestedEnter_Restores_Parent()
     {
-        using var outer = PipelineScope.Create(new Dictionary<string, string> { ["k"] = "outer" }, scanPluginAssemblies: false);
-        using var inner = PipelineScope.Create(new Dictionary<string, string> { ["k"] = "inner" }, scanPluginAssemblies: false);
+        using var outer = PipelineScope.Create(
+            new Dictionary<string, string> { ["k"] = "outer" },
+            scanPluginAssemblies: false
+        );
+        using var inner = PipelineScope.Create(
+            new Dictionary<string, string> { ["k"] = "inner" },
+            scanPluginAssemblies: false
+        );
 
         using (outer.Enter())
         {
@@ -89,8 +98,14 @@ public class PipelineScopeTests
     [Fact]
     public async Task ConcurrentScopes_DoNotLeak()
     {
-        using var scopeA = PipelineScope.Create(new Dictionary<string, string> { ["k"] = "a" }, scanPluginAssemblies: false);
-        using var scopeB = PipelineScope.Create(new Dictionary<string, string> { ["k"] = "b" }, scanPluginAssemblies: false);
+        using var scopeA = PipelineScope.Create(
+            new Dictionary<string, string> { ["k"] = "a" },
+            scanPluginAssemblies: false
+        );
+        using var scopeB = PipelineScope.Create(
+            new Dictionary<string, string> { ["k"] = "b" },
+            scanPluginAssemblies: false
+        );
 
         using (scopeA.Enter())
         {
@@ -142,7 +157,10 @@ public class PipelineScopeTests
     [Fact]
     public void Run_AttachesCurrent_OnDetachedThread()
     {
-        using var scope = PipelineScope.Create(new Dictionary<string, string> { ["k"] = "run" }, scanPluginAssemblies: false);
+        using var scope = PipelineScope.Create(
+            new Dictionary<string, string> { ["k"] = "run" },
+            scanPluginAssemblies: false
+        );
         PipelineScope seen = null;
         var thread = new Thread(() =>
         {

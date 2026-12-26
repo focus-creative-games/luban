@@ -27,7 +27,6 @@ public class IsProtobufPackedType : AllTrueVisitor
 {
     public static IsProtobufPackedType Ins { get; } = new();
 
-
     public override bool Accept(TString type)
     {
         return false;

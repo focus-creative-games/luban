@@ -24,7 +24,7 @@ namespace Luban.CSharp.TypeVisitors;
 
 public class EditorInitValueVisitor : CtorDefaultValueVisitor
 {
-    public new static EditorInitValueVisitor Ins { get; } = new();
+    public static new EditorInitValueVisitor Ins { get; } = new();
 
     public override string Accept(TEnum type)
     {
@@ -38,7 +38,9 @@ public class EditorInitValueVisitor : CtorDefaultValueVisitor
 
     public override string Accept(TBean type)
     {
-        return type.IsNullable || type.DefBean.IsAbstractType ? "default" : $"new {type.Apply(EditorUnderlyingTypeNameVisitor.Ins)}()";
+        return type.IsNullable || type.DefBean.IsAbstractType
+            ? "default"
+            : $"new {type.Apply(EditorUnderlyingTypeNameVisitor.Ins)}()";
     }
 
     public override string Accept(TArray type)

@@ -109,5 +109,4 @@ public class JsonUnderlyingDeserializeVisitor : ITypeFuncVisitor<string, string,
     {
         return $"{fieldName} = {jsonVarName}";
     }
-
 }

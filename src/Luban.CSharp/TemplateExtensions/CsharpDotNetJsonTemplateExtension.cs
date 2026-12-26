@@ -46,7 +46,12 @@ public class CsharpDotNetJsonTemplateExtension : ScriptObject
         }
         else
         {
-            return type.Apply(DotNetJsonDeserializeVisitor.Ins, $"{jsonVar}.GetProperty(\"{jsonFieldName}\")", fieldName, 0);
+            return type.Apply(
+                DotNetJsonDeserializeVisitor.Ins,
+                $"{jsonVar}.GetProperty(\"{jsonFieldName}\")",
+                fieldName,
+                0
+            );
         }
     }
 }

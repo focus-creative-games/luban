@@ -53,7 +53,15 @@ public class TextValidator : DataValidatorBase
         }
         if (!provider.IsValidKey(key))
         {
-            Fail(ctx, data, "error.validator.text.invalid_key", new { provider = "text", keyMustExist = true }, RecordPath, data, Source);
+            Fail(
+                ctx,
+                data,
+                "error.validator.text.invalid_key",
+                new { provider = "text", keyMustExist = true },
+                RecordPath,
+                data,
+                Source
+            );
         }
     }
 }

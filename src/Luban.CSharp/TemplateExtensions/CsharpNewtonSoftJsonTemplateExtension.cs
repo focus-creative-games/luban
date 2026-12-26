@@ -21,6 +21,7 @@
 using Luban.CSharp.TypeVisitors;
 using Luban.Types;
 using Scriban.Runtime;
+
 namespace Luban.CSharp.TemplateExtensions;
 
 internal class CsharpNewtonSoftJsonTemplateExtension : ScriptObject
@@ -38,7 +39,12 @@ internal class CsharpNewtonSoftJsonTemplateExtension : ScriptObject
         }
         else
         {
-            return type.Apply(NewtonSoftJsonDeserializeVisitor.Ins, $"{jsonVar}.GetValue(\"{jsonFieldName}\")", fieldName, 0);
+            return type.Apply(
+                NewtonSoftJsonDeserializeVisitor.Ins,
+                $"{jsonVar}.GetValue(\"{jsonFieldName}\")",
+                fieldName,
+                0
+            );
         }
     }
 }

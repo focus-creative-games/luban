@@ -20,17 +20,27 @@ public class SchemaIdentifierTests
         string defines = Directory.CreateDirectory(Path.Combine(fixture, "Defines")).FullName;
         string data = Directory.CreateDirectory(Path.Combine(fixture, "Data")).FullName;
 
-        string bean = fromHeader ? "" : $"""<bean name="Row"><var name="id" type="int"/><var name="{name}" type="string"/></bean>""";
+        string bean = fromHeader
+            ? ""
+            : $"""<bean name="Row"><var name="id" type="int"/><var name="{name}" type="string"/></bean>""";
         string headerSchema = fromHeader ? """ readSchemaFromFile="1" """ : "";
-        File.WriteAllText(Path.Combine(defines, "schema.xml"), $"""
+        File.WriteAllText(
+            Path.Combine(defines, "schema.xml"),
+            $"""
             <module name="">
                 {bean}
                 <table name="TbRow" value="Row" input="rows.csv"{headerSchema}/>
             </module>
-            """);
+            """
+        );
         File.WriteAllText(Path.Combine(data, "rows.csv"), $"##var,id,{name}\n##type,int,string\n,1,blue\n");
 
-        var result = LubanRunner.Run(conf, codeTargets: new[] { "schema-json" }, outputCodeDir: ws.CodeDir, throwOnError: false);
+        var result = LubanRunner.Run(
+            conf,
+            codeTargets: new[] { "schema-json" },
+            outputCodeDir: ws.CodeDir,
+            throwOnError: false
+        );
 
         Assert.NotNull(result.Exception);
         string diagnostic = result.Exception.ToString();

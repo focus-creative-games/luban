@@ -31,45 +31,21 @@ public class ResDataVisitor : IDataActionVisitor<TType, List<ResourceInfo>>
 
     public static ResDataVisitor Ins { get; } = new();
 
-    public void Accept(DBool type, TType x, List<ResourceInfo> y)
-    {
+    public void Accept(DBool type, TType x, List<ResourceInfo> y) { }
 
-    }
+    public void Accept(DByte type, TType x, List<ResourceInfo> y) { }
 
-    public void Accept(DByte type, TType x, List<ResourceInfo> y)
-    {
+    public void Accept(DShort type, TType x, List<ResourceInfo> y) { }
 
-    }
+    public void Accept(DInt type, TType x, List<ResourceInfo> y) { }
 
-    public void Accept(DShort type, TType x, List<ResourceInfo> y)
-    {
+    public void Accept(DLong type, TType x, List<ResourceInfo> y) { }
 
-    }
+    public void Accept(DFloat type, TType x, List<ResourceInfo> y) { }
 
-    public void Accept(DInt type, TType x, List<ResourceInfo> y)
-    {
+    public void Accept(DDouble type, TType x, List<ResourceInfo> y) { }
 
-    }
-
-    public void Accept(DLong type, TType x, List<ResourceInfo> y)
-    {
-
-    }
-
-    public void Accept(DFloat type, TType x, List<ResourceInfo> y)
-    {
-
-    }
-
-    public void Accept(DDouble type, TType x, List<ResourceInfo> y)
-    {
-
-    }
-
-    public void Accept(DEnum type, TType x, List<ResourceInfo> y)
-    {
-
-    }
+    public void Accept(DEnum type, TType x, List<ResourceInfo> y) { }
 
     public void Accept(DString type, TType x, List<ResourceInfo> y)
     {
@@ -79,10 +55,7 @@ public class ResDataVisitor : IDataActionVisitor<TType, List<ResourceInfo>>
         }
     }
 
-    public void Accept(DDateTime type, TType x, List<ResourceInfo> y)
-    {
-
-    }
+    public void Accept(DDateTime type, TType x, List<ResourceInfo> y) { }
 
     public void Accept(DBean type, TType x, List<ResourceInfo> y)
     {

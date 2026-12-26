@@ -23,7 +23,4 @@ using Luban.CodeTarget;
 namespace Luban.Lua.CodeTarget;
 
 [CodeTarget("lua-lua")]
-public class LuaLuaCodeTarget : LuaCodeTargetBase
-{
-
-}
+public class LuaLuaCodeTarget : LuaCodeTargetBase { }

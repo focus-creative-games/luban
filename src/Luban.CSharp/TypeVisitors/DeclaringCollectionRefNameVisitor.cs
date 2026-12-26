@@ -28,6 +28,7 @@ namespace Luban.CSharp.TypeVisitors;
 public class DeclaringCollectionRefNameVisitor : ITypeFuncVisitor<string>
 {
     public static DeclaringCollectionRefNameVisitor Ins { get; } = new();
+
     public string Accept(TBool type)
     {
         throw new NotImplementedException();
@@ -100,7 +101,10 @@ public class DeclaringCollectionRefNameVisitor : ITypeFuncVisitor<string>
         {
             return $"{ConstStrings.ListTypeName}<{refTable.ValueTType.Apply(DeclaringTypeNameVisitor.Ins)}>";
         }
-        throw new LubanException("error.codegen.collection_ref_fail", $"{ConstStrings.ListTypeName}<{type.ElementType}>");
+        throw new LubanException(
+            "error.codegen.collection_ref_fail",
+            $"{ConstStrings.ListTypeName}<{type.ElementType}>"
+        );
     }
 
     public string Accept(TSet type)
@@ -110,7 +114,10 @@ public class DeclaringCollectionRefNameVisitor : ITypeFuncVisitor<string>
         {
             return $"{ConstStrings.HashSetTypeName}<{refTable.ValueTType.Apply(DeclaringTypeNameVisitor.Ins)}>";
         }
-        throw new LubanException("error.codegen.collection_ref_fail", $"{ConstStrings.HashSetTypeName}<{type.ElementType}>");
+        throw new LubanException(
+            "error.codegen.collection_ref_fail",
+            $"{ConstStrings.HashSetTypeName}<{type.ElementType}>"
+        );
     }
 
     public string Accept(TMap type)
@@ -120,8 +127,12 @@ public class DeclaringCollectionRefNameVisitor : ITypeFuncVisitor<string>
         {
             return $"{ConstStrings.HashMapTypeName}<{type.KeyType.Apply(DeclaringTypeNameVisitor.Ins)}, {refTable.ValueTType.Apply(DeclaringTypeNameVisitor.Ins)}>";
         }
-        throw new LubanException("error.codegen.collection_ref_fail", $"{ConstStrings.HashMapTypeName}<{type.KeyType}, {type.ValueType}>");
+        throw new LubanException(
+            "error.codegen.collection_ref_fail",
+            $"{ConstStrings.HashMapTypeName}<{type.KeyType}, {type.ValueType}>"
+        );
     }
+
     private static DefTable GetCollectionRefTable(TType type)
     {
         var refTag = type.GetTag("ref");

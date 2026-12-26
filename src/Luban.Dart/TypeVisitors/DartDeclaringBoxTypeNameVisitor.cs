@@ -18,15 +18,13 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-
-
 using Luban.Types;
 
 namespace Luban.Dart.TypeVisitors;
 
 class DartDeclaringBoxTypeNameVisitor : DartDeclaringTypeNameVisitor
 {
-    public new static DartDeclaringBoxTypeNameVisitor Ins { get; } = new();
+    public static new DartDeclaringBoxTypeNameVisitor Ins { get; } = new();
 
     public override string Accept(TBool type)
     {

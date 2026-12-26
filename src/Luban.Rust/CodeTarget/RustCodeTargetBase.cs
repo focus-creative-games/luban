@@ -25,7 +25,6 @@ using Luban.Rust.TemplateExtensions;
 using Luban.TemplateExtensions;
 using Luban.Tmpl;
 using Luban.Utils;
-
 using Scriban;
 using Scriban.Runtime;
 
@@ -41,15 +40,59 @@ public class RustCodeTargetBase : TemplateCodeTargetBase
 
     private static readonly HashSet<string> _preservedKeyWords =
     [
-        "as", "async", "await", "break", "const", "continue", "crate",
-        "dyn", "else", "enum", "extern", "false", "fn", "for", "if",
-        "impl", "in", "let", "loop", "match", "mod", "move", "mut",
-        "pub", "ref", "return", "self", "Self", "static", "struct",
-        "super", "trait", "true", "type", "union", "unsafe", "use",
-        "where", "while",
+        "as",
+        "async",
+        "await",
+        "break",
+        "const",
+        "continue",
+        "crate",
+        "dyn",
+        "else",
+        "enum",
+        "extern",
+        "false",
+        "fn",
+        "for",
+        "if",
+        "impl",
+        "in",
+        "let",
+        "loop",
+        "match",
+        "mod",
+        "move",
+        "mut",
+        "pub",
+        "ref",
+        "return",
+        "self",
+        "Self",
+        "static",
+        "struct",
+        "super",
+        "trait",
+        "true",
+        "type",
+        "union",
+        "unsafe",
+        "use",
+        "where",
+        "while",
         // Keywords Reserved for Future Use
-        "abstract", "become", "box", "do", "final", "macro", "override",
-        "priv", "try", "typeof", "unsized", "virtual", "yield"
+        "abstract",
+        "become",
+        "box",
+        "do",
+        "final",
+        "macro",
+        "override",
+        "priv",
+        "try",
+        "typeof",
+        "unsized",
+        "virtual",
+        "yield",
     ];
 
     protected override void OnCreateTemplateContext(TemplateContext ctx)
@@ -92,20 +135,25 @@ public class RustCodeTargetBase : TemplateCodeTargetBase
             {
                 var allns = modDic.Values.Select(x => "crate::" + x.FullPath.Replace("/", "::")).ToList();
                 var allmods = modDic.Keys.Select(x => x.Replace("/", "::"));
-                return CreateOutputFile($"{GenerationContext.Current.TopModule}/src/lib.rs", GenerateLib(ctx, allmods, allns, topMod, polymorphicBeans));
+                return CreateOutputFile(
+                    $"{GenerationContext.Current.TopModule}/src/lib.rs",
+                    GenerateLib(ctx, allmods, allns, topMod, polymorphicBeans)
+                );
             }),
             Task.Run(() => CreateOutputFile($"{GenerationContext.Current.TopModule}/Cargo.toml", GenerateToml(ctx))),
         };
 
         foreach (var mod in modDic.Values)
         {
-            tasks.Add(Task.Run(() =>
-            {
-                var path = $"{GenerationContext.Current.TopModule}/src/{mod.FullPath}";
-                path += mod.SubMods.Count <= 0 ? ".rs" : "/mod.rs";
+            tasks.Add(
+                Task.Run(() =>
+                {
+                    var path = $"{GenerationContext.Current.TopModule}/src/{mod.FullPath}";
+                    path += mod.SubMods.Count <= 0 ? ".rs" : "/mod.rs";
 
-                return CreateOutputFile(path, GenerateMod(ctx, mod));
-            }));
+                    return CreateOutputFile(path, GenerateMod(ctx, mod));
+                })
+            );
         }
 
         GenerateMacros(ctx, manifest);
@@ -116,7 +164,8 @@ public class RustCodeTargetBase : TemplateCodeTargetBase
         }
     }
 
-    private static void CollectMod<T>(T item, Mod topMod, Dictionary<string, Mod> modDic) where T : DefTypeBase
+    private static void CollectMod<T>(T item, Mod topMod, Dictionary<string, Mod> modDic)
+        where T : DefTypeBase
     {
         Mod mod = topMod;
         if (!string.IsNullOrEmpty(item.Namespace))
@@ -128,11 +177,7 @@ public class RustCodeTargetBase : TemplateCodeTargetBase
                 var fullPath = parent == topMod ? segment : $"{parent.FullPath}/{segment}";
                 if (!modDic.TryGetValue(fullPath, out mod!))
                 {
-                    mod = new Mod
-                    {
-                        Name = segment,
-                        FullPath = fullPath
-                    };
+                    mod = new Mod { Name = segment, FullPath = fullPath };
                     modDic.Add(fullPath, mod);
                     parent.SubMods.Add(mod);
                 }
@@ -160,10 +205,7 @@ public class RustCodeTargetBase : TemplateCodeTargetBase
         var writer = new CodeWriter();
         var template = GetTemplate($"toml");
         var tplCtx = CreateTemplateContext(template);
-        var extraEnvs = new ScriptObject
-        {
-            {"__name", GenerationContext.Current.TopModule},
-        };
+        var extraEnvs = new ScriptObject { { "__name", GenerationContext.Current.TopModule } };
         if (Name == "rust-bin")
         {
             string path = EnvManager.Current.GetOptionOrDefault(Name, "runtimeCratePath", true, "../../luban_lib");
@@ -174,7 +216,13 @@ public class RustCodeTargetBase : TemplateCodeTargetBase
         return writer.ToResult(string.Empty);
     }
 
-    protected virtual string GenerateLib(GenerationContext ctx, IEnumerable<string> mods, IEnumerable<string> ns, Mod topMod, HashSet<DefBean> polymorphicBeans)
+    protected virtual string GenerateLib(
+        GenerationContext ctx,
+        IEnumerable<string> mods,
+        IEnumerable<string> ns,
+        Mod topMod,
+        HashSet<DefBean> polymorphicBeans
+    )
     {
         var writer = new CodeWriter();
         var template = GetTemplate($"lib");
@@ -183,16 +231,16 @@ public class RustCodeTargetBase : TemplateCodeTargetBase
 
         var extraEnvs = new ScriptObject
         {
-            {"__ctx", ctx},
-            {"__name", ctx.Target.Manager},
-            {"__namespace", ctx.Target.TopModule},
-            {"__full_name", TypeUtil.MakeFullName(ctx.Target.TopModule, ctx.Target.Manager)},
-            {"__top_mod", topMod},
-            {"__mods", mods},
-            {"__ns", ns},
-            {"__tables", ctx.ExportTables},
-            {"__polymorphic_beans", polymorphicBeans},
-            {"__code_style", CodeStyle},
+            { "__ctx", ctx },
+            { "__name", ctx.Target.Manager },
+            { "__namespace", ctx.Target.TopModule },
+            { "__full_name", TypeUtil.MakeFullName(ctx.Target.TopModule, ctx.Target.Manager) },
+            { "__top_mod", topMod },
+            { "__mods", mods },
+            { "__ns", ns },
+            { "__tables", ctx.ExportTables },
+            { "__polymorphic_beans", polymorphicBeans },
+            { "__code_style", CodeStyle },
         };
         tplCtx.PushGlobal(extraEnvs);
         writer.Write(template.Render(tplCtx));
@@ -210,12 +258,12 @@ public class RustCodeTargetBase : TemplateCodeTargetBase
 
         var extraEnvs = new ScriptObject
         {
-            {"__ctx", ctx},
-            {"__name", ctx.Target.Manager},
-            {"__namespace", ctx.Target.TopModule},
-            {"__full_name", TypeUtil.MakeFullName(ctx.Target.TopModule, ctx.Target.Manager)},
-            {"__mod", mod},
-            {"__code_style", CodeStyle},
+            { "__ctx", ctx },
+            { "__name", ctx.Target.Manager },
+            { "__namespace", ctx.Target.TopModule },
+            { "__full_name", TypeUtil.MakeFullName(ctx.Target.TopModule, ctx.Target.Manager) },
+            { "__mod", mod },
+            { "__code_style", CodeStyle },
         };
         tplCtx.PushGlobal(extraEnvs);
         writer.Write(template.Render(tplCtx));

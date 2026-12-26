@@ -123,6 +123,7 @@ class DeclaringCollectionRefNameVisitor : ITypeFuncVisitor<string>
         }
         throw new LubanException("error.codegen.collection_ref_fail", $"Map<{type.KeyType}, {type.ValueType}>");
     }
+
     private static DefTable GetCollectionRefTable(TType type)
     {
         var refTag = type.GetTag("ref");

@@ -12,7 +12,15 @@ public static class GoldenAssert
 {
     private static readonly HashSet<string> s_textExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".json", ".xml", ".yaml", ".yml", ".lua", ".txt", ".cs", ".proto", ".fbs",
+        ".json",
+        ".xml",
+        ".yaml",
+        ".yml",
+        ".lua",
+        ".txt",
+        ".cs",
+        ".proto",
+        ".fbs",
     };
 
     public static void AssertDirectoryMatches(string actualDir, string goldenRelativeDir)
@@ -31,16 +39,20 @@ public static class GoldenAssert
             return;
         }
 
-        Assert.True(Directory.Exists(goldenDir),
-            $"Golden directory missing: {goldenDir}. Run with LUBAN_UPDATE_GOLDEN=1 to create it.");
+        Assert.True(
+            Directory.Exists(goldenDir),
+            $"Golden directory missing: {goldenDir}. Run with LUBAN_UPDATE_GOLDEN=1 to create it."
+        );
 
         var actualFiles = EnumerateRelativeFiles(actualDir);
         var goldenFiles = EnumerateRelativeFiles(goldenDir);
 
         var missing = goldenFiles.Except(actualFiles, StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList();
         var unexpected = actualFiles.Except(goldenFiles, StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList();
-        Assert.True(missing.Count == 0 && unexpected.Count == 0,
-            $"File set mismatch under {goldenRelativeDir}. Missing: [{string.Join(", ", missing)}] Unexpected: [{string.Join(", ", unexpected)}]");
+        Assert.True(
+            missing.Count == 0 && unexpected.Count == 0,
+            $"File set mismatch under {goldenRelativeDir}. Missing: [{string.Join(", ", missing)}] Unexpected: [{string.Join(", ", unexpected)}]"
+        );
 
         foreach (var relative in goldenFiles.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
         {
@@ -63,15 +75,19 @@ public static class GoldenAssert
                 expected = NormalizeJson(expected);
             }
 
-            Assert.True(string.Equals(actual, expected, StringComparison.Ordinal),
-                $"Golden mismatch: {displayName}\n--- actual ---\n{Truncate(actual)}\n--- expected ---\n{Truncate(expected)}");
+            Assert.True(
+                string.Equals(actual, expected, StringComparison.Ordinal),
+                $"Golden mismatch: {displayName}\n--- actual ---\n{Truncate(actual)}\n--- expected ---\n{Truncate(expected)}"
+            );
             return;
         }
 
         var actualHash = HashFile(actualPath);
         var expectedHash = HashFile(goldenPath);
-        Assert.True(string.Equals(actualHash, expectedHash, StringComparison.OrdinalIgnoreCase),
-            $"Binary golden hash mismatch: {displayName}\nactual={actualHash}\nexpected={expectedHash}");
+        Assert.True(
+            string.Equals(actualHash, expectedHash, StringComparison.OrdinalIgnoreCase),
+            $"Binary golden hash mismatch: {displayName}\nactual={actualHash}\nexpected={expectedHash}"
+        );
     }
 
     public static string NormalizeText(string text)
@@ -84,15 +100,11 @@ public static class GoldenAssert
 
     public static string NormalizeJson(string text)
     {
-        using var doc = JsonDocument.Parse(text, new JsonDocumentOptions
-        {
-            AllowTrailingCommas = true,
-            CommentHandling = JsonCommentHandling.Skip,
-        });
-        return JsonSerializer.Serialize(doc.RootElement, new JsonSerializerOptions
-        {
-            WriteIndented = true,
-        }) + "\n";
+        using var doc = JsonDocument.Parse(
+            text,
+            new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }
+        );
+        return JsonSerializer.Serialize(doc.RootElement, new JsonSerializerOptions { WriteIndented = true }) + "\n";
     }
 
     private static string HashFile(string path)
@@ -104,7 +116,8 @@ public static class GoldenAssert
 
     private static List<string> EnumerateRelativeFiles(string root)
     {
-        return Directory.GetFiles(root, "*", SearchOption.AllDirectories)
+        return Directory
+            .GetFiles(root, "*", SearchOption.AllDirectories)
             .Select(f => Path.GetRelativePath(root, f).Replace('\\', '/'))
             .Where(f => !f.EndsWith(".meta", StringComparison.OrdinalIgnoreCase))
             .ToList();
@@ -126,6 +139,6 @@ public static class GoldenAssert
         }
     }
 
-    private static string Truncate(string text, int max = 2000)
-        => text.Length <= max ? text : text[..max] + "\n... (truncated)";
+    private static string Truncate(string text, int max = 2000) =>
+        text.Length <= max ? text : text[..max] + "\n... (truncated)";
 }

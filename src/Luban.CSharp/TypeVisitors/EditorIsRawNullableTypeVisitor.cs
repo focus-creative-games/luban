@@ -24,7 +24,7 @@ namespace Luban.CSharp.TypeVisitors;
 
 public class EditorIsRawNullableTypeVisitor : IsRawNullableTypeVisitor
 {
-    public new static EditorIsRawNullableTypeVisitor Ins { get; } = new();
+    public static new EditorIsRawNullableTypeVisitor Ins { get; } = new();
 
     public override bool Accept(TBean type)
     {

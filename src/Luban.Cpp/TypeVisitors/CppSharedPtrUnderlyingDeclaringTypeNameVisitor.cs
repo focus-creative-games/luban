@@ -25,7 +25,7 @@ namespace Luban.Cpp.TypeVisitors;
 
 public class CppSharedptrUnderlyingDeclaringTypeNameVisitor : CppUnderlyingDeclaringTypeNameVisitor
 {
-    public new static CppSharedptrUnderlyingDeclaringTypeNameVisitor Ins { get; } = new();
+    public static new CppSharedptrUnderlyingDeclaringTypeNameVisitor Ins { get; } = new();
 
     public override string Accept(TBean type)
     {

@@ -24,7 +24,7 @@ namespace Luban.CSharp.TypeVisitors;
 
 public class EditorNeedInitVisitor : NeedInitFieldVisitor
 {
-    public new static EditorNeedInitVisitor Ins { get; } = new();
+    public static new EditorNeedInitVisitor Ins { get; } = new();
 
     public override bool Accept(TEnum type)
     {

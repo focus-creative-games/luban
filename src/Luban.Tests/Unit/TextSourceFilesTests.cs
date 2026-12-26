@@ -15,10 +15,18 @@ public class TextSourceFilesTests
         var file = Path.Combine(ws.Root, "input.json");
         File.WriteAllText(file, "original");
         var sources = new TextSourceFiles { Enabled = true };
-        using (var reader = new StreamReader(sources.OpenRead(file))) Assert.Equal("original", reader.ReadToEnd());
+        using (var reader = new StreamReader(sources.OpenRead(file)))
+        {
+            Assert.Equal("original", reader.ReadToEnd());
+        }
+
         var hash = sources.Find(file).Hash;
         sources.Overlay[file] = Encoding.UTF8.GetBytes("candidate");
-        using (var reader = new StreamReader(sources.OpenRead(file))) Assert.Equal("candidate", reader.ReadToEnd());
+        using (var reader = new StreamReader(sources.OpenRead(file)))
+        {
+            Assert.Equal("candidate", reader.ReadToEnd());
+        }
+
         Assert.Equal("original", File.ReadAllText(file));
         Assert.Equal(hash, sources.Find(file).Hash);
         sources.Guard();
@@ -33,9 +41,15 @@ public class TextSourceFilesTests
         var sources = new TextSourceFiles { Enabled = true };
         sources.Capture(file);
         File.WriteAllText(file, "changed");
-        Assert.Equal("error.edit.source_conflict", Assert.Throws<LubanException>(() => sources.Guard()).Diagnostic.Code);
+        Assert.Equal(
+            "error.edit.source_conflict",
+            Assert.Throws<LubanException>(() => sources.Guard()).Diagnostic.Code
+        );
         File.Delete(file);
-        Assert.Equal("error.edit.source_conflict", Assert.Throws<LubanException>(() => sources.Guard()).Diagnostic.Code);
+        Assert.Equal(
+            "error.edit.source_conflict",
+            Assert.Throws<LubanException>(() => sources.Guard()).Diagnostic.Code
+        );
     }
 
     [Fact]

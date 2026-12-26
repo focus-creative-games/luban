@@ -23,7 +23,4 @@ using Luban.CodeTarget;
 namespace Luban.Python.CodeTarget;
 
 [CodeTarget("python-json")]
-public class Python2JsonCodeTarget : PythonCodeTargetBase
-{
-
-}
+public class Python2JsonCodeTarget : PythonCodeTargetBase { }

@@ -27,7 +27,8 @@ public class CrossCuttingTests
                 // Concurrent data targets share one output dir; disable cleanup so they don't delete each other.
                 ["outputSaver.json.cleanUpOutputDir"] = "false",
                 ["outputSaver.text-list.cleanUpOutputDir"] = "false",
-            });
+            }
+        );
         Assert.False(result.AnyValidatorFail);
         Assert.True(Directory.GetFiles(ws.DataDir, "*", SearchOption.AllDirectories).Length > 0);
         GoldenAssert.AssertDirectoryMatches(ws.DataDir, "l10n/default");
@@ -43,7 +44,8 @@ public class CrossCuttingTests
             dataTargets: new[] { "json" },
             outputCodeDir: ws.CodeDir,
             outputDataDir: ws.DataDir,
-            excludeTags: new[] { "dev" });
+            excludeTags: new[] { "dev" }
+        );
 
         var tables = CsharpCompileHarness.LoadTables(ws.CodeDir, ws.DataDir, "cs-dotnet-json");
         var tbItem = CsharpCompileHarness.GetProp<object>(tables, "TbItem");
@@ -59,9 +61,13 @@ public class CrossCuttingTests
             TestPaths.FixtureConf("tags_groups"),
             target: "server",
             dataTargets: new[] { "json" },
-            outputDataDir: ws.DataDir);
+            outputDataDir: ws.DataDir
+        );
 
-        var files = Directory.GetFiles(ws.DataDir, "*.json").Select(Path.GetFileNameWithoutExtension).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var files = Directory
+            .GetFiles(ws.DataDir, "*.json")
+            .Select(Path.GetFileNameWithoutExtension)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         Assert.Contains("tbitem", files);
         Assert.Contains("tbserveritem", files);
         Assert.DoesNotContain("tbclientitem", files);
@@ -77,7 +83,8 @@ public class CrossCuttingTests
             dataTargets: new[] { "json" },
             outputCodeDir: ws.CodeDir,
             outputDataDir: ws.DataDir,
-            variants: new Dictionary<string, string> { ["Item.name"] = "zh" });
+            variants: new Dictionary<string, string> { ["Item.name"] = "zh" }
+        );
 
         var tables = CsharpCompileHarness.LoadTables(ws.CodeDir, ws.DataDir, "cs-dotnet-json");
         var tbItem = CsharpCompileHarness.GetProp<object>(tables, "TbItem");

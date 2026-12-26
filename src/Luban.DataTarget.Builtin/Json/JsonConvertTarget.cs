@@ -18,12 +18,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Text;
+using System.Text.Json;
 using Luban.DataTarget;
 using Luban.DataVisitors;
 using Luban.Defs;
 using Luban.Utils;
-using System.Text;
-using System.Text.Json;
 
 namespace Luban.DataExporter.Builtin.Json;
 
@@ -51,18 +51,24 @@ public class JsonConvertTarget : DataTargetBase
     public override OutputFile ExportRecord(DefTable table, Record record)
     {
         var ss = new MemoryStream();
-        var jsonWriter = new Utf8JsonWriter(ss, new JsonWriterOptions()
-        {
-            Indented = !UseCompactJson,
-            SkipValidation = false,
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        });
+        var jsonWriter = new Utf8JsonWriter(
+            ss,
+            new JsonWriterOptions()
+            {
+                Indented = !UseCompactJson,
+                SkipValidation = false,
+                Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            }
+        );
         record.Data.Apply(JsonConvertor.Ins, jsonWriter);
         jsonWriter.Flush();
-        var fileName = table.IsMapTable ?
-            record.Data.GetField(table.IndexField.Name).Apply(ToStringVisitor2.Ins).Replace("\"", "").Replace("'", "")
+        var fileName = table.IsMapTable
+            ? record.Data.GetField(table.IndexField.Name).Apply(ToStringVisitor2.Ins).Replace("\"", "").Replace("'", "")
             : record.AutoIndex.ToString();
-        return CreateOutputFile($"{table.FullName}/{fileName}.{OutputFileExt}", Encoding.UTF8.GetString(DataUtil.StreamToBytes(ss)));
+        return CreateOutputFile(
+            $"{table.FullName}/{fileName}.{OutputFileExt}",
+            Encoding.UTF8.GetString(DataUtil.StreamToBytes(ss))
+        );
     }
 
     public override OutputFile ExportTable(DefTable table, List<Record> records)

@@ -28,7 +28,6 @@ namespace Luban.Python.TemplateExtensions;
 
 public class PythonCommonTemplateExtension : ScriptObject
 {
-
     public static string FullName(DefTypeBase type)
     {
         return TypeUtil.MakePyFullName(type.Namespace, type.Name);

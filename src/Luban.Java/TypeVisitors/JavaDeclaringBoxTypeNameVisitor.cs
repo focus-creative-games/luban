@@ -24,7 +24,7 @@ namespace Luban.Java.TypeVisitors;
 
 public class JavaDeclaringBoxTypeNameVisitor : JavaDeclaringTypeNameVisitor
 {
-    public new static JavaDeclaringBoxTypeNameVisitor Ins { get; } = new();
+    public static new JavaDeclaringBoxTypeNameVisitor Ins { get; } = new();
 
     public override string Accept(TBool type)
     {

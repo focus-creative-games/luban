@@ -64,11 +64,10 @@ public class TableVariantResolverTests
             T("TbGlobal", null, "g.json"),
             T("TbGlobal", "zh,en", "g_locale.json"),
         };
-        var resolved = TableVariantResolver.Resolve(tables, new Dictionary<string, string>
-        {
-            ["default"] = "en",
-            ["TbItem"] = "zh",
-        });
+        var resolved = TableVariantResolver.Resolve(
+            tables,
+            new Dictionary<string, string> { ["default"] = "en", ["TbItem"] = "zh" }
+        );
         Assert.Equal(2, resolved.Count);
         var item = resolved.First(t => t.Name == "TbItem");
         var global = resolved.First(t => t.Name == "TbGlobal");
@@ -81,11 +80,7 @@ public class TableVariantResolverTests
     [Fact]
     public void Fallback_WhenNotSet()
     {
-        var tables = new List<RawTable>
-        {
-            T("TbItem", null, "item.json"),
-            T("TbItem", "zh", "item_zh.json"),
-        };
+        var tables = new List<RawTable> { T("TbItem", null, "item.json"), T("TbItem", "zh", "item_zh.json") };
         var resolved = TableVariantResolver.Resolve(tables, new Dictionary<string, string>());
         Assert.Single(resolved);
         Assert.Equal("item.json", resolved[0].InputFiles[0]);
@@ -95,11 +90,7 @@ public class TableVariantResolverTests
     [Fact]
     public void Fallback_WhenSelectedMisses()
     {
-        var tables = new List<RawTable>
-        {
-            T("TbItem", null, "item.json"),
-            T("TbItem", "zh", "item_zh.json"),
-        };
+        var tables = new List<RawTable> { T("TbItem", null, "item.json"), T("TbItem", "zh", "item_zh.json") };
         var resolved = TableVariantResolver.Resolve(tables, new Dictionary<string, string> { ["default"] = "fr" });
         Assert.Single(resolved);
         Assert.Equal("item.json", resolved[0].InputFiles[0]);
@@ -108,10 +99,7 @@ public class TableVariantResolverTests
     [Fact]
     public void MultiVariant_SharedTable()
     {
-        var tables = new List<RawTable>
-        {
-            T("TbGlobal", "zh,en", "g.json"),
-        };
+        var tables = new List<RawTable> { T("TbGlobal", "zh,en", "g.json") };
         var zh = TableVariantResolver.Resolve(tables, new Dictionary<string, string> { ["default"] = "zh" });
         Assert.Equal("zh", zh[0].CurrentVariant);
         var en = TableVariantResolver.Resolve(tables, new Dictionary<string, string> { ["default"] = "en" });
@@ -121,13 +109,10 @@ public class TableVariantResolverTests
     [Fact]
     public void TaggedOnly_WithoutVariant_Throws()
     {
-        var tables = new List<RawTable>
-        {
-            T("TbItem", "zh"),
-            T("TbItem", "en"),
-        };
+        var tables = new List<RawTable> { T("TbItem", "zh"), T("TbItem", "en") };
         var ex = Assert.Throws<LubanException>(() =>
-            TableVariantResolver.Resolve(tables, new Dictionary<string, string>()));
+            TableVariantResolver.Resolve(tables, new Dictionary<string, string>())
+        );
         Assert.Equal("error.def.table.variant_not_set", ex.MessageKey);
     }
 
@@ -136,20 +121,18 @@ public class TableVariantResolverTests
     {
         var tables = new List<RawTable> { T("TbItem", "zh") };
         var ex = Assert.Throws<LubanException>(() =>
-            TableVariantResolver.Resolve(tables, new Dictionary<string, string> { ["default"] = "en" }));
+            TableVariantResolver.Resolve(tables, new Dictionary<string, string> { ["default"] = "en" })
+        );
         Assert.Equal("error.def.table.variant_not_in_list", ex.MessageKey);
     }
 
     [Fact]
     public void DuplicateVariant_Throws()
     {
-        var tables = new List<RawTable>
-        {
-            T("TbItem", "zh", "a.json"),
-            T("TbItem", "zh", "b.json"),
-        };
+        var tables = new List<RawTable> { T("TbItem", "zh", "a.json"), T("TbItem", "zh", "b.json") };
         var ex = Assert.Throws<LubanException>(() =>
-            TableVariantResolver.Resolve(tables, new Dictionary<string, string> { ["default"] = "zh" }));
+            TableVariantResolver.Resolve(tables, new Dictionary<string, string> { ["default"] = "zh" })
+        );
         Assert.Equal("error.def.table.variant_duplicate", ex.MessageKey);
     }
 
@@ -163,7 +146,8 @@ public class TableVariantResolverTests
             T("TbItem", "zh", "c.json"),
         };
         var ex = Assert.Throws<LubanException>(() =>
-            TableVariantResolver.Resolve(tables, new Dictionary<string, string> { ["default"] = "zh" }));
+            TableVariantResolver.Resolve(tables, new Dictionary<string, string> { ["default"] = "zh" })
+        );
         Assert.Equal("error.def.table.variant_fallback_duplicate", ex.MessageKey);
     }
 
@@ -197,11 +181,10 @@ public class TableVariantResolverTests
                 Variants = new List<string> { "en" },
             },
         };
-        var resolved = TableVariantResolver.Resolve(tables, new Dictionary<string, string>
-        {
-            ["TbItem"] = "en",
-            ["cfg.TbItem"] = "zh",
-        });
+        var resolved = TableVariantResolver.Resolve(
+            tables,
+            new Dictionary<string, string> { ["TbItem"] = "en", ["cfg.TbItem"] = "zh" }
+        );
         Assert.Equal("zh.json", resolved[0].InputFiles[0]);
     }
 }

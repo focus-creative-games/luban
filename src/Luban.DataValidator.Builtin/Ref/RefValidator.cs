@@ -36,13 +36,10 @@ public class RefValidator : DataValidatorBase, IReferenceValidator
     private List<string> _tables;
 
     private readonly List<(DefTable Table, string Index, bool IgnoreDefault)> _compiledTables = new();
-    public IReadOnlyList<ReferenceTarget> Targets => _compiledTables
-        .Select(t => new ReferenceTarget(t.Table.FullName, t.Index, t.IgnoreDefault)).ToList();
+    public IReadOnlyList<ReferenceTarget> Targets =>
+        _compiledTables.Select(t => new ReferenceTarget(t.Table.FullName, t.Index, t.IgnoreDefault)).ToList();
 
-    public RefValidator()
-    {
-
-    }
+    public RefValidator() { }
 
     public override void Compile(DefField field, TType type)
     {
@@ -74,7 +71,12 @@ public class RefValidator : DataValidatorBase, IReferenceValidator
                     DefTable subTable = assembly.GetCfgTable(actualRefTableName);
                     if (subTable == null)
                     {
-                        throw new LubanException("error.validator.ref.refgroup_missing", field, actualTable, actualRefTableName);
+                        throw new LubanException(
+                            "error.validator.ref.refgroup_missing",
+                            field,
+                            actualTable,
+                            actualRefTableName
+                        );
                     }
                     CompileTable(field, type, subTable, refIndex, ignoreDefault || refIgnoreDefault);
                 }
@@ -142,9 +144,26 @@ public class RefValidator : DataValidatorBase, IReferenceValidator
             }
         }
 
-        Fail(ctx, key, "error.validator.ref.not_found",
-            new { tables = _compiledTables.Select(t => new { table = t.Table.FullName, index = t.Index, ignoreDefault = t.IgnoreDefault }).ToList() },
-            RecordPath, key, Source, string.Join(",", _compiledTables.Select(t => t.Table.FullName)));
+        Fail(
+            ctx,
+            key,
+            "error.validator.ref.not_found",
+            new
+            {
+                tables = _compiledTables
+                    .Select(t => new
+                    {
+                        table = t.Table.FullName,
+                        index = t.Index,
+                        ignoreDefault = t.IgnoreDefault,
+                    })
+                    .ToList(),
+            },
+            RecordPath,
+            key,
+            Source,
+            string.Join(",", _compiledTables.Select(t => t.Table.FullName))
+        );
     }
 
     private static (string TableName, string FieldName, bool IgnoreDefault) ParseRefString(string refStr)
@@ -180,7 +199,11 @@ public class RefValidator : DataValidatorBase, IReferenceValidator
         string actualTable = table.FullName;
         string fieldTypeName = type.TypeName;
         string valueTypeName = table.ValueTType.DefBean.FullName;
-        if (!table.NeedExport() && field.NeedExport() && field.HostType.Assembly.ExportTables.Any(t => t.ValueTType.DefBean.IsAssignableFrom(field.HostType)))
+        if (
+            !table.NeedExport()
+            && field.NeedExport()
+            && field.HostType.Assembly.ExportTables.Any(t => t.ValueTType.DefBean.IsAssignableFrom(field.HostType))
+        )
         {
             throw new LubanException("error.validator.ref.not_exported", field, actualTable);
         }
@@ -192,17 +215,37 @@ public class RefValidator : DataValidatorBase, IReferenceValidator
             }
             if (!table.ValueTType.DefBean.TryGetField(indexName, out var indexField, out _))
             {
-                throw new LubanException("error.validator.ref.index_missing", field, actualTable, valueTypeName, indexName);
+                throw new LubanException(
+                    "error.validator.ref.index_missing",
+                    field,
+                    actualTable,
+                    valueTypeName,
+                    indexName
+                );
             }
             if (!(indexField.CType is TMap tmap))
             {
-                throw new LubanException("error.validator.ref.index_not_map", field, actualTable, valueTypeName, indexName, indexField.CType.TypeName);
+                throw new LubanException(
+                    "error.validator.ref.index_not_map",
+                    field,
+                    actualTable,
+                    valueTypeName,
+                    indexName,
+                    indexField.CType.TypeName
+                );
             }
             if (tmap.KeyType.TypeName != fieldTypeName)
             {
-                throw new LubanException("error.validator.ref.type_mismatch_map_index", field, type.TypeName, actualTable, valueTypeName, indexName, tmap.KeyType.TypeName);
+                throw new LubanException(
+                    "error.validator.ref.type_mismatch_map_index",
+                    field,
+                    type.TypeName,
+                    actualTable,
+                    valueTypeName,
+                    indexName,
+                    tmap.KeyType.TypeName
+                );
             }
-
         }
         else if (table.IsMapTable)
         {
@@ -213,7 +256,13 @@ public class RefValidator : DataValidatorBase, IReferenceValidator
             var keyType = table.KeyTType;
             if (keyType.TypeName != fieldTypeName)
             {
-                throw new LubanException("error.validator.ref.type_mismatch_map_key", field, fieldTypeName, actualTable, keyType.TypeName);
+                throw new LubanException(
+                    "error.validator.ref.type_mismatch_map_key",
+                    field,
+                    fieldTypeName,
+                    actualTable,
+                    keyType.TypeName
+                );
             }
         }
         else
@@ -225,11 +274,24 @@ public class RefValidator : DataValidatorBase, IReferenceValidator
             var indexField = table.IndexList.Find(k => k.IndexField.Name == indexName);
             if (indexField?.Type == null)
             {
-                throw new LubanException("error.validator.ref.list_invalid_index", field, indexName, actualTable, table.Index);
+                throw new LubanException(
+                    "error.validator.ref.list_invalid_index",
+                    field,
+                    indexName,
+                    actualTable,
+                    table.Index
+                );
             }
             if (indexField.Type.TypeName != fieldTypeName)
             {
-                throw new LubanException("error.validator.ref.type_mismatch_list_key", field, fieldTypeName, actualTable, indexName, indexField.Type.TypeName);
+                throw new LubanException(
+                    "error.validator.ref.type_mismatch_list_key",
+                    field,
+                    fieldTypeName,
+                    actualTable,
+                    indexName,
+                    indexField.Type.TypeName
+                );
             }
         }
     }

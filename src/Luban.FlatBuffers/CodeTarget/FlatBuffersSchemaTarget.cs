@@ -42,7 +42,18 @@ public class FlatBuffersSchemaTarget : AllInOneTemplateCodeTargetBase
     private static readonly HashSet<string> s_preservedKeyWords = new()
     {
         // flatbuffers schema preserved key words
-        "namespace", "enum", "struct", "union", "table", "root_table", "rpc_service", "file_extension", "attribute", "deprecated", "force_align", "include"
+        "namespace",
+        "enum",
+        "struct",
+        "union",
+        "table",
+        "root_table",
+        "rpc_service",
+        "file_extension",
+        "attribute",
+        "deprecated",
+        "force_align",
+        "include",
     };
 
     protected override IReadOnlySet<string> PreservedKeyWords => s_preservedKeyWords;
@@ -52,10 +63,7 @@ public class FlatBuffersSchemaTarget : AllInOneTemplateCodeTargetBase
         ctx.PushGlobal(new FlatBuffersTemplateExtension());
 
         var maps = CollectKeyValueEntry(GenerationContext.Current.ExportBeans).KeyValueEntries.Values;
-        ctx.PushGlobal(new ScriptObject()
-        {
-            {"__maps", maps},
-        });
+        ctx.PushGlobal(new ScriptObject() { { "__maps", maps } });
     }
 
     private MapKeyValueEntryCollection CollectKeyValueEntry(List<DefBean> beans)

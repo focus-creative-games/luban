@@ -46,23 +46,52 @@ public class DefaultTextProvider : ITextProvider
     {
         EnvManager env = EnvManager.Current;
 
-        _keyFieldName = env.GetOptionOrDefault(BuiltinOptionNames.L10NFamily, BuiltinOptionNames.L10NTextFileKeyFieldName, false, "");
+        _keyFieldName = env.GetOptionOrDefault(
+            BuiltinOptionNames.L10NFamily,
+            BuiltinOptionNames.L10NTextFileKeyFieldName,
+            false,
+            ""
+        );
         if (string.IsNullOrWhiteSpace(_keyFieldName))
         {
-            throw new LubanException("error.l10n.missing_key_field", BuiltinOptionNames.L10NFamily, BuiltinOptionNames.L10NTextFileKeyFieldName);
+            throw new LubanException(
+                "error.l10n.missing_key_field",
+                BuiltinOptionNames.L10NFamily,
+                BuiltinOptionNames.L10NTextFileKeyFieldName
+            );
         }
 
-        _convertTextKeyToValue = DataUtil.ParseBool(env.GetOptionOrDefault(BuiltinOptionNames.L10NFamily, BuiltinOptionNames.L10NConvertTextKeyToValue, false, "false"));
+        _convertTextKeyToValue = DataUtil.ParseBool(
+            env.GetOptionOrDefault(
+                BuiltinOptionNames.L10NFamily,
+                BuiltinOptionNames.L10NConvertTextKeyToValue,
+                false,
+                "false"
+            )
+        );
         if (_convertTextKeyToValue)
         {
-            _ValueFieldName = env.GetOptionOrDefault(BuiltinOptionNames.L10NFamily, BuiltinOptionNames.L10NTextFileLanguageFieldName, false, "");
+            _ValueFieldName = env.GetOptionOrDefault(
+                BuiltinOptionNames.L10NFamily,
+                BuiltinOptionNames.L10NTextFileLanguageFieldName,
+                false,
+                ""
+            );
             if (string.IsNullOrWhiteSpace(_ValueFieldName))
             {
-                throw new LubanException("error.l10n.missing_language_field", BuiltinOptionNames.L10NFamily, BuiltinOptionNames.L10NTextFileLanguageFieldName);
+                throw new LubanException(
+                    "error.l10n.missing_language_field",
+                    BuiltinOptionNames.L10NFamily,
+                    BuiltinOptionNames.L10NTextFileLanguageFieldName
+                );
             }
         }
 
-        string textProviderFile = env.GetOption(BuiltinOptionNames.L10NFamily, BuiltinOptionNames.L10NTextFilePath, false);
+        string textProviderFile = env.GetOption(
+            BuiltinOptionNames.L10NFamily,
+            BuiltinOptionNames.L10NTextFilePath,
+            false
+        );
         LoadTextListFromFile(textProviderFile);
     }
 
@@ -80,27 +109,40 @@ public class DefaultTextProvider : ITextProvider
 
     private void LoadTextListFromFile(string fileName)
     {
-        var ass = new DefAssembly(new RawAssembly()
+        var ass = new DefAssembly(
+            new RawAssembly()
+            {
+                Targets = new List<RawTarget>
+                {
+                    new() { Name = "default", Manager = "Tables" },
+                },
+            },
+            "default",
+            new List<string>(),
+            null,
+            null
+        );
+
+        var rawFields = new List<RawField>
         {
-            Targets = new List<RawTarget> { new() { Name = "default", Manager = "Tables" } },
-        }, "default", new List<string>(), null, null);
-
-
-        var rawFields = new List<RawField> { new() { Name = _keyFieldName, Type = "string" }, };
+            new() { Name = _keyFieldName, Type = "string" },
+        };
         if (_convertTextKeyToValue)
         {
             rawFields.Add(new() { Name = _ValueFieldName, Type = "string" });
         }
-        var defTableRecordType = new DefBean(new RawBean()
-        {
-            Namespace = "__intern__",
-            Name = "__TextInfo__",
-            Parent = "",
-            Alias = "",
-            IsValueType = false,
-            Sep = "",
-            Fields = rawFields,
-        })
+        var defTableRecordType = new DefBean(
+            new RawBean()
+            {
+                Namespace = "__intern__",
+                Name = "__TextInfo__",
+                Parent = "",
+                Alias = "",
+                IsValueType = false,
+                Sep = "",
+                Fields = rawFields,
+            }
+        )
         {
             Assembly = ass,
         };
@@ -117,7 +159,12 @@ public class DefaultTextProvider : ITextProvider
             foreach (var atomFile in FileUtil.GetFileOrDirectory(inputDataDir, subFile))
             {
                 (var actualFile, var sheetName) = FileUtil.SplitFileAndSheetName(FileUtil.Standardize(atomFile));
-                var records = DataLoaderManager.Ins.LoadTableFile(tableRecordType, actualFile, sheetName, new Dictionary<string, string>());
+                var records = DataLoaderManager.Ins.LoadTableFile(
+                    tableRecordType,
+                    actualFile,
+                    sheetName,
+                    new Dictionary<string, string>()
+                );
 
                 foreach (var r in records)
                 {
@@ -149,12 +196,21 @@ public class DefaultTextProvider : ITextProvider
     private void ReportInvalidKey(Record record, string key, string code, string file)
     {
         var source = record.GetSource(_keyFieldName);
-        Luban.Pipeline.PipelineScope.Current.Validation.Add(new DiagnosticItem
-        {
-            Category = "validation", Rule = "text", Code = code, Message = MessageCatalog.Format(code, file, key),
-            FieldPath = _keyFieldName, ActualValue = key, Expected = new { nonEmpty = true, unique = true },
-            Source = source, File = source.File, Location = source.Cell ?? source.Path ?? source.Sheet
-        });
+        Luban.Pipeline.PipelineScope.Current.Validation.Add(
+            new DiagnosticItem
+            {
+                Category = "validation",
+                Rule = "text",
+                Code = code,
+                Message = MessageCatalog.Format(code, file, key),
+                FieldPath = _keyFieldName,
+                ActualValue = key,
+                Expected = new { nonEmpty = true, unique = true },
+                Source = source,
+                File = source.File,
+                Location = source.Cell ?? source.Path ?? source.Sheet,
+            }
+        );
     }
 
     public void ProcessDatas()

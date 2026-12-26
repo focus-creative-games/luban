@@ -35,7 +35,13 @@ public class CppSharedptrDeserializeVisitor : DecoratorFuncVisitor<string, strin
         }
         else
         {
-            return type.Apply(CppSharedptrUnderlyingDeserializeVisitor.Ins, bufName, fieldName, depth, CppSharedptrDeclaringTypeNameVisitor.Ins);
+            return type.Apply(
+                CppSharedptrUnderlyingDeserializeVisitor.Ins,
+                bufName,
+                fieldName,
+                depth,
+                CppSharedptrDeclaringTypeNameVisitor.Ins
+            );
         }
     }
 }

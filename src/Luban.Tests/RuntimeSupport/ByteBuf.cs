@@ -6,7 +6,6 @@ using System.Text;
 
 namespace Luban
 {
-
     public enum EDeserializeError
     {
         OK,
@@ -18,11 +17,12 @@ namespace Luban
     public class SerializationException : Exception
     {
         public SerializationException() { }
-        public SerializationException(string msg) : base(msg) { }
 
-        public SerializationException(string message, Exception innerException) : base(message, innerException)
-        {
-        }
+        public SerializationException(string msg)
+            : base(msg) { }
+
+        public SerializationException(string message, Exception innerException)
+            : base(message, innerException) { }
     }
 
     public readonly struct SegmentSaveState
@@ -67,7 +67,8 @@ namespace Luban
             WriterIndex = writeIndex;
         }
 
-        public ByteBuf(int capacity, Action<ByteBuf> releaser) : this(capacity)
+        public ByteBuf(int capacity, Action<ByteBuf> releaser)
+            : this(capacity)
         {
             _releaser = releaser;
         }
@@ -99,12 +100,14 @@ namespace Luban
 
         public int Capacity => Bytes.Length;
 
-        public int Size { get { return WriterIndex - ReaderIndex; } }
+        public int Size
+        {
+            get { return WriterIndex - ReaderIndex; }
+        }
 
         public bool Empty => WriterIndex <= ReaderIndex;
 
         public bool NotEmpty => WriterIndex > ReaderIndex;
-
 
         public void AddWriteIndex(int add)
         {
@@ -135,7 +138,10 @@ namespace Luban
             }
         }
 
-        public int Remaining { get { return WriterIndex - ReaderIndex; } }
+        public int Remaining
+        {
+            get { return WriterIndex - ReaderIndex; }
+        }
 
         public void DiscardReadBytes()
         {
@@ -144,7 +150,10 @@ namespace Luban
             ReaderIndex = 0;
         }
 
-        public int NotCompactWritable { get { return Capacity - WriterIndex; } }
+        public int NotCompactWritable
+        {
+            get { return Capacity - WriterIndex; }
+        }
 
         public void WriteBytesWithoutSize(byte[] bs)
         {
@@ -249,7 +258,6 @@ namespace Luban
             EnsureRead(1);
             return Bytes[ReaderIndex++];
         }
-
 
         public void WriteShort(short x)
         {
@@ -356,7 +364,6 @@ namespace Luban
             return (int)ReadUint();
         }
 
-
         public void WriteUint(uint x)
         {
             // 如果有修改，记得也把 EndWriteSegment改了
@@ -429,16 +436,23 @@ namespace Luban
             }
             else if (h < 0xf0)
             {
-
                 EnsureRead(4);
-                uint x = ((h & 0x0f) << 24) | ((uint)Bytes[ReaderIndex + 1] << 16) | ((uint)Bytes[ReaderIndex + 2] << 8) | Bytes[ReaderIndex + 3];
+                uint x =
+                    ((h & 0x0f) << 24)
+                    | ((uint)Bytes[ReaderIndex + 1] << 16)
+                    | ((uint)Bytes[ReaderIndex + 2] << 8)
+                    | Bytes[ReaderIndex + 3];
                 ReaderIndex += 4;
                 return x;
             }
             else
             {
                 EnsureRead(5);
-                uint x = ((uint)Bytes[ReaderIndex + 1] << 24) | ((uint)(Bytes[ReaderIndex + 2] << 16)) | ((uint)Bytes[ReaderIndex + 3] << 8) | Bytes[ReaderIndex + 4];
+                uint x =
+                    ((uint)Bytes[ReaderIndex + 1] << 24)
+                    | ((uint)(Bytes[ReaderIndex + 2] << 16))
+                    | ((uint)Bytes[ReaderIndex + 3] << 8)
+                    | Bytes[ReaderIndex + 4];
                 ReaderIndex += 5;
                 return x;
             }
@@ -452,7 +466,7 @@ namespace Luban
                 EnsureWrite(1);
                 Bytes[WriterIndex++] = (byte)(x << 1);
             }
-            else if (x < 0x4000)// 10 11 1111, -
+            else if (x < 0x4000) // 10 11 1111, -
             {
                 EnsureWrite(2);
 
@@ -555,13 +569,16 @@ namespace Luban
                 }
             }
 #else
-            x = (Bytes[ReaderIndex + 3] << 24) | (Bytes[ReaderIndex + 2] << 16) | (Bytes[ReaderIndex + 1] << 8) | (Bytes[ReaderIndex]);
+            x =
+                (Bytes[ReaderIndex + 3] << 24)
+                | (Bytes[ReaderIndex + 2] << 16)
+                | (Bytes[ReaderIndex + 1] << 8)
+                | (Bytes[ReaderIndex]);
 
 #endif
             ReaderIndex += 4;
             return x;
         }
-
 
         public void WriteFint(int x)
         {
@@ -588,12 +605,15 @@ namespace Luban
             EnsureRead(4);
             int x;
 
-            x = (Bytes[ReaderIndex + 3] << 24) | (Bytes[ReaderIndex + 2] << 16) | (Bytes[ReaderIndex + 1] << 8) | (Bytes[ReaderIndex]);
+            x =
+                (Bytes[ReaderIndex + 3] << 24)
+                | (Bytes[ReaderIndex + 2] << 16)
+                | (Bytes[ReaderIndex + 1] << 8)
+                | (Bytes[ReaderIndex]);
 
             ReaderIndex += 4;
             return x;
         }
-
 
         public void WriteFint_Safe(int x)
         {
@@ -667,7 +687,7 @@ namespace Luban
                 Bytes[WriterIndex] = (byte)((x >> 32) | 0xf0);
                 WriterIndex += 5;
             }
-            else if (x < 0x40000000000L) // 1111 10xx, 
+            else if (x < 0x40000000000L) // 1111 10xx,
             {
                 EnsureWrite(6);
                 Bytes[WriterIndex + 5] = (byte)x;
@@ -745,14 +765,22 @@ namespace Luban
             else if (h < 0xf0)
             {
                 EnsureRead(4);
-                uint x = ((h & 0x0f) << 24) | ((uint)Bytes[ReaderIndex + 1] << 16) | ((uint)Bytes[ReaderIndex + 2] << 8) | Bytes[ReaderIndex + 3];
+                uint x =
+                    ((h & 0x0f) << 24)
+                    | ((uint)Bytes[ReaderIndex + 1] << 16)
+                    | ((uint)Bytes[ReaderIndex + 2] << 8)
+                    | Bytes[ReaderIndex + 3];
                 ReaderIndex += 4;
                 return x;
             }
             else if (h < 0xf8)
             {
                 EnsureRead(5);
-                uint xl = ((uint)Bytes[ReaderIndex + 1] << 24) | ((uint)(Bytes[ReaderIndex + 2] << 16)) | ((uint)Bytes[ReaderIndex + 3] << 8) | (Bytes[ReaderIndex + 4]);
+                uint xl =
+                    ((uint)Bytes[ReaderIndex + 1] << 24)
+                    | ((uint)(Bytes[ReaderIndex + 2] << 16))
+                    | ((uint)Bytes[ReaderIndex + 3] << 8)
+                    | (Bytes[ReaderIndex + 4]);
                 uint xh = h & 0x07;
                 ReaderIndex += 5;
                 return ((ulong)xh << 32) | xl;
@@ -760,7 +788,11 @@ namespace Luban
             else if (h < 0xfc)
             {
                 EnsureRead(6);
-                uint xl = ((uint)Bytes[ReaderIndex + 2] << 24) | ((uint)(Bytes[ReaderIndex + 3] << 16)) | ((uint)Bytes[ReaderIndex + 4] << 8) | (Bytes[ReaderIndex + 5]);
+                uint xl =
+                    ((uint)Bytes[ReaderIndex + 2] << 24)
+                    | ((uint)(Bytes[ReaderIndex + 3] << 16))
+                    | ((uint)Bytes[ReaderIndex + 4] << 8)
+                    | (Bytes[ReaderIndex + 5]);
                 uint xh = ((h & 0x03) << 8) | Bytes[ReaderIndex + 1];
                 ReaderIndex += 6;
                 return ((ulong)xh << 32) | xl;
@@ -768,7 +800,11 @@ namespace Luban
             else if (h < 0xfe)
             {
                 EnsureRead(7);
-                uint xl = ((uint)Bytes[ReaderIndex + 3] << 24) | ((uint)(Bytes[ReaderIndex + 4] << 16)) | ((uint)Bytes[ReaderIndex + 5] << 8) | (Bytes[ReaderIndex + 6]);
+                uint xl =
+                    ((uint)Bytes[ReaderIndex + 3] << 24)
+                    | ((uint)(Bytes[ReaderIndex + 4] << 16))
+                    | ((uint)Bytes[ReaderIndex + 5] << 8)
+                    | (Bytes[ReaderIndex + 6]);
                 uint xh = ((h & 0x01) << 16) | ((uint)Bytes[ReaderIndex + 1] << 8) | Bytes[ReaderIndex + 2];
                 ReaderIndex += 7;
                 return ((ulong)xh << 32) | xl;
@@ -776,21 +812,33 @@ namespace Luban
             else if (h < 0xff)
             {
                 EnsureRead(8);
-                uint xl = ((uint)Bytes[ReaderIndex + 4] << 24) | ((uint)(Bytes[ReaderIndex + 5] << 16)) | ((uint)Bytes[ReaderIndex + 6] << 8) | (Bytes[ReaderIndex + 7]);
-                uint xh = /*((h & 0x01) << 24) |*/ ((uint)Bytes[ReaderIndex + 1] << 16) | ((uint)Bytes[ReaderIndex + 2] << 8) | Bytes[ReaderIndex + 3];
+                uint xl =
+                    ((uint)Bytes[ReaderIndex + 4] << 24)
+                    | ((uint)(Bytes[ReaderIndex + 5] << 16))
+                    | ((uint)Bytes[ReaderIndex + 6] << 8)
+                    | (Bytes[ReaderIndex + 7]);
+                uint xh = /*((h & 0x01) << 24) |*/
+                    ((uint)Bytes[ReaderIndex + 1] << 16) | ((uint)Bytes[ReaderIndex + 2] << 8) | Bytes[ReaderIndex + 3];
                 ReaderIndex += 8;
                 return ((ulong)xh << 32) | xl;
             }
             else
             {
                 EnsureRead(9);
-                uint xl = ((uint)Bytes[ReaderIndex + 5] << 24) | ((uint)(Bytes[ReaderIndex + 6] << 16)) | ((uint)Bytes[ReaderIndex + 7] << 8) | (Bytes[ReaderIndex + 8]);
-                uint xh = ((uint)Bytes[ReaderIndex + 1] << 24) | ((uint)Bytes[ReaderIndex + 2] << 16) | ((uint)Bytes[ReaderIndex + 3] << 8) | Bytes[ReaderIndex + 4];
+                uint xl =
+                    ((uint)Bytes[ReaderIndex + 5] << 24)
+                    | ((uint)(Bytes[ReaderIndex + 6] << 16))
+                    | ((uint)Bytes[ReaderIndex + 7] << 8)
+                    | (Bytes[ReaderIndex + 8]);
+                uint xh =
+                    ((uint)Bytes[ReaderIndex + 1] << 24)
+                    | ((uint)Bytes[ReaderIndex + 2] << 16)
+                    | ((uint)Bytes[ReaderIndex + 3] << 8)
+                    | Bytes[ReaderIndex + 4];
                 ReaderIndex += 9;
                 return ((ulong)xh << 32) | xl;
             }
         }
-
 
         public void WriteFlong(long x)
         {
@@ -830,8 +878,16 @@ namespace Luban
                 }
             }
 #else
-            int xl = (Bytes[ReaderIndex + 3] << 24) | ((Bytes[ReaderIndex + 2] << 16)) | (Bytes[ReaderIndex + 1] << 8) | (Bytes[ReaderIndex]);
-            int xh = (Bytes[ReaderIndex + 7] << 24) | (Bytes[ReaderIndex + 6] << 16) | (Bytes[ReaderIndex + 5] << 8) | Bytes[ReaderIndex + 4];
+            int xl =
+                (Bytes[ReaderIndex + 3] << 24)
+                | ((Bytes[ReaderIndex + 2] << 16))
+                | (Bytes[ReaderIndex + 1] << 8)
+                | (Bytes[ReaderIndex]);
+            int xh =
+                (Bytes[ReaderIndex + 7] << 24)
+                | (Bytes[ReaderIndex + 6] << 16)
+                | (Bytes[ReaderIndex + 5] << 8)
+                | Bytes[ReaderIndex + 4];
             x = ((long)xh << 32) | (long)xl;
 #endif
             ReaderIndex += 8;
@@ -857,7 +913,6 @@ namespace Luban
             dst[2] = src[2];
             dst[3] = src[3];
         }
-
 
         //const bool isLittleEndian = true;
         public void WriteFloat(float x)
@@ -992,7 +1047,7 @@ namespace Luban
             return (int)ReadUint();
         }
 
-        // marshal int 
+        // marshal int
         // n -> (n << 1) ^ (n >> 31)
         // Read
         // (x >>> 1) ^ ((x << 31) >> 31)
@@ -1007,7 +1062,6 @@ namespace Luban
             uint x = ReadUint();
             return (int)((x >> 1) ^ ((x & 1) << 31));
         }
-
 
         // marshal long
         // n -> (n << 1) ^ (n >> 63)
@@ -1155,7 +1209,6 @@ namespace Luban
             return new Vector4(x, y, z, w);
         }
 
-
         public void WriteQuaternion(Quaternion x)
         {
             WriteFloat(x.X);
@@ -1172,7 +1225,6 @@ namespace Luban
             float w = ReadFloat();
             return new Quaternion(x, y, z, w);
         }
-
 
         public void WriteMatrix4x4(Matrix4x4 x)
         {
@@ -1212,10 +1264,7 @@ namespace Luban
             float m42 = ReadFloat();
             float m43 = ReadFloat();
             float m44 = ReadFloat();
-            return new Matrix4x4(m11, m12, m13, m14,
-                m21, m22, m23, m24,
-                m31, m32, m33, m34,
-                m41, m42, m43, m44);
+            return new Matrix4x4(m11, m12, m13, m14, m21, m22, m23, m24, m31, m32, m33, m34, m41, m42, m43, m44);
         }
 
         internal void SkipBytes()
@@ -1224,7 +1273,6 @@ namespace Luban
             EnsureRead(n);
             ReaderIndex += n;
         }
-
 
         public void WriteByteBufWithSize(ByteBuf o)
         {
@@ -1279,20 +1327,33 @@ namespace Luban
                 }
                 else if (h < 0xc0)
                 {
-                    if (!CanRead(2)) { return EDeserializeError.NOT_ENOUGH; }
+                    if (!CanRead(2))
+                    {
+                        return EDeserializeError.NOT_ENOUGH;
+                    }
                     n = ((h & 0x3f) << 8) | Bytes[ReaderIndex + 1];
                     ReaderIndex += 2;
                 }
                 else if (h < 0xe0)
                 {
-                    if (!CanRead(3)) { return EDeserializeError.NOT_ENOUGH; }
+                    if (!CanRead(3))
+                    {
+                        return EDeserializeError.NOT_ENOUGH;
+                    }
                     n = ((h & 0x1f) << 16) | (Bytes[ReaderIndex + 1] << 8) | Bytes[ReaderIndex + 2];
                     ReaderIndex += 3;
                 }
                 else if (h < 0xf0)
                 {
-                    if (!CanRead(4)) { return EDeserializeError.NOT_ENOUGH; }
-                    n = ((h & 0x0f) << 24) | (Bytes[ReaderIndex + 1] << 16) | (Bytes[ReaderIndex + 2] << 8) | Bytes[ReaderIndex + 3];
+                    if (!CanRead(4))
+                    {
+                        return EDeserializeError.NOT_ENOUGH;
+                    }
+                    n =
+                        ((h & 0x0f) << 24)
+                        | (Bytes[ReaderIndex + 1] << 16)
+                        | (Bytes[ReaderIndex + 2] << 8)
+                        | Bytes[ReaderIndex + 3];
                     ReaderIndex += 4;
                 }
                 else
@@ -1443,7 +1504,11 @@ namespace Luban
             else if (h < 0xf0)
             {
                 EnsureRead(3);
-                segmentSize = ((h & 0x0f) << 24) | ((int)Bytes[ReaderIndex] << 16) | ((int)Bytes[ReaderIndex + 1] << 8) | Bytes[ReaderIndex + 2];
+                segmentSize =
+                    ((h & 0x0f) << 24)
+                    | ((int)Bytes[ReaderIndex] << 16)
+                    | ((int)Bytes[ReaderIndex + 1] << 8)
+                    | Bytes[ReaderIndex + 2];
                 int endPos = ReaderIndex + segmentSize;
                 Bytes[ReaderIndex] = Bytes[endPos];
                 Bytes[ReaderIndex + 1] = Bytes[endPos + 1];
@@ -1524,7 +1589,6 @@ namespace Luban
         {
             return new ByteBuf(CopyData());
         }
-
 
         public static ByteBuf FromString(string value)
         {

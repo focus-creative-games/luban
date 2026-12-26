@@ -40,6 +40,5 @@ class DartJsonTemplateExtension : ScriptObject
                 $"{jsonVarName}['{jsonFieldName}']",
                 fieldName, 0)};";
         }
-
     }
 }

@@ -32,10 +32,7 @@ public class NotDefaultValueValidator : DataValidatorBase
 {
     private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
 
-    public override void Compile(DefField field, TType type)
-    {
-
-    }
+    public override void Compile(DefField field, TType type) { }
 
     public override void Validate(DataValidatorContext ctx, TType type, DType data)
     {

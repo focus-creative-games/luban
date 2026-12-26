@@ -74,7 +74,8 @@ public class SchemaSourceTests
     {
         var origin = SchemaSource.Create("Defines/__tables__.xlsx", "Sheet1");
         var report = DiagnosticReport.FromException(
-            new LubanException(origin, "error.def.table.value_type_not_exist", "TbItem", "Item"));
+            new LubanException(origin, "error.def.table.value_type_not_exist", "TbItem", "Item")
+        );
 
         Assert.Single(report.Errors);
         var item = report.Errors[0];

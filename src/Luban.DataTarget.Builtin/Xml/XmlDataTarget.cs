@@ -18,11 +18,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Text;
+using System.Xml;
 using Luban.DataTarget;
 using Luban.Defs;
 using Luban.Utils;
-using System.Text;
-using System.Xml;
 
 namespace Luban.DataExporter.Builtin.Xml;
 
@@ -47,15 +47,14 @@ public class XmlDataTarget : DataTargetBase
 
     public override OutputFile ExportTable(DefTable table, List<Record> records)
     {
-        var xwSetting = new XmlWriterSettings()
-        {
-            Indent = true,
-            Encoding = Encoding.UTF8,
-        };
+        var xwSetting = new XmlWriterSettings() { Indent = true, Encoding = Encoding.UTF8 };
         var ms = new MemoryStream();
         using var xmlWriter = XmlWriter.Create(ms, xwSetting);
         WriteAsArray(records, xmlWriter);
         xmlWriter.Flush();
-        return CreateOutputFile($"{table.OutputDataFile}.{OutputFileExt}", Encoding.UTF8.GetString(DataUtil.StreamToBytes(ms)));
+        return CreateOutputFile(
+            $"{table.OutputDataFile}.{OutputFileExt}",
+            Encoding.UTF8.GetString(DataUtil.StreamToBytes(ms))
+        );
     }
 }

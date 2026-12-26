@@ -29,7 +29,9 @@ public class CppSharedptrDeclaringTypeNameVisitor : DecoratorFuncVisitor<string>
 
     public override string DoAccept(TType type)
     {
-        return type.IsNullable ? $"::luban::SharedPtr<{type.Apply(CppSharedptrUnderlyingDeclaringTypeNameVisitor.Ins)}>" : type.Apply(CppSharedptrUnderlyingDeclaringTypeNameVisitor.Ins);
+        return type.IsNullable
+            ? $"::luban::SharedPtr<{type.Apply(CppSharedptrUnderlyingDeclaringTypeNameVisitor.Ins)}>"
+            : type.Apply(CppSharedptrUnderlyingDeclaringTypeNameVisitor.Ins);
     }
 
     public override string Accept(TBean type)

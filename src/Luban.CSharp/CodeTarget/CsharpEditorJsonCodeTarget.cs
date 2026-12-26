@@ -36,22 +36,32 @@ public class CsharpEditorJsonCodeTarget : CsharpCodeTargetBase
 
         foreach (var bean in ctx.Assembly.TypeList.OfType<DefBean>())
         {
-            tasks.Add(Task.Run(() =>
-            {
-                var writer = new CodeWriter();
-                GenerateBean(ctx, bean, writer);
-                return CreateOutputFile($"{GetFileNameWithoutExtByTypeName(bean.FullName)}.{FileSuffixName}", writer.ToResult(FileHeader));
-            }));
+            tasks.Add(
+                Task.Run(() =>
+                {
+                    var writer = new CodeWriter();
+                    GenerateBean(ctx, bean, writer);
+                    return CreateOutputFile(
+                        $"{GetFileNameWithoutExtByTypeName(bean.FullName)}.{FileSuffixName}",
+                        writer.ToResult(FileHeader)
+                    );
+                })
+            );
         }
 
         foreach (var @enum in ctx.Assembly.TypeList.OfType<DefEnum>())
         {
-            tasks.Add(Task.Run(() =>
-            {
-                var writer = new CodeWriter();
-                GenerateEnum(ctx, @enum, writer);
-                return CreateOutputFile($"{GetFileNameWithoutExtByTypeName(@enum.FullName)}.{FileSuffixName}", writer.ToResult(FileHeader));
-            }));
+            tasks.Add(
+                Task.Run(() =>
+                {
+                    var writer = new CodeWriter();
+                    GenerateEnum(ctx, @enum, writer);
+                    return CreateOutputFile(
+                        $"{GetFileNameWithoutExtByTypeName(@enum.FullName)}.{FileSuffixName}",
+                        writer.ToResult(FileHeader)
+                    );
+                })
+            );
         }
 
         Task.WaitAll(tasks.ToArray());
@@ -68,7 +78,7 @@ public class CsharpEditorJsonCodeTarget : CsharpCodeTargetBase
         string topModule = ctx.Target.TopModule;
         var extraEnvs = new ScriptObject
         {
-            { "__ctx", ctx},
+            { "__ctx", ctx },
             { "__top_module", topModule },
             { "__name", bean.Name },
             { "__namespace", bean.Namespace },
@@ -76,10 +86,10 @@ public class CsharpEditorJsonCodeTarget : CsharpCodeTargetBase
             { "__full_name_with_top_module", TypeUtil.MakeFullName(topModule, bean.FullName) },
             { "__bean", bean },
             { "__this", bean },
-            {"__fields", bean.Fields},
-            {"__hierarchy_fields", bean.HierarchyFields},
-            {"__parent_def_type", bean.ParentDefType},
-            { "__code_style", CodeStyle},
+            { "__fields", bean.Fields },
+            { "__hierarchy_fields", bean.HierarchyFields },
+            { "__parent_def_type", bean.ParentDefType },
+            { "__code_style", CodeStyle },
         };
         tplCtx.PushGlobal(extraEnvs);
         writer.Write(template.Render(tplCtx));
@@ -92,7 +102,7 @@ public class CsharpEditorJsonCodeTarget : CsharpCodeTargetBase
         string topModule = ctx.Target.TopModule;
         var extraEnvs = new ScriptObject
         {
-            { "__ctx", ctx},
+            { "__ctx", ctx },
             { "__name", @enum.Name },
             { "__namespace", @enum.Namespace },
             { "__top_module", topModule },
@@ -100,7 +110,7 @@ public class CsharpEditorJsonCodeTarget : CsharpCodeTargetBase
             { "__full_name_with_top_module", TypeUtil.MakeFullName(topModule, @enum.FullName) },
             { "__enum", @enum },
             { "__this", @enum },
-            { "__code_style", CodeStyle},
+            { "__code_style", CodeStyle },
         };
         tplCtx.PushGlobal(extraEnvs);
         writer.Write(template.Render(tplCtx));

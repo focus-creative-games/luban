@@ -111,7 +111,6 @@ public class DoubleRange
         return false;
     }
 
-
     public bool CheckInRange(double x)
     {
         if (_min is { } m && (_includeMinBound ? m > x : m >= x))

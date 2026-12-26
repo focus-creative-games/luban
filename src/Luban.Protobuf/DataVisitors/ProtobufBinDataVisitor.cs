@@ -242,7 +242,6 @@ public class ProtobufBinDataVisitor : IDataActionVisitor<CodedOutputStream>
             temp.Flush();
             ms.Position = 0;
             x.WriteBytes(ByteString.FromStream(ms));
-
         }
         FreeMemoryStream(ms);
     }

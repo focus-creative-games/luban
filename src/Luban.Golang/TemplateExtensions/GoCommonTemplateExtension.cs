@@ -32,6 +32,7 @@ public class GoCommonTemplateExtension : ScriptObject
     {
         return bean.GoFullName;
     }
+
     public static string FullNameLowerCase(DefTypeBase bean)
     {
         return TypeUtil.MakeGoFullName(bean.Namespace, bean.Name).ToLowerInvariant();
@@ -41,5 +42,4 @@ public class GoCommonTemplateExtension : ScriptObject
     {
         return type.Apply(DeclaringTypeNameVisitor.Ins);
     }
-
 }

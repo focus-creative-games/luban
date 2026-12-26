@@ -37,7 +37,11 @@ public class SemanticDiffTests
         {
             var after = Clone(before);
             DataInspection.Table(after, "TbItem").Records.Reverse();
-            foreach (var record in DataInspection.Table(after, "TbItem").Records) record.RecordIndex++;
+            foreach (var record in DataInspection.Table(after, "TbItem").Records)
+            {
+                record.RecordIndex++;
+            }
+
             Assert.False(SemanticDiff.Compare(before, after).HasChanges);
             DataInspection.Table(after, "TbItem").Records[0].Value["name"] = "changed";
             var diff = SemanticDiff.Compare(before, after);
@@ -54,7 +58,11 @@ public class SemanticDiffTests
         {
             var after = Clone(before);
             after.Scope.TimeZone = "UTC";
-            foreach (var record in DataInspection.Table(after, "TbItem").Records) record.Value["name"] = "changed";
+            foreach (var record in DataInspection.Table(after, "TbItem").Records)
+            {
+                record.Value["name"] = "changed";
+            }
+
             var diff = SemanticDiff.Compare(before, after, 1);
             Assert.True(diff.ScopeChanged);
             Assert.Equal(3, diff.TotalChanges);
@@ -63,5 +71,4 @@ public class SemanticDiffTests
             Assert.True(diff.Truncated);
         });
     }
-
 }

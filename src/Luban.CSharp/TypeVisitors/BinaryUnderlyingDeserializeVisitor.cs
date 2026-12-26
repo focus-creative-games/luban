@@ -42,6 +42,7 @@ public class BinaryUnderlyingDeserializeVisitor : ITypeFuncVisitor<string, strin
     {
         return $"{fieldName} = {bufName}.ReadShort();";
     }
+
     public string Accept(TInt type, string bufName, string fieldName, int depth)
     {
         return $"{fieldName} = {bufName}.ReadInt();";
@@ -80,7 +81,8 @@ public class BinaryUnderlyingDeserializeVisitor : ITypeFuncVisitor<string, strin
 
     public string Accept(TBean type, string bufName, string fieldName, int depth)
     {
-        string src = $"{CSharpUtil.GetFullNameWithGlobalQualifier(type.DefBean)}.Deserialize{type.DefBean.Name}({bufName})";
+        string src =
+            $"{CSharpUtil.GetFullNameWithGlobalQualifier(type.DefBean)}.Deserialize{type.DefBean.Name}({bufName})";
         string constructor = type.DefBean.TypeConstructorWithTypeMapper();
         return $"{fieldName} = {(string.IsNullOrEmpty(constructor) ? src : $"{constructor}({src})")};";
     }

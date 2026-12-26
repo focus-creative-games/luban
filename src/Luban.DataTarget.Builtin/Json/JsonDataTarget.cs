@@ -18,11 +18,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Text;
+using System.Text.Json;
 using Luban.DataTarget;
 using Luban.Defs;
 using Luban.Utils;
-using System.Text;
-using System.Text.Json;
 
 namespace Luban.DataExporter.Builtin.Json;
 
@@ -34,7 +34,6 @@ public class JsonDataTarget : DataTargetBase
     public static bool UseCompactJson => EnvManager.Current.GetBoolOptionOrDefault("json", "compact", true, false);
 
     protected virtual JsonDataVisitor ImplJsonDataVisitor => JsonDataVisitor.Ins;
-
 
     public void WriteAsArray(List<Record> datas, Utf8JsonWriter x, JsonDataVisitor jsonDataVisitor)
     {
@@ -49,14 +48,20 @@ public class JsonDataTarget : DataTargetBase
     public override OutputFile ExportTable(DefTable table, List<Record> records)
     {
         var ss = new MemoryStream();
-        var jsonWriter = new Utf8JsonWriter(ss, new JsonWriterOptions()
-        {
-            Indented = !UseCompactJson,
-            SkipValidation = false,
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        });
+        var jsonWriter = new Utf8JsonWriter(
+            ss,
+            new JsonWriterOptions()
+            {
+                Indented = !UseCompactJson,
+                SkipValidation = false,
+                Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            }
+        );
         WriteAsArray(records, jsonWriter, ImplJsonDataVisitor);
         jsonWriter.Flush();
-        return CreateOutputFile($"{table.OutputDataFile}.{OutputFileExt}", Encoding.UTF8.GetString(DataUtil.StreamToBytes(ss)));
+        return CreateOutputFile(
+            $"{table.OutputDataFile}.{OutputFileExt}",
+            Encoding.UTF8.GetString(DataUtil.StreamToBytes(ss))
+        );
     }
 }

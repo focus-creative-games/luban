@@ -27,10 +27,7 @@ public class BinImport : DecoratorActionVisitor<HashSet<string>>
 {
     public static BinImport Ins { get; } = new();
 
-    public override void DoAccept(TType type, HashSet<string> x)
-    {
-
-    }
+    public override void DoAccept(TType type, HashSet<string> x) { }
 
     public override void Accept(TArray type, HashSet<string> x)
     {
@@ -42,10 +39,7 @@ public class BinImport : DecoratorActionVisitor<HashSet<string>>
         type.ElementType.Apply(this, x);
     }
 
-    public override void Accept(TSet type, HashSet<string> x)
-    {
-
-    }
+    public override void Accept(TSet type, HashSet<string> x) { }
 
     public override void Accept(TMap type, HashSet<string> x)
     {

@@ -18,10 +18,10 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Text.Json;
 using Luban.DataLoader;
 using Luban.Datas;
 using Luban.Defs;
-using System.Text.Json;
 
 namespace Luban.DataExporter.Builtin.Json;
 
@@ -64,7 +64,6 @@ public class JsonConvertor : JsonDataVisitor
         }
         x.WriteEndObject();
     }
-
 
     public override void Accept(DDateTime type, Utf8JsonWriter x)
     {

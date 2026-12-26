@@ -18,10 +18,10 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Text;
 using Luban.DataTarget;
 using Luban.Defs;
 using Luban.Utils;
-using System.Text;
 using YamlDotNet.RepresentationModel;
 
 namespace Luban.DataExporter.Builtin.Yaml;
@@ -33,7 +33,6 @@ public class YamlDataTarget : DataTargetBase
 
     public YamlNode WriteAsArray(List<Record> datas)
     {
-
         var seqNode = new YamlSequenceNode();
         foreach (var d in datas)
         {
@@ -50,6 +49,9 @@ public class YamlDataTarget : DataTargetBase
         var tw = new StreamWriter(ms);
         ys.Save(tw, false);
         tw.Flush();
-        return CreateOutputFile($"{table.OutputDataFile}.{OutputFileExt}", Encoding.UTF8.GetString(DataUtil.StreamToBytes(ms)));
+        return CreateOutputFile(
+            $"{table.OutputDataFile}.{OutputFileExt}",
+            Encoding.UTF8.GetString(DataUtil.StreamToBytes(ms))
+        );
     }
 }

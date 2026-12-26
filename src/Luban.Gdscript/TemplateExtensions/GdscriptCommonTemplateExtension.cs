@@ -28,7 +28,6 @@ namespace Luban.Gdscript.TemplateExtensions;
 
 public class GdscriptCommonTemplateExtension : ScriptObject
 {
-
     public static string DeclaringTypeName(TType type)
     {
         return type.Apply(DeclaringTypeNameVisitor.Ins);

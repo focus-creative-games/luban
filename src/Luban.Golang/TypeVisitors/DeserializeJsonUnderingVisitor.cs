@@ -73,7 +73,6 @@ class DeserializeJsonUnderingVisitor : ITypeFuncVisitor<string, string, int, str
         return DeserializeNumber(type, varName, bufName, depth);
     }
 
-
     private string DeserializeString(TType type, string varName, string bufName, int depth)
     {
         return $"{{  if {varName}, _ok_ = {bufName}.(string); !_ok_ {{ err = errors.New(\"{varName} error\"); return }} }}";

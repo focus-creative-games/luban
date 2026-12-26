@@ -12,10 +12,7 @@ public class SmokeTests
     public void Smoke_Json_DataTarget_MatchesGolden()
     {
         using var ws = new TempWorkspace();
-        LubanRunner.Run(
-            TestPaths.FixtureConf("smoke"),
-            dataTargets: new[] { "json" },
-            outputDataDir: ws.DataDir);
+        LubanRunner.Run(TestPaths.FixtureConf("smoke"), dataTargets: new[] { "json" }, outputDataDir: ws.DataDir);
 
         GoldenAssert.AssertDirectoryMatches(ws.DataDir, "smoke/json");
     }
@@ -29,7 +26,8 @@ public class SmokeTests
             codeTargets: new[] { "cs-dotnet-json" },
             dataTargets: new[] { "json" },
             outputCodeDir: ws.CodeDir,
-            outputDataDir: ws.DataDir);
+            outputDataDir: ws.DataDir
+        );
 
         var tables = CsharpCompileHarness.LoadTables(ws.CodeDir, ws.DataDir, "cs-dotnet-json");
         var tbItem = CsharpCompileHarness.GetProp<object>(tables, "TbItem");

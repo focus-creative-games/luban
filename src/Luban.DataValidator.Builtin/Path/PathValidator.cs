@@ -40,7 +40,14 @@ public class PathValidator : DataValidatorBase
 
     public PathValidator()
     {
-        if (!EnvManager.Current.TryGetOption(BuiltinOptionNames.PathValidatorFamily, BuiltinOptionNames.PathValidatorRootDir, false, out _rootDir))
+        if (
+            !EnvManager.Current.TryGetOption(
+                BuiltinOptionNames.PathValidatorFamily,
+                BuiltinOptionNames.PathValidatorRootDir,
+                false,
+                out _rootDir
+            )
+        )
         {
             string key = $"{BuiltinOptionNames.PathValidatorFamily}.{BuiltinOptionNames.PathValidatorRootDir}";
             if (GenerationContext.Current.GetOrAddUniqueObject(key, () => this) == this)
@@ -142,7 +149,15 @@ public class PathValidator : DataValidatorBase
 
         if (!_pathPattern.ExistPath(_rootDir, value))
         {
-            Fail(ctx, data, "error.validator.path.not_found", new { root = _rootDir, pattern = Args }, RecordPath, value, Source);
+            Fail(
+                ctx,
+                data,
+                "error.validator.path.not_found",
+                new { root = _rootDir, pattern = Args },
+                RecordPath,
+                value,
+                Source
+            );
         }
     }
 

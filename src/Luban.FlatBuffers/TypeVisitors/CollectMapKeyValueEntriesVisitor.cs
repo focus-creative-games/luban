@@ -35,11 +35,7 @@ public class CollectMapKeyValueEntriesVisitor : DecoratorActionVisitor<MapKeyVal
 {
     public static CollectMapKeyValueEntriesVisitor Ins { get; } = new();
 
-
-    public override void DoAccept(TType type, MapKeyValueEntryCollection x)
-    {
-
-    }
+    public override void DoAccept(TType type, MapKeyValueEntryCollection x) { }
 
     public void Accept(DefBean bean, MapKeyValueEntryCollection x)
     {

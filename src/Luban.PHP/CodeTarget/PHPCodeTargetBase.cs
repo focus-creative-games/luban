@@ -32,7 +32,14 @@ public abstract class PHPCodeTargetBase : AllInOneTemplateCodeTargetBase
 
     protected override string FileSuffixName => "php";
 
-    private readonly static ICodeStyle s_codeStyle = new ConfigurableCodeStyle("pascal", "pascal", "camel", "camel", "camel", "none");
+    private static readonly ICodeStyle s_codeStyle = new ConfigurableCodeStyle(
+        "pascal",
+        "pascal",
+        "camel",
+        "camel",
+        "camel",
+        "none"
+    );
 
     protected override ICodeStyle DefaultCodeStyle => s_codeStyle;
 
@@ -41,9 +48,50 @@ public abstract class PHPCodeTargetBase : AllInOneTemplateCodeTargetBase
     private static readonly HashSet<string> s_preservedKeyWords = new()
     {
         // PHP preserved key words
-        "__halt_compiler","abstract","and","array","as","break","callable","case","catch","class","clone","const","continue","declare",
-        "default","die","do","echo","else","elseif","empty","enddeclare","endfor","endforeach","endif","endswitch","endwhile","eval",
-        "exit","extends","final","finally","for","foreach","function","global","goto","if","implements","include","include_once","instanceof","insteadof","interface"
+        "__halt_compiler",
+        "abstract",
+        "and",
+        "array",
+        "as",
+        "break",
+        "callable",
+        "case",
+        "catch",
+        "class",
+        "clone",
+        "const",
+        "continue",
+        "declare",
+        "default",
+        "die",
+        "do",
+        "echo",
+        "else",
+        "elseif",
+        "empty",
+        "enddeclare",
+        "endfor",
+        "endforeach",
+        "endif",
+        "endswitch",
+        "endwhile",
+        "eval",
+        "exit",
+        "extends",
+        "final",
+        "finally",
+        "for",
+        "foreach",
+        "function",
+        "global",
+        "goto",
+        "if",
+        "implements",
+        "include",
+        "include_once",
+        "instanceof",
+        "insteadof",
+        "interface",
     };
 
     protected override IReadOnlySet<string> PreservedKeyWords => s_preservedKeyWords;

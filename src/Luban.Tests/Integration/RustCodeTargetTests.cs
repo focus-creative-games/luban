@@ -19,12 +19,15 @@ public class RustCodeTargetTests
         string defines = Directory.CreateDirectory(Path.Combine(fixture, "Defines")).FullName;
         foreach (var (parent, suffix) in new[] { ("a", "A"), ("b", "B") })
         {
-            File.WriteAllText(Path.Combine(defines, parent + ".xml"), $"""
+            File.WriteAllText(
+                Path.Combine(defines, parent + ".xml"),
+                $"""
                 <module name="{parent}.common">
                     <bean name="Row{suffix}"><var name="id" type="int"/></bean>
                     <table name="Tb{suffix}" value="Row{suffix}" input="rows.json"/>
                 </module>
-                """);
+                """
+            );
         }
 
         LubanRunner.Run(conf, codeTargets: new[] { target }, outputCodeDir: ws.CodeDir);

@@ -18,7 +18,6 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-
 using Luban.Defs;
 using Luban.Protobuf.TypeVisitors;
 using Luban.Types;
@@ -29,7 +28,6 @@ namespace Luban.Protobuf.TemplateExtensions;
 
 public class ProtobufCommonTemplateExtension : ScriptObject
 {
-
     public static string FullName(DefTypeBase type)
     {
         return TypeUtil.MakePbFullName(type.Namespace, type.Name);

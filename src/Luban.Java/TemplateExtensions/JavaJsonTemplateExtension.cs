@@ -39,7 +39,12 @@ public class JavaJsonTemplateExtension : ScriptObject
         }
         else
         {
-            return type.Apply(TypeVisitors.JavaJsonUnderlyingDeserializeVisitor.Ins, $"{jsonName}.get(\"{jsonFieldName}\")", fieldName, 0);
+            return type.Apply(
+                TypeVisitors.JavaJsonUnderlyingDeserializeVisitor.Ins,
+                $"{jsonName}.get(\"{jsonFieldName}\")",
+                fieldName,
+                0
+            );
         }
     }
 }

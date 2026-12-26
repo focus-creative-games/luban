@@ -18,11 +18,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Text;
+using System.Text.Json;
 using Luban.DataTarget;
 using Luban.Defs;
 using Luban.Utils;
-using System.Text;
-using System.Text.Json;
 
 namespace Luban.DataExporter.Builtin.Json;
 
@@ -42,7 +42,6 @@ public class Json2DataTarget : JsonDataTarget
             }
             case TableMode.MAP:
             {
-
                 x.WriteStartObject();
                 string indexName = table.IndexField.Name;
                 foreach (var rec in datas)
@@ -70,14 +69,20 @@ public class Json2DataTarget : JsonDataTarget
     public override OutputFile ExportTable(DefTable table, List<Record> records)
     {
         var ss = new MemoryStream();
-        var jsonWriter = new Utf8JsonWriter(ss, new JsonWriterOptions()
-        {
-            Indented = !UseCompactJson,
-            SkipValidation = false,
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        });
+        var jsonWriter = new Utf8JsonWriter(
+            ss,
+            new JsonWriterOptions()
+            {
+                Indented = !UseCompactJson,
+                SkipValidation = false,
+                Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            }
+        );
         WriteAsObject(table, records, jsonWriter);
         jsonWriter.Flush();
-        return CreateOutputFile($"{table.OutputDataFile}.{OutputFileExt}", Encoding.UTF8.GetString(DataUtil.StreamToBytes(ss)));
+        return CreateOutputFile(
+            $"{table.OutputDataFile}.{OutputFileExt}",
+            Encoding.UTF8.GetString(DataUtil.StreamToBytes(ss))
+        );
     }
 }

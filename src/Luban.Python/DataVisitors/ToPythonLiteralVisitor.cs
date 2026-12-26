@@ -18,11 +18,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Text;
 using Luban.Datas;
 using Luban.DataVisitors;
 using Luban.Defs;
 using Luban.Utils;
-using System.Text;
 
 namespace Luban.Python.DataVisitors;
 
@@ -63,7 +63,6 @@ public class ToPythonLiteralVisitor : ToLiteralVisitorBase
         x.Append('}');
         return x.ToString();
     }
-
 
     protected virtual void Append(List<DType> datas, StringBuilder x)
     {

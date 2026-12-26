@@ -18,11 +18,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Text;
 using Luban.Defs;
 using Luban.Types;
 using Luban.Utils;
 using Scriban.Runtime;
-using System.Text;
 
 namespace Luban.Cpp.TemplateExtensions;
 
@@ -63,5 +63,4 @@ public class CppTemplateExtension : ScriptObject
     {
         return $"(*({varName}))";
     }
-
 }

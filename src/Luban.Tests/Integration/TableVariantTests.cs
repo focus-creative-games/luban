@@ -19,7 +19,8 @@ public class TableVariantTests
             dataTargets: new[] { "json" },
             outputCodeDir: ws.CodeDir,
             outputDataDir: ws.DataDir,
-            variants: new Dictionary<string, string> { ["TbItem"] = "zh", ["default"] = "zh" });
+            variants: new Dictionary<string, string> { ["TbItem"] = "zh", ["default"] = "zh" }
+        );
 
         var tables = CsharpCompileHarness.LoadTables(ws.CodeDir, ws.DataDir, "cs-dotnet-json");
         var tbItem = CsharpCompileHarness.GetProp<object>(tables, "TbItem");
@@ -37,7 +38,8 @@ public class TableVariantTests
             dataTargets: new[] { "json" },
             outputCodeDir: ws.CodeDir,
             outputDataDir: ws.DataDir,
-            variants: new Dictionary<string, string> { ["default"] = "en" });
+            variants: new Dictionary<string, string> { ["default"] = "en" }
+        );
 
         var tables = CsharpCompileHarness.LoadTables(ws.CodeDir, ws.DataDir, "cs-dotnet-json");
         var tbItem = CsharpCompileHarness.GetProp<object>(tables, "TbItem");
@@ -56,7 +58,8 @@ public class TableVariantTests
             dataTargets: new[] { "json" },
             outputCodeDir: ws.CodeDir,
             outputDataDir: ws.DataDir,
-            variants: new Dictionary<string, string> { ["default"] = "en", ["TbItem"] = "zh" });
+            variants: new Dictionary<string, string> { ["default"] = "en", ["TbItem"] = "zh" }
+        );
 
         var tables = CsharpCompileHarness.LoadTables(ws.CodeDir, ws.DataDir, "cs-dotnet-json");
         var tbItem = CsharpCompileHarness.GetProp<object>(tables, "TbItem");
@@ -77,7 +80,8 @@ public class TableVariantTests
             codeTargets: new[] { "cs-dotnet-json" },
             dataTargets: new[] { "json" },
             outputCodeDir: ws.CodeDir,
-            outputDataDir: ws.DataDir);
+            outputDataDir: ws.DataDir
+        );
 
         var tables = CsharpCompileHarness.LoadTables(ws.CodeDir, ws.DataDir, "cs-dotnet-json");
         var tbItem = CsharpCompileHarness.GetProp<object>(tables, "TbItem");
@@ -99,7 +103,8 @@ public class TableVariantTests
             dataTargets: new[] { "json" },
             outputCodeDir: ws.CodeDir,
             outputDataDir: ws.DataDir,
-            variants: new Dictionary<string, string> { ["default"] = "fr" });
+            variants: new Dictionary<string, string> { ["default"] = "fr" }
+        );
 
         var tables = CsharpCompileHarness.LoadTables(ws.CodeDir, ws.DataDir, "cs-dotnet-json");
         var tbItem = CsharpCompileHarness.GetProp<object>(tables, "TbItem");
@@ -119,7 +124,8 @@ public class TableVariantTests
                 dataTargets: new[] { "json" },
                 outputCodeDir: ws.CodeDir,
                 outputDataDir: ws.DataDir,
-                variants: new Dictionary<string, string> { ["default"] = locale });
+                variants: new Dictionary<string, string> { ["default"] = locale }
+            );
 
             var tables = CsharpCompileHarness.LoadTables(ws.CodeDir, ws.DataDir, "cs-dotnet-json");
             var tbGlobal = CsharpCompileHarness.GetProp<object>(tables, "TbGlobal");
@@ -139,7 +145,8 @@ public class TableVariantTests
             outputCodeDir: ws.CodeDir,
             outputDataDir: ws.DataDir,
             variants: new Dictionary<string, string> { ["default"] = "zh" },
-            forceLoadTableDatas: true);
+            forceLoadTableDatas: true
+        );
         Assert.False(result.AnyValidatorFail);
     }
 
@@ -151,7 +158,8 @@ public class TableVariantTests
             TestPaths.FixtureConf("table-variants-tagged-only"),
             dataTargets: new[] { "json" },
             outputDataDir: ws.DataDir,
-            throwOnError: false);
+            throwOnError: false
+        );
         Assert.False(result.Succeeded);
         Assert.IsType<LubanException>(result.Exception);
         Assert.Equal("error.def.table.variant_not_set", ((LubanException)result.Exception).MessageKey);
@@ -166,7 +174,8 @@ public class TableVariantTests
             dataTargets: new[] { "json" },
             outputDataDir: ws.DataDir,
             variants: new Dictionary<string, string> { ["default"] = "fr" },
-            throwOnError: false);
+            throwOnError: false
+        );
         Assert.False(result.Succeeded);
         Assert.IsType<LubanException>(result.Exception);
         Assert.Equal("error.def.table.variant_not_in_list", ((LubanException)result.Exception).MessageKey);
@@ -182,7 +191,8 @@ public class TableVariantTests
             dataTargets: new[] { "json" },
             outputCodeDir: ws.CodeDir,
             outputDataDir: ws.DataDir,
-            variants: new Dictionary<string, string> { ["default"] = "zh" });
+            variants: new Dictionary<string, string> { ["default"] = "zh" }
+        );
 
         var tables = CsharpCompileHarness.LoadTables(ws.CodeDir, ws.DataDir, "cs-dotnet-json");
         var tbItem = CsharpCompileHarness.GetProp<object>(tables, "TbItem");

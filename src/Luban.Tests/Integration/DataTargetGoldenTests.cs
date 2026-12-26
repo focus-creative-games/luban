@@ -30,13 +30,12 @@ public class DataTargetGoldenTests
     public void Core_DataTarget_MatchesGolden(string dataTarget)
     {
         using var ws = new TempWorkspace();
-        LubanRunner.Run(
-            TestPaths.FixtureConf("core"),
-            dataTargets: new[] { dataTarget },
-            outputDataDir: ws.DataDir);
+        LubanRunner.Run(TestPaths.FixtureConf("core"), dataTargets: new[] { dataTarget }, outputDataDir: ws.DataDir);
 
-        Assert.True(Directory.GetFiles(ws.DataDir, "*", SearchOption.AllDirectories).Length > 0,
-            $"No output files for data target {dataTarget}");
+        Assert.True(
+            Directory.GetFiles(ws.DataDir, "*", SearchOption.AllDirectories).Length > 0,
+            $"No output files for data target {dataTarget}"
+        );
         GoldenAssert.AssertDirectoryMatches(ws.DataDir, $"core/{dataTarget}");
     }
 
@@ -47,7 +46,8 @@ public class DataTargetGoldenTests
         LubanRunner.Run(
             TestPaths.FixtureConf("core"),
             dataTargets: new[] { "json-convert" },
-            outputDataDir: ws.DataDir);
+            outputDataDir: ws.DataDir
+        );
         Assert.True(Directory.GetFiles(ws.DataDir, "*", SearchOption.AllDirectories).Length > 0);
         GoldenAssert.AssertDirectoryMatches(ws.DataDir, "core/json-convert");
     }
@@ -58,10 +58,7 @@ public class DataTargetGoldenTests
     public void Core_ProtobufBin_ProducesOutput(string dataTarget)
     {
         using var ws = new TempWorkspace();
-        LubanRunner.Run(
-            TestPaths.FixtureConf("core"),
-            dataTargets: new[] { dataTarget },
-            outputDataDir: ws.DataDir);
+        LubanRunner.Run(TestPaths.FixtureConf("core"), dataTargets: new[] { dataTarget }, outputDataDir: ws.DataDir);
         Assert.True(Directory.GetFiles(ws.DataDir, "*", SearchOption.AllDirectories).Length > 0);
         GoldenAssert.AssertDirectoryMatches(ws.DataDir, $"core/{dataTarget}");
     }

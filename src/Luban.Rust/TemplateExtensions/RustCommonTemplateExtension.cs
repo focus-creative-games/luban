@@ -51,6 +51,5 @@ public class RustCommonTemplateExtension : ScriptObject
 
         var name = $"crate::{bean.FullName.Replace(".", "::")}";
         return name.Insert(name.Length - bean.Name.Length, "T");
-
     }
 }

@@ -26,7 +26,6 @@ namespace Luban.CSharp.TypeVisitors;
 
 internal class NewtonSoftJsonDeserializeVisitor : ITypeFuncVisitor<string, string, int, string>
 {
-
     public static NewtonSoftJsonDeserializeVisitor Ins { get; } = new();
 
     public string Accept(TBool type, string x, string y, int z)

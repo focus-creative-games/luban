@@ -1,9 +1,9 @@
 // Copyright 2025 Code Philosophy
 
 using System.Text;
+using Luban.Diagnostics;
 using Luban.Pipeline;
 using Luban.Schema;
-using Luban.Diagnostics;
 using NLog;
 using Xunit;
 
@@ -13,9 +13,7 @@ namespace Luban.Tests.Helpers;
 /// Serializes pipeline runs so plugin registration / managers do not race across tests.
 /// </summary>
 [CollectionDefinition("LubanPipeline", DisableParallelization = true)]
-public class LubanPipelineCollection : ICollectionFixture<object>
-{
-}
+public class LubanPipelineCollection : ICollectionFixture<object> { }
 
 public sealed class LubanRunResult
 {
@@ -48,7 +46,8 @@ public static class LubanRunner
         IEnumerable<string> excludeTags = null,
         Dictionary<string, string> variants = null,
         Dictionary<string, string> extraOptions = null,
-        bool throwOnError = true)
+        bool throwOnError = true
+    )
     {
         EnsureLogging();
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -160,7 +159,8 @@ public static class LubanRunner
         Dictionary<string, string> variants = null,
         Dictionary<string, string> extraOptions = null,
         bool throwOnError = true,
-        TempWorkspace workspace = null)
+        TempWorkspace workspace = null
+    )
     {
         workspace ??= new TempWorkspace();
         return Run(
@@ -175,7 +175,8 @@ public static class LubanRunner
             excludeTags,
             variants,
             extraOptions,
-            throwOnError);
+            throwOnError
+        );
     }
 
     private static void EnsureLogging()
@@ -187,10 +188,12 @@ public static class LubanRunner
                 return;
             }
 
-            LogManager.Setup().LoadConfiguration(builder =>
-            {
-                builder.ForLogger().FilterMinLevel(LogLevel.Warn).WriteToConsole();
-            });
+            LogManager
+                .Setup()
+                .LoadConfiguration(builder =>
+                {
+                    builder.ForLogger().FilterMinLevel(LogLevel.Warn).WriteToConsole();
+                });
             Diagnostics.MessageCatalog.Init("en");
             s_nlogConfigured = true;
         }

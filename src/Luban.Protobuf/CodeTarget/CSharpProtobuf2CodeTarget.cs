@@ -23,7 +23,4 @@ using Luban.CodeTarget;
 namespace Luban.Protobuf.CodeTarget;
 
 [CodeTarget("cs-protobuf2")]
-public class CSharpProtobuf2CodeTarget : CSharpProtobufCodeTargetBase
-{
-
-}
+public class CSharpProtobuf2CodeTarget : CSharpProtobufCodeTargetBase { }

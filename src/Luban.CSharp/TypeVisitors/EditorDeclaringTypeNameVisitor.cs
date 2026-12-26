@@ -25,7 +25,7 @@ namespace Luban.CSharp.TypeVisitors;
 
 public class EditorDeclaringTypeNameVisitor : DeclaringTypeNameVisitor
 {
-    public new static EditorDeclaringTypeNameVisitor Ins { get; } = new();
+    public static new EditorDeclaringTypeNameVisitor Ins { get; } = new();
 
     protected override ITypeFuncVisitor<string> UnderlyingVisitor => EditorUnderlyingTypeNameVisitor.Ins;
 

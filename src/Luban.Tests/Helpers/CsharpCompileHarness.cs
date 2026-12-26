@@ -54,8 +54,11 @@ public static class CsharpCompileHarness
         }
 
         var field = type.GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
-        Assert.True(field != null, $"Member '{name}' not found on {type.FullName}. Members: "
-            + string.Join(", ", type.GetMembers(BindingFlags.Instance | BindingFlags.Public).Select(m => m.Name)));
+        Assert.True(
+            field != null,
+            $"Member '{name}' not found on {type.FullName}. Members: "
+                + string.Join(", ", type.GetMembers(BindingFlags.Instance | BindingFlags.Public).Select(m => m.Name))
+        );
         return (T)field.GetValue(obj);
     }
 
@@ -75,24 +78,37 @@ public static class CsharpCompileHarness
         Expression body;
         if (payloadType == typeof(JsonElement))
         {
-            var method = typeof(CsharpCompileHarness).GetMethod(nameof(LoadJsonElement), BindingFlags.NonPublic | BindingFlags.Static)!;
+            var method = typeof(CsharpCompileHarness).GetMethod(
+                nameof(LoadJsonElement),
+                BindingFlags.NonPublic | BindingFlags.Static
+            )!;
             body = Expression.Call(method, Expression.Constant(dataDir), nameParam);
         }
         else if (payloadType.Name == "ByteBuf")
         {
-            var method = typeof(CsharpCompileHarness).GetMethod(nameof(LoadByteBuf), BindingFlags.NonPublic | BindingFlags.Static)!
+            var method = typeof(CsharpCompileHarness)
+                .GetMethod(nameof(LoadByteBuf), BindingFlags.NonPublic | BindingFlags.Static)!
                 .MakeGenericMethod(payloadType);
             body = Expression.Call(method, Expression.Constant(dataDir), nameParam);
         }
         else if (payloadType.Name == "JSONNode" || (payloadType.Namespace?.Contains("SimpleJSON") ?? false))
         {
-            var method = typeof(CsharpCompileHarness).GetMethod(nameof(LoadJsonNode), BindingFlags.NonPublic | BindingFlags.Static)!
+            var method = typeof(CsharpCompileHarness)
+                .GetMethod(nameof(LoadJsonNode), BindingFlags.NonPublic | BindingFlags.Static)!
                 .MakeGenericMethod(payloadType);
-            body = Expression.Call(method, Expression.Constant(dataDir), Expression.Constant(payloadType.Assembly), nameParam);
+            body = Expression.Call(
+                method,
+                Expression.Constant(dataDir),
+                Expression.Constant(payloadType.Assembly),
+                nameParam
+            );
         }
         else if (payloadType.FullName == "Newtonsoft.Json.Linq.JArray")
         {
-            var method = typeof(CsharpCompileHarness).GetMethod(nameof(LoadJArray), BindingFlags.NonPublic | BindingFlags.Static)!;
+            var method = typeof(CsharpCompileHarness).GetMethod(
+                nameof(LoadJArray),
+                BindingFlags.NonPublic | BindingFlags.Static
+            )!;
             body = Expression.Call(method, Expression.Constant(dataDir), nameParam);
         }
         else

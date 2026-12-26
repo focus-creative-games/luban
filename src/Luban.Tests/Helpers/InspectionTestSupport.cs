@@ -13,17 +13,36 @@ namespace Luban.Tests.Helpers;
 
 internal static class InspectionTestSupport
 {
-    public static InspectionSnapshot Clone(InspectionSnapshot snapshot) => JsonSerializer.SerializeToNode(snapshot, DataInspection.JsonOptions).Deserialize<InspectionSnapshot>(DataInspection.JsonOptions);
+    public static InspectionSnapshot Clone(InspectionSnapshot snapshot) =>
+        JsonSerializer
+            .SerializeToNode(snapshot, DataInspection.JsonOptions)
+            .Deserialize<InspectionSnapshot>(DataInspection.JsonOptions);
 
-    public static void WithData(string fixture, Action<PipelineScope, GenerationContext, PipelineArguments, InspectionSnapshot> action, Dictionary<string, string> variants = null)
+    public static void WithData(
+        string fixture,
+        Action<PipelineScope, GenerationContext, PipelineArguments, InspectionSnapshot> action,
+        Dictionary<string, string> variants = null
+    )
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        var config = new GlobalConfigLoader().Load(Path.IsPathFullyQualified(fixture) ? fixture : TestPaths.FixtureConf(fixture));
+        var config = new GlobalConfigLoader().Load(
+            Path.IsPathFullyQualified(fixture) ? fixture : TestPaths.FixtureConf(fixture)
+        );
         using var scope = PipelineScope.Create(new());
         using var entered = scope.Enter();
         scope.Config = config;
-        var args = new PipelineArguments { Target = "server", Config = config, SchemaCollector = "default", Variants = variants ?? new(),
-            OutputTables = new(), CodeTargets = new(), DataTargets = new(), IncludeTags = new(), ExcludeTags = new() };
+        var args = new PipelineArguments
+        {
+            Target = "server",
+            Config = config,
+            SchemaCollector = "default",
+            Variants = variants ?? new(),
+            OutputTables = new(),
+            CodeTargets = new(),
+            DataTargets = new(),
+            IncludeTags = new(),
+            ExcludeTags = new(),
+        };
         scope.Validation.Start(args);
         var ctx = SchemaCompilation.Compile(args);
         scope.Validation.SchemaReady(ctx);

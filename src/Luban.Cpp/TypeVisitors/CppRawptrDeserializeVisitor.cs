@@ -35,7 +35,13 @@ public class CppRawptrDeserializeVisitor : DecoratorFuncVisitor<string, string, 
         }
         else
         {
-            return type.Apply(CppRawptrUnderlyingDeserializeVisitor.Ins, bufName, fieldName, depth, CppRawptrDeclaringTypeNameVisitor.Ins);
+            return type.Apply(
+                CppRawptrUnderlyingDeserializeVisitor.Ins,
+                bufName,
+                fieldName,
+                depth,
+                CppRawptrDeclaringTypeNameVisitor.Ins
+            );
         }
     }
 }

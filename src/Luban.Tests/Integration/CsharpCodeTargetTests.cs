@@ -21,7 +21,8 @@ public class CsharpCodeTargetTests
             codeTargets: new[] { codeTarget },
             dataTargets: new[] { dataTarget },
             outputCodeDir: ws.CodeDir,
-            outputDataDir: ws.DataDir);
+            outputDataDir: ws.DataDir
+        );
 
         var tables = CsharpCompileHarness.LoadTables(ws.CodeDir, ws.DataDir, codeTarget);
         var tbItem = CsharpCompileHarness.GetProp<object>(tables, "TbItem");
@@ -41,7 +42,8 @@ public class CsharpCodeTargetTests
         LubanRunner.Run(
             TestPaths.FixtureConf("core"),
             codeTargets: new[] { "cs-editor-json" },
-            outputCodeDir: ws.CodeDir);
+            outputCodeDir: ws.CodeDir
+        );
         Assert.True(Directory.GetFiles(ws.CodeDir, "*.cs", SearchOption.AllDirectories).Length > 0);
     }
 }

@@ -32,22 +32,27 @@ class DartCommonTemplateExtension : ScriptObject
     {
         return type.IsAbstractType ? "abstract" : "";
     }
+
     public static string MethodModifier(DefBean bean)
     {
         return bean.ParentDefType != null ? "@override" : (bean.IsAbstractType ? "" : "");
     }
+
     public static bool IsLastEnumItem(DefEnum defEnum, int value)
     {
         return defEnum.Items.Last().IntValue == value;
     }
+
     public static bool HasEnumItem(DefEnum defEnum)
     {
         return defEnum.Items.Count > 0;
     }
+
     public static string DeclaringTypeName(TType type)
     {
         return type.Apply(DartDeclaringTypeNameVisitor.Ins);
     }
+
     public static string DeclaringNullTypeName(TType type)
     {
         var name = type.Apply(DartDeclaringTypeNameVisitor.Ins);
@@ -55,20 +60,24 @@ class DartCommonTemplateExtension : ScriptObject
         {
             return name;
         }
-        return name + "?";//dart get must be nullable
+        return name + "?"; //dart get must be nullable
     }
+
     public static string DeclaringCollectionRefName(TType type)
     {
         return type.Apply(DeclaringCollectionRefNameVisitor.Ins);
     }
+
     public static string DeclaringImportBean(DefBean bean, string RootFolder)
     {
         return $"import '{RootFolder}{GetImportName(bean.FullName)}.dart';\n";
     }
+
     public static string DeclaringImportTable(DefTable table, string RootFolder)
     {
         return $"import '{RootFolder}{GetImportName(table.FullName)}.dart';\n";
     }
+
     //根据类型导入对应文件
     public static string DeclaringImportName(TType type, string RootFolder)
     {
@@ -93,10 +102,12 @@ class DartCommonTemplateExtension : ScriptObject
 
         return "";
     }
+
     public static bool NeedGenConstructor(List<DefField> fields)
     {
         return fields.Count > 0;
     }
+
     public static bool IsSuperField(DefField field, DefBean parent)
     {
         if (parent == null)
@@ -113,18 +124,22 @@ class DartCommonTemplateExtension : ScriptObject
         }
         return false;
     }
+
     public static string GetImportName(string name)
     {
         return name.Replace('.', '/');
     }
+
     public static string FormatNameLowerCamel(string s)
     {
         return char.ToLower(s[0]) + s.Substring(1);
     }
+
     public static string GetValueOfNullableType(TType type, string varName)
     {
         return varName + "!";
     }
+
     public static string ImportRefTypeDart(DefField field, string RootFolder)
     {
         if (TypeTemplateExtension.CanGenerateRef(field))

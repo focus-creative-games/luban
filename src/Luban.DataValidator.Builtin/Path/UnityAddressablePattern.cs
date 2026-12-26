@@ -24,9 +24,7 @@ class UnityAddressablePattern : IPathPattern
 {
     public bool EmptyAble { get; set; }
 
-    public UnityAddressablePattern()
-    {
-    }
+    public UnityAddressablePattern() { }
 
     public bool ExistPath(string rootDir, string subFile)
     {

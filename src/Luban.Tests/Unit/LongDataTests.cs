@@ -28,6 +28,5 @@ public class LongDataTests
     [InlineData(9007199254740992L)]
     [InlineData(9007199254740993L)]
     [InlineData(long.MaxValue)]
-    public void RejectsUnsafeIntegerDuringParsing(long value) =>
-        Assert.Throws<LubanException>(() => Parse(value));
+    public void RejectsUnsafeIntegerDuringParsing(long value) => Assert.Throws<LubanException>(() => Parse(value));
 }

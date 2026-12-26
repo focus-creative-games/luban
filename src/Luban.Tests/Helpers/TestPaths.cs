@@ -34,15 +34,21 @@ public static class TestPaths
 
     public static bool UpdateGolden =>
         string.Equals(Environment.GetEnvironmentVariable("LUBAN_UPDATE_GOLDEN"), "1", StringComparison.Ordinal)
-        || string.Equals(Environment.GetEnvironmentVariable("LUBAN_UPDATE_GOLDEN"), "true", StringComparison.OrdinalIgnoreCase);
+        || string.Equals(
+            Environment.GetEnvironmentVariable("LUBAN_UPDATE_GOLDEN"),
+            "true",
+            StringComparison.OrdinalIgnoreCase
+        );
 
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir != null)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "src", "Luban.sln"))
-                && Directory.Exists(Path.Combine(dir.FullName, "tests")))
+            if (
+                File.Exists(Path.Combine(dir.FullName, "src", "Luban.sln"))
+                && Directory.Exists(Path.Combine(dir.FullName, "tests"))
+            )
             {
                 return dir.FullName;
             }

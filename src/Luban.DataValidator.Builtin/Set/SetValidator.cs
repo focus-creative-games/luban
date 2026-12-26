@@ -39,9 +39,7 @@ public class SetValidator : DataValidatorBase
 
     private string _valueSetStr;
 
-    public SetValidator()
-    {
-    }
+    public SetValidator() { }
 
     public override void Compile(DefField field, TType type)
     {
@@ -94,9 +92,21 @@ public class SetValidator : DataValidatorBase
 
     public override void Validate(DataValidatorContext ctx, TType type, DType data)
     {
-        if ((_longSet != null && !_longSet.Contains(_longGetter(data))) || (_stringSet != null && !_stringSet.Contains(_stringGetter(data))))
+        if (
+            (_longSet != null && !_longSet.Contains(_longGetter(data)))
+            || (_stringSet != null && !_stringSet.Contains(_stringGetter(data)))
+        )
         {
-            Fail(ctx, data, "error.validator.set.not_in_set", new { allowed = _valueSetStr }, RecordPath, data, Source, _valueSetStr);
+            Fail(
+                ctx,
+                data,
+                "error.validator.set.not_in_set",
+                new { allowed = _valueSetStr },
+                RecordPath,
+                data,
+                Source,
+                _valueSetStr
+            );
         }
     }
 }

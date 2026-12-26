@@ -18,12 +18,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Text.Json;
 using Luban.DataExporter.Builtin.Json;
 using Luban.DataTarget;
 using Luban.Defs;
 using Luban.FlatBuffers.DataVisitors;
 using Luban.Utils;
-using System.Text.Json;
 
 namespace Luban.FlatBuffers.DataTarget;
 
@@ -49,12 +49,15 @@ public class FlatBuffersDataTarget : DataTargetBase
     public override OutputFile ExportTable(DefTable table, List<Record> records)
     {
         var ss = new MemoryStream();
-        var jsonWriter = new Utf8JsonWriter(ss, new JsonWriterOptions()
-        {
-            Indented = !JsonDataTarget.UseCompactJson,
-            SkipValidation = false,
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        });
+        var jsonWriter = new Utf8JsonWriter(
+            ss,
+            new JsonWriterOptions()
+            {
+                Indented = !JsonDataTarget.UseCompactJson,
+                SkipValidation = false,
+                Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            }
+        );
         WriteAsTable(records, jsonWriter);
         jsonWriter.Flush();
         return CreateOutputFile($"{table.OutputDataFile}.{OutputFileExt}", DataUtil.StreamToBytes(ss));

@@ -23,7 +23,4 @@ using Luban.DataTarget;
 namespace Luban.Protobuf.DataTarget;
 
 [DataTarget("protobuf3-bin")]
-public class Protobuf3BinDataTarget : Protobuf2BinDataTarget
-{
-
-}
+public class Protobuf3BinDataTarget : Protobuf2BinDataTarget { }

@@ -22,7 +22,8 @@ namespace Luban.Cpp.TypeVisitors;
 
 public class CppSharedptrUnderlyingDeserializeVisitor : CppUnderlyingDeserializeVisitorBase
 {
-    public static CppSharedptrUnderlyingDeserializeVisitor Ins { get; } = new CppSharedptrUnderlyingDeserializeVisitor();
+    public static CppSharedptrUnderlyingDeserializeVisitor Ins { get; } =
+        new CppSharedptrUnderlyingDeserializeVisitor();
 
     //public string Accept(TArray type, string bufName, string fieldName)
     //{

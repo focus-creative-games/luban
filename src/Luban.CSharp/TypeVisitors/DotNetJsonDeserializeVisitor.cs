@@ -27,6 +27,7 @@ namespace Luban.CSharp.TypeVisitors;
 public class DotNetJsonDeserializeVisitor : ITypeFuncVisitor<string, string, int, string>
 {
     public static DotNetJsonDeserializeVisitor Ins { get; } = new();
+
     public string Accept(TBool type, string json, string x, int depth)
     {
         return $"{x} = {json}.GetBoolean();";
@@ -79,7 +80,8 @@ public class DotNetJsonDeserializeVisitor : ITypeFuncVisitor<string, string, int
 
     public string Accept(TBean type, string json, string x, int depth)
     {
-        string src = $"{CSharpUtil.GetFullNameWithGlobalQualifier(type.DefBean)}.Deserialize{type.DefBean.Name}({json})";
+        string src =
+            $"{CSharpUtil.GetFullNameWithGlobalQualifier(type.DefBean)}.Deserialize{type.DefBean.Name}({json})";
         string constructor = type.DefBean.TypeConstructorWithTypeMapper();
         return $"{x} = {(string.IsNullOrEmpty(constructor) ? src : $"{constructor}({src})")};";
     }

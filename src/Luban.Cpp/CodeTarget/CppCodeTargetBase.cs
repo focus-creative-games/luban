@@ -38,16 +38,105 @@ public abstract class CppCodeTargetBase : TemplateCodeTargetBase
     private static readonly HashSet<string> s_preservedKeyWords = new HashSet<string>
     {
         // cpp preserved key words
-        "alignas", "alignof", "and", "and_eq", "asm", "atomic_cancel", "atomic_commit", "atomic_noexcept",
-        "auto", "bitand", "bitor", "bool", "break", "case", "catch", "char", "char8_t", "char16_t", "char32_t",
-        "class", "compl", "concept", "const", "consteval", "constexpr", "constinit", "const_cast", "continue",
-        "co_await", "co_return", "co_yield", "decltype", "default", "delete", "do", "double", "dynamic_cast",
-        "else", "enum", "explicit", "export", "extern", "false", "float", "for", "friend", "goto", "if", "import",
-        "inline", "int", "long", "module", "mutable", "namespace", "new", "noexcept", "not", "not_eq", "nullptr",
-        "operator", "or", "or_eq", "private", "protected", "public", "reflexpr", "register", "reinterpret_cast",
-        "requires", "return", "short", "signed", "sizeof", "static", "static_assert", "static_cast", "struct",
-        "switch", "synchronized", "template", "this", "thread_local", "throw", "true", "try", "typedef", "typeid",
-        "typename", "union", "unsigned", "using", "virtual", "void", "volatile", "wchar_t", "while", "xor", "xor_eq"
+        "alignas",
+        "alignof",
+        "and",
+        "and_eq",
+        "asm",
+        "atomic_cancel",
+        "atomic_commit",
+        "atomic_noexcept",
+        "auto",
+        "bitand",
+        "bitor",
+        "bool",
+        "break",
+        "case",
+        "catch",
+        "char",
+        "char8_t",
+        "char16_t",
+        "char32_t",
+        "class",
+        "compl",
+        "concept",
+        "const",
+        "consteval",
+        "constexpr",
+        "constinit",
+        "const_cast",
+        "continue",
+        "co_await",
+        "co_return",
+        "co_yield",
+        "decltype",
+        "default",
+        "delete",
+        "do",
+        "double",
+        "dynamic_cast",
+        "else",
+        "enum",
+        "explicit",
+        "export",
+        "extern",
+        "false",
+        "float",
+        "for",
+        "friend",
+        "goto",
+        "if",
+        "import",
+        "inline",
+        "int",
+        "long",
+        "module",
+        "mutable",
+        "namespace",
+        "new",
+        "noexcept",
+        "not",
+        "not_eq",
+        "nullptr",
+        "operator",
+        "or",
+        "or_eq",
+        "private",
+        "protected",
+        "public",
+        "reflexpr",
+        "register",
+        "reinterpret_cast",
+        "requires",
+        "return",
+        "short",
+        "signed",
+        "sizeof",
+        "static",
+        "static_assert",
+        "static_cast",
+        "struct",
+        "switch",
+        "synchronized",
+        "template",
+        "this",
+        "thread_local",
+        "throw",
+        "true",
+        "try",
+        "typedef",
+        "typeid",
+        "typename",
+        "union",
+        "unsigned",
+        "using",
+        "virtual",
+        "void",
+        "volatile",
+        "wchar_t",
+        "while",
+        "xor",
+        "xor_eq",
     };
 
     protected override IReadOnlySet<string> PreservedKeyWords => s_preservedKeyWords;
@@ -62,39 +151,44 @@ public abstract class CppCodeTargetBase : TemplateCodeTargetBase
         var enumTasks = new List<Task<string>>();
         foreach (var @enum in ctx.ExportEnums)
         {
-            enumTasks.Add(Task.Run(() =>
-            {
-                var writer = new CodeWriter();
-                GenerateEnum(ctx, @enum, writer);
-                return writer.ToResult(null);
-            }));
+            enumTasks.Add(
+                Task.Run(() =>
+                {
+                    var writer = new CodeWriter();
+                    GenerateEnum(ctx, @enum, writer);
+                    return writer.ToResult(null);
+                })
+            );
         }
 
         var beanTasks = new List<Task<string>>();
         foreach (var bean in ctx.ExportBeans)
         {
-            beanTasks.Add(Task.Run(() =>
-            {
-                var writer = new CodeWriter();
-                GenerateBean(ctx, bean, writer);
-                return writer.ToResult(null);
-            }));
+            beanTasks.Add(
+                Task.Run(() =>
+                {
+                    var writer = new CodeWriter();
+                    GenerateBean(ctx, bean, writer);
+                    return writer.ToResult(null);
+                })
+            );
         }
 
         var tableTasks = new List<Task<string>>();
         foreach (var table in ctx.ExportTables)
         {
-            tableTasks.Add(Task.Run(() =>
-            {
-                var writer = new CodeWriter();
-                GenerateTable(ctx, table, writer);
-                return writer.ToResult(null);
-            }));
+            tableTasks.Add(
+                Task.Run(() =>
+                {
+                    var writer = new CodeWriter();
+                    GenerateTable(ctx, table, writer);
+                    return writer.ToResult(null);
+                })
+            );
         }
 
         var tablesWriter = new CodeWriter();
         GenerateTables(ctx, ctx.ExportTables, tablesWriter);
-
 
         Task.WaitAll(enumTasks.ToArray());
         Task.WaitAll(beanTasks.ToArray());
@@ -104,14 +198,14 @@ public abstract class CppCodeTargetBase : TemplateCodeTargetBase
         var tplCtx = CreateTemplateContext(template);
         var extraEnvs = new ScriptObject
         {
-            { "__ctx", ctx},
+            { "__ctx", ctx },
             { "__top_module", ctx.Target.TopModule },
-            { "__enum_codes", string.Join('\n', enumTasks.Select(t => t.Result))},
-            { "__bean_codes", string.Join('\n', beanTasks.Select(t => t.Result))},
-            { "__table_codes", string.Join('\n', tableTasks.Select(t => t.Result))},
-            { "__tables_code", tablesWriter.ToResult(null)},
-            { "__beans", ctx.ExportBeans},
-            { "__code_style", CodeStyle},
+            { "__enum_codes", string.Join('\n', enumTasks.Select(t => t.Result)) },
+            { "__bean_codes", string.Join('\n', beanTasks.Select(t => t.Result)) },
+            { "__table_codes", string.Join('\n', tableTasks.Select(t => t.Result)) },
+            { "__tables_code", tablesWriter.ToResult(null) },
+            { "__beans", ctx.ExportBeans },
+            { "__code_style", CodeStyle },
         };
         tplCtx.PushGlobal(extraEnvs);
         var schemaHeader = new CodeWriter();
@@ -120,17 +214,22 @@ public abstract class CppCodeTargetBase : TemplateCodeTargetBase
         return CreateOutputFile(outputFileName, schemaHeader.ToResult(FileHeader));
     }
 
-    private OutputFile GenerateSchemaCpp(GenerationContext ctx, List<DefBean> beans, string schemaHeaderFileName, string outputFileName)
+    private OutputFile GenerateSchemaCpp(
+        GenerationContext ctx,
+        List<DefBean> beans,
+        string schemaHeaderFileName,
+        string outputFileName
+    )
     {
         var template = GetTemplate("schema_cpp");
         var tplCtx = CreateTemplateContext(template);
         var extraEnvs = new ScriptObject
         {
-            { "__ctx", ctx},
+            { "__ctx", ctx },
             { "__top_module", ctx.Target.TopModule },
-            { "__beans", beans},
-            { "__schema_header_file", schemaHeaderFileName},
-            { "__code_style", CodeStyle},
+            { "__beans", beans },
+            { "__schema_header_file", schemaHeaderFileName },
+            { "__code_style", CodeStyle },
         };
         tplCtx.PushGlobal(extraEnvs);
         var schemaCpp = new CodeWriter();
@@ -141,23 +240,35 @@ public abstract class CppCodeTargetBase : TemplateCodeTargetBase
 
     public override void Handle(GenerationContext ctx, OutputFileManifest manifest)
     {
-        string schemaFileNameWithoutExt = EnvManager.Current.GetOptionOrDefault(Name, "schemaFileNameWithoutExt", true, "schema");
+        string schemaFileNameWithoutExt = EnvManager.Current.GetOptionOrDefault(
+            Name,
+            "schemaFileNameWithoutExt",
+            true,
+            "schema"
+        );
         string schemaFileName = $"{schemaFileNameWithoutExt}.h";
         manifest.AddFile(GenerateSchemaHeader(ctx, schemaFileName));
 
         var cppTasks = new List<Task<OutputFile>>();
         var beanTypes = ctx.ExportBeans;
 
-        int typeCountPerStubFile = int.Parse(EnvManager.Current.GetOptionOrDefault(Name, "typeCountPerStubFile", true, "100"));
+        int typeCountPerStubFile = int.Parse(
+            EnvManager.Current.GetOptionOrDefault(Name, "typeCountPerStubFile", true, "100")
+        );
 
         for (int i = 0, n = beanTypes.Count; i < n; i += typeCountPerStubFile)
         {
             int startIndex = i;
-            cppTasks.Add(Task.Run(() =>
-                GenerateSchemaCpp(ctx,
-                    beanTypes.GetRange(startIndex, Math.Min(typeCountPerStubFile, beanTypes.Count - startIndex)),
-                    schemaFileName,
-                    $"{schemaFileNameWithoutExt}_{startIndex / typeCountPerStubFile}.cpp")));
+            cppTasks.Add(
+                Task.Run(() =>
+                    GenerateSchemaCpp(
+                        ctx,
+                        beanTypes.GetRange(startIndex, Math.Min(typeCountPerStubFile, beanTypes.Count - startIndex)),
+                        schemaFileName,
+                        $"{schemaFileNameWithoutExt}_{startIndex / typeCountPerStubFile}.cpp"
+                    )
+                )
+            );
         }
 
         Task.WaitAll(cppTasks.ToArray());

@@ -29,6 +29,8 @@ public class DeclaringTypeNameVisitor : DecoratorFuncVisitor<string>
 
     public override string DoAccept(TType type)
     {
-        return type.IsNullable ? $"{type.Apply(UnderlyingDeclaringTypeNameVisitor.Ins)}|undefined" : type.Apply(UnderlyingDeclaringTypeNameVisitor.Ins);
+        return type.IsNullable
+            ? $"{type.Apply(UnderlyingDeclaringTypeNameVisitor.Ins)}|undefined"
+            : type.Apply(UnderlyingDeclaringTypeNameVisitor.Ins);
     }
 }
