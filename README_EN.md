@@ -13,7 +13,7 @@ Luban has a clear and elegant generation pipeline design, supports good modulari
 
 Luban standardizes the game configuration development workflow, which can greatly improve the efficiency of planning and programming.
 
-Since **5.0.0**, Luban is **AI Native**: official Agent Skills, machine-readable schema and diagnostics, `Luban.Agent` CLI, and an MCP Server—so agents can reliably add tables, inspect schema, validate, and generate.
+Since **5.0.0**, Luban is **AI Native**: official Agent Skills, machine-readable schema and diagnostics, and the `Luban.Agent` CLI, so agents can reliably add tables, inspect schema, validate, and generate.
 
 ## Core features
 
@@ -25,7 +25,7 @@ Since **5.0.0**, Luban is **AI Native**: official Agent Skills, machine-readable
 - Support popular message schemes. protobuf(schema + binary + json), flatbuffers(schema + json), msgpack(binary)
 - Powerful data verification capability. ref reference check, path resource path, range range check, etc.
 - Perfect localization support
-- **AI Native (5.0.0+)**. Official Agent Skills, `-c schema-json`, `--errorFormat json`, `Luban.Agent` (validate / list / describe), and `Luban.Mcp` (IDE tool calling)
+- **AI Native (5.0.0+)**. Official Agent Skills, `-c schema-json`, `--errorFormat json`, `Luban.Agent` (validate / list / describe)
 - Supports all major game engines and platforms. Support Unity, Unreal, Cocos2x, Godot, WeChat games, etc.
 - Good cross-platform capability. It can run well on Win, Linux, and Mac platforms.
 - Support all mainstream hot update solutions. hybridclr, ilruntime, {x,t,s}lua, puerts, etc.
@@ -36,7 +36,7 @@ Since **5.0.0**, Luban is **AI Native**: official Agent Skills, machine-readable
 
 - [Official Documentation](https://www.datable.cn/en/docs/intro)
 - [Quick Start](https://www.datable.cn/en/docs/guide/install)
-- [AI support (Skills / Agent / MCP / schema-json)](https://www.datable.cn/docs/ai/overview)
+- [AI support (Skills / Agent / schema-json)](https://www.datable.cn/docs/ai/overview)
 - [What's new in 5.x (vs 4.x)](https://www.datable.cn/docs/other/whats-new-5.x)
 - **Example Project** ([github](https://github.com/focus-creative-games/luban_examples)) ([gitee](https://gitee.com/focus-creative-games/luban_examples))
 

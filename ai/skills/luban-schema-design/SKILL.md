@@ -32,7 +32,7 @@ description: Designs Luban schema (beans, enums, polymorphism, collections, grou
 1. 主键与 `mode`（map/list/one）是否匹配
 2. group 是否覆盖 client/server 需求
 3. 多态子类是否都已定义且可区分
-4. 用 `-c schema-json` 或 MCP `GetSchema` 复核结构
+4. 用 `-c schema-json` 或 Agent CLI `schema` 复核结构
 
 ## 参考
 

@@ -43,4 +43,4 @@ dotnet Luban.dll --conf luban.conf -t all -d json -x outputDataDir=output
 ## 参考
 
 - 文档：加一张表、Excel 基础、Excel Schema
-- 需要查现有表时用 MCP `ListTables` / `GetSchema`
+- 需要查现有表时用 Agent CLI `list-tables` / `schema`

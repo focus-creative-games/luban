@@ -7,6 +7,35 @@ It also supports validated record writes to explicitly supported text sources.
 Keeps the main `Luban` tool focused on generation. This host always prints a single
 `AgentResult` JSON document on **stdout**.
 
+## Command discovery and self-description
+
+Discovery needs no project or `luban.conf`:
+
+```bash
+dotnet Luban.Agent.dll help
+dotnet Luban.Agent.dll help --name query
+dotnet Luban.Agent.dll request-schema --name edit
+dotnet Luban.Agent.dll response-schema
+dotnet Luban.Agent.dll capabilities
+```
+
+No arguments, `--help`, `-h`, and `query --help` also return successful JSON help.
+Help includes command summaries, option names/short aliases/types/descriptions,
+required request fields, executable stdin request shapes and source-write behavior.
+Only `edit` saves source files; start with `--dryRun` or `editOptions.dryRun`.
+
+`request-schema` exports JSON Schema draft 2020-12. Select a command with `--name`,
+or omit it for a union of all commands. Schemas describe nested arguments, allowed
+fields, operations and pagination/batch limits. Project-specific table, index, type
+and reference constraints remain runtime checks. `response-schema` describes the
+shared AgentResult envelope; `result` is command-specific (see `help.resultShape`).
+
+All discovery output still uses AgentResult: **extract `result`** before supplying a
+schema to a validator. Capabilities advertises tool/catalog/format versions, commands,
+limits and exit codes. Structured requests use `--requestStdin` alone; unknown fields,
+wrong types and fields unsupported by the selected command return usage exit code 3.
+Generate code/data through `Luban.dll --conf luban.conf --profile ci --strict --errorFormat json`.
+
 ## Build
 
 ```bash
@@ -68,7 +97,7 @@ profile. Lists replace, dictionaries merge, and an explicit empty list clears de
 Profile/structured resource and output paths are relative to the config directory;
 explicit CLI `-x` paths retain their existing working-directory interpretation.
 
-MCP sends an `InspectionRequest` JSON document through stdin using `--requestStdin` alone:
+Agents and scripts send an `InspectionRequest` JSON document through stdin using `--requestStdin` alone:
 
 ```json
 {
@@ -112,8 +141,7 @@ discloses blocked/incomplete/truncated results. It never writes inputs or genera
 See [core inspection notes](../Luban.Core/Inspection/Changes.md) for identity rules and
 limits, and [profile settings](../Luban.Core/Schema/Profiles.md) for the configuration form.
 
-Build the solution, then run `python tests/scripts/agent-smoke.py` for process-level checks
-or append `--mcp` to include real MCP protocol calls.
+Build the solution, then run `python tests/scripts/agent-smoke.py` for process-level checks.
 
 ## Record writes to text inputs
 
@@ -166,4 +194,4 @@ termination. See [record editing details](../Luban.Core/Inspection/RecordEditing
 | 3 | Usage |
 | 4 | Internal |
 
-See also: `Luban.Mcp` (IDE MCP) and main `Luban` (`--errorFormat json` for generate).
+Use main `Luban` with `--errorFormat json` for generation.

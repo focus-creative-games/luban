@@ -24,7 +24,7 @@ description: Writes Luban field validators (ref, range, path, size, set, regex, 
 
 ## 步骤
 
-1. 确认被引用表全名（可用 schema-json / MCP）。
+1. 确认被引用表全名（可用 schema-json / Agent CLI `schema`）。
 2. 改字段类型字符串，保留原有 group/注释。
 3. `dotnet Luban.dll ... -f --strict --errorFormat json` 验证。
 

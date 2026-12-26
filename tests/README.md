@@ -14,17 +14,17 @@ Self-contained fixtures and goldens for `src/Luban.Tests`.
 dotnet test src/Luban.Tests/Luban.Tests.csproj
 ```
 
-Public CLI/MCP workflows (profiles, typed queries, field sources, validation evidence,
+Public Agent CLI workflows (profiles, typed queries, field sources, validation evidence,
 semantic diffs and read-only previews) can be checked after building the solution:
 
 ```bash
 dotnet build src/Luban.sln
-python tests/scripts/agent-smoke.py --mcp
+python tests/scripts/agent-smoke.py
 ```
 
 Use `--configuration Release` for Release outputs. The process checks use temporary
 inputs, including non-ASCII paths with spaces, and verify that previews preserve input
-files. They also check the JSON schemas actually advertised by MCP `tools/list`.
+files. They also check command discovery, per-command request schemas, help aliases and the response envelope schema.
 
 ## Generated-code CI
 
@@ -35,7 +35,7 @@ tables, and read-only table access. Separate Linux jobs consume
 those artifacts with Java, Node.js (JS and TS), Go, Rust, C++, Dart, Python,
 PHP, Lua, protoc and flatc. The runtime sources come from the example repository
 at the revision in `.github/workflows/ci.yml`. The suite also checks CLI strict
-validation diagnostics, Agent queries and an MCP stdio request.
+validation diagnostics, Agent queries and self-description.
 
 To reproduce one group on Linux, build the generator, choose an empty output
 directory and run the corresponding toolchain with the same example revision:
