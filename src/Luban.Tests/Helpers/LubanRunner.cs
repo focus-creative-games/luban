@@ -193,7 +193,6 @@ public static class LubanRunner
                 {
                     builder.ForLogger().FilterMinLevel(LogLevel.Warn).WriteToConsole();
                 });
-            Diagnostics.MessageCatalog.Init("en");
             s_nlogConfigured = true;
         }
     }

@@ -28,6 +28,13 @@ namespace Luban.Tmpl;
 
 public class TemplateManager
 {
+    private readonly MessageCatalog _messages;
+
+    public TemplateManager(MessageCatalog messages = null)
+    {
+        _messages = messages ?? MessageCatalog.English;
+    }
+
     private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
 
     private readonly List<string> _templateSearchPaths = new();
@@ -38,7 +45,7 @@ public class TemplateManager
 
     public TemplateManager Fork()
     {
-        var child = new TemplateManager();
+        var child = new TemplateManager(_messages);
         child._templateSearchPaths.AddRange(_templateSearchPaths);
         foreach (var pair in _templates)
         {
@@ -68,7 +75,7 @@ public class TemplateManager
         {
             if (sureExists)
             {
-                s_logger.Error(MessageCatalog.Format("error.tmpl.search_path_not_exists", templateSearchPath));
+                s_logger.Error(_messages.Format("error.tmpl.search_path_not_exists", templateSearchPath));
             }
             return;
         }

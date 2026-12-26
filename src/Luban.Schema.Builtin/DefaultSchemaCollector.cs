@@ -31,6 +31,7 @@ public class DefaultSchemaCollector : SchemaCollectorBase
     private readonly EnvManager _options;
 
     public DefaultSchemaCollector(SchemaManager schema, EnvManager options)
+        : base(schema.Messages)
     {
         _schema = schema;
         _options = options;

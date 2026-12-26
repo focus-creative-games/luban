@@ -29,12 +29,27 @@ namespace Luban.Schema.Builtin;
 [BeanSchemaLoader("default")]
 public class BeanSchemaFromExcelHeaderLoader : IBeanSchemaLoader
 {
-    public RawBean Load(string fileName, string beanFullName, RawTable table)
+    private readonly MessageCatalog _messages;
+
+    public BeanSchemaFromExcelHeaderLoader()
+        : this(MessageCatalog.English) { }
+
+    public BeanSchemaFromExcelHeaderLoader(MessageCatalog messages)
     {
-        return LoadTableValueTypeDefineFromFile(fileName, beanFullName, table);
+        _messages = messages;
     }
 
-    public static RawBean LoadTableValueTypeDefineFromFile(string fileName, string valueTypeFullName, RawTable table)
+    public RawBean Load(string fileName, string beanFullName, RawTable table)
+    {
+        return LoadTableValueTypeDefineFromFile(fileName, beanFullName, table, _messages);
+    }
+
+    public static RawBean LoadTableValueTypeDefineFromFile(
+        string fileName,
+        string valueTypeFullName,
+        RawTable table,
+        MessageCatalog messages = null
+    )
     {
         var valueTypeNamespace = TypeUtil.GetNamespace(valueTypeFullName);
         string valueTypeName = TypeUtil.GetName(valueTypeFullName);
@@ -102,7 +117,7 @@ public class BeanSchemaFromExcelHeaderLoader : IBeanSchemaLoader
 
         using var inputStream = new FileStream(actualFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
 
-        var tableDefInfo = SheetLoadUtil.LoadSheetTableDefInfo(actualFile, sheetName, inputStream);
+        var tableDefInfo = SheetLoadUtil.LoadSheetTableDefInfo(actualFile, sheetName, inputStream, messages);
 
         foreach (var (name, f) in tableDefInfo.FieldInfos)
         {

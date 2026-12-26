@@ -109,9 +109,9 @@ public sealed class AgentResult
         };
     }
 
-    public static AgentResult Fail(string command, Exception e)
+    public static AgentResult Fail(string command, Exception e, MessageCatalog messages = null)
     {
-        var report = DiagnosticReport.FromException(e);
+        var report = DiagnosticReport.FromException(e, messages: messages);
         report.ExitCode = AgentExitCode.FromErrors(report.Errors);
         return FromReport(command, report);
     }

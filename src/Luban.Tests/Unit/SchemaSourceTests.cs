@@ -27,11 +27,6 @@ namespace Luban.Tests.Unit;
 
 public class SchemaSourceTests
 {
-    public SchemaSourceTests()
-    {
-        MessageCatalog.Init("en");
-    }
-
     [Fact]
     public void FromPath_ParsesSheetAndKeepsRelativeFile()
     {

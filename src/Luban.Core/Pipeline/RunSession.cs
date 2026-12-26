@@ -24,6 +24,7 @@ using Luban.CodeTarget;
 using Luban.CustomBehaviour;
 using Luban.DataLoader;
 using Luban.DataTarget;
+using Luban.Diagnostics;
 using Luban.L10N;
 using Luban.OutputSaver;
 using Luban.PostProcess;
@@ -46,7 +47,7 @@ public sealed class RunSession
 
     public IPipeline Pipeline { get; set; }
 
-    public Luban.Diagnostics.ValidationSession Validation { get; }
+    public ValidationSession Validation { get; }
     public Luban.Inspection.TextSourceFiles SourceFiles { get; }
 
     public CustomBehaviourManager CustomBehaviour { get; }
@@ -73,13 +74,13 @@ public sealed class RunSession
 
     public ValidatorManager Validators { get; }
 
-    private RunSession(Dictionary<string, string> options, RunSession parent = null)
+    private RunSession(Dictionary<string, string> options, RunSession parent = null, MessageCatalog messages = null)
     {
         SourceFiles = parent?.SourceFiles.Fork() ?? new();
         Env = new EnvManager(options ?? new Dictionary<string, string>());
-        Validation = new Luban.Diagnostics.ValidationSession(Env);
-        CustomBehaviour = parent?.CustomBehaviour.Fork() ?? new CustomBehaviourManager();
-        Templates = parent?.Templates.Fork() ?? new TemplateManager();
+        Validation = new ValidationSession(Env, parent?.Validation.Messages ?? messages);
+        CustomBehaviour = parent?.CustomBehaviour.Fork() ?? new CustomBehaviourManager(Validation.Messages);
+        Templates = parent?.Templates.Fork() ?? new TemplateManager(Validation.Messages);
         CodeFormat = new CodeFormatManager(CustomBehaviour);
         CodeTargets = new CodeTargetManager(CustomBehaviour);
         DataTargets = new DataTargetManager(CustomBehaviour);
@@ -100,18 +101,17 @@ public sealed class RunSession
         return child;
     }
 
-    public static RunSession Create(Dictionary<string, string> options)
-    {
-        return Create(options, scanPluginAssemblies: true);
-    }
-
     /// <param name="scanPluginAssemblies">
     /// When true, load extra Luban*.dll from the app directory before scanning.
     /// Already-loaded assemblies marked with <see cref="RegisterBehaviourAttribute"/> are always scanned.
     /// </param>
-    public static RunSession Create(Dictionary<string, string> options, bool scanPluginAssemblies)
+    public static RunSession Create(
+        Dictionary<string, string> options,
+        bool scanPluginAssemblies = true,
+        MessageCatalog messages = null
+    )
     {
-        var scope = new RunSession(options);
+        var scope = new RunSession(options, messages: messages);
         scope.Initialize(scanPluginAssemblies);
         return scope;
     }

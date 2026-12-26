@@ -42,6 +42,8 @@ public class SchemaManager
         _validators = validators;
     }
 
+    public MessageCatalog Messages => _validators.Messages;
+
     private readonly EnvManager _env;
     private readonly DataLoader.DataLoaderManager _loaders;
     private readonly Validator.ValidatorManager _validators;
@@ -108,7 +110,7 @@ public class SchemaManager
         {
             if (loader.Priority >= priority)
             {
-                s_logger.Warn(MessageCatalog.Format("warn.schema.loader_exists", type, priority, extName));
+                s_logger.Warn(Messages.Format("warn.schema.loader_exists", type, priority, extName));
                 return;
             }
         }
@@ -151,7 +153,7 @@ public class SchemaManager
 
     public IBeanSchemaLoader CreateBeanSchemaLoader(string type)
     {
-        return _behaviours.CreateBehaviour<IBeanSchemaLoader, BeanSchemaLoaderAttribute>(type, _env, this);
+        return _behaviours.CreateBehaviour<IBeanSchemaLoader, BeanSchemaLoaderAttribute>(type, _env, this, Messages);
     }
 
     public ITableImporter CreateTableImporter(string type, LubanConfig config)

@@ -66,7 +66,12 @@ public static class SheetLoadUtil
         }
     }
 
-    public static IEnumerable<RawSheet> LoadRawSheets(string rawUrl, string sheetName, Stream stream)
+    public static IEnumerable<RawSheet> LoadRawSheets(
+        string rawUrl,
+        string sheetName,
+        Stream stream,
+        MessageCatalog messages = null
+    )
     {
         s_logger.Trace("{filename} {sheet}", rawUrl, sheetName);
         string ext = Path.GetExtension(rawUrl);
@@ -79,7 +84,7 @@ public static class SheetLoadUtil
                     RawSheet sheet;
                     try
                     {
-                        sheet = ParseRawSheet(rawUrl, reader);
+                        sheet = ParseRawSheet(rawUrl, reader, messages ?? MessageCatalog.English);
                     }
                     catch (Exception e)
                     {
@@ -94,7 +99,7 @@ public static class SheetLoadUtil
         }
     }
 
-    private static RawSheet ParseRawSheet(string rawUrl, IExcelDataReader reader)
+    private static RawSheet ParseRawSheet(string rawUrl, IExcelDataReader reader, MessageCatalog messages)
     {
         bool orientRow;
 
@@ -102,8 +107,8 @@ public static class SheetLoadUtil
         {
             return null;
         }
-        var cells = ParseRawSheetContent(rawUrl, reader, orientRow, false);
-        ValidateTitles(rawUrl, cells);
+        var cells = ParseRawSheetContent(rawUrl, reader, orientRow, false, messages);
+        ValidateTitles(rawUrl, cells, messages);
         var title = ParseTitle(cells, reader.MergeCells, orientRow);
         cells.RemoveAll(c => IsNotDataRow(c));
         return new RawSheet()
@@ -127,7 +132,7 @@ public static class SheetLoadUtil
 
     private const char s_sep = '#';
 
-    private static void ValidateTitles(string rawUrl, List<List<Cell>> rows)
+    private static void ValidateTitles(string rawUrl, List<List<Cell>> rows, MessageCatalog messages)
     {
         foreach (var row in rows)
         {
@@ -152,7 +157,7 @@ public static class SheetLoadUtil
             {
                 if (!s_knownSpecialTags.Contains(tag))
                 {
-                    s_logger.Error(MessageCatalog.Format("warn.excel.unknown_row_tag", rawUrl, rowTag, tag));
+                    s_logger.Error(messages.Format("warn.excel.unknown_row_tag", rawUrl, rowTag, tag));
                 }
             }
         }
@@ -583,7 +588,8 @@ public static class SheetLoadUtil
         string rawUrl,
         IExcelDataReader reader,
         bool orientRow,
-        bool headerOnly
+        bool headerOnly,
+        MessageCatalog messages
     )
     {
         // TODO 优化性能
@@ -618,7 +624,7 @@ public static class SheetLoadUtil
                 if (emptyRowCount == maxEmptyRowCount)
                 {
                     s_logger.Warn(
-                        MessageCatalog.Format("warn.excel.too_many_empty_rows", rawUrl, reader.Name, maxEmptyRowCount)
+                        messages.Format("warn.excel.too_many_empty_rows", rawUrl, reader.Name, maxEmptyRowCount)
                     );
                 }
             }
@@ -657,7 +663,12 @@ public static class SheetLoadUtil
         return finalRows;
     }
 
-    public static RawSheetTableDefInfo LoadSheetTableDefInfo(string rawUrl, string sheetName, Stream stream)
+    public static RawSheetTableDefInfo LoadSheetTableDefInfo(
+        string rawUrl,
+        string sheetName,
+        Stream stream,
+        MessageCatalog messages = null
+    )
     {
         s_logger.Trace("{filename} {sheet}", rawUrl, sheetName);
         string ext = Path.GetExtension(rawUrl);
@@ -669,7 +680,7 @@ public static class SheetLoadUtil
                 {
                     try
                     {
-                        var tableDefInfo = ParseSheetTableDefInfo(rawUrl, reader);
+                        var tableDefInfo = ParseSheetTableDefInfo(rawUrl, reader, messages ?? MessageCatalog.English);
                         if (tableDefInfo != null)
                         {
                             return tableDefInfo;
@@ -685,7 +696,11 @@ public static class SheetLoadUtil
         throw new LubanException("error.excel.no_table_def", rawUrl, sheetName);
     }
 
-    private static RawSheetTableDefInfo ParseSheetTableDefInfo(string rawUrl, IExcelDataReader reader)
+    private static RawSheetTableDefInfo ParseSheetTableDefInfo(
+        string rawUrl,
+        IExcelDataReader reader,
+        MessageCatalog messages
+    )
     {
         bool orientRow;
 
@@ -693,7 +708,7 @@ public static class SheetLoadUtil
         {
             return null;
         }
-        var cells = ParseRawSheetContent(rawUrl, reader, orientRow, true);
+        var cells = ParseRawSheetContent(rawUrl, reader, orientRow, true, messages);
         var title = ParseTitle(cells, reader.MergeCells, orientRow);
 
         int typeRowIndex = cells.FindIndex(IsTypeRow);

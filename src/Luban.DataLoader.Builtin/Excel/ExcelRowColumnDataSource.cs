@@ -35,6 +35,16 @@ namespace Luban.DataLoader.Builtin.Excel;
 [DataLoader("tsv")]
 public class ExcelRowColumnDataSource : DataLoaderBase
 {
+    private readonly MessageCatalog _messages;
+
+    public ExcelRowColumnDataSource()
+        : this(MessageCatalog.English) { }
+
+    public ExcelRowColumnDataSource(MessageCatalog messages)
+    {
+        _messages = messages;
+    }
+
     private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
 
     private readonly List<RowColumnSheet> _sheets = new();
@@ -44,7 +54,7 @@ public class ExcelRowColumnDataSource : DataLoaderBase
         s_logger.Trace("{} {}", rawUrl, sheetName);
         RawUrl = rawUrl;
 
-        foreach (RawSheet rawSheet in SheetLoadUtil.LoadRawSheets(rawUrl, sheetName, stream))
+        foreach (RawSheet rawSheet in SheetLoadUtil.LoadRawSheets(rawUrl, sheetName, stream, _messages))
         {
             var sheet = new RowColumnSheet(rawUrl, rawSheet.SheetName);
             sheet.Load(rawSheet);
@@ -66,7 +76,7 @@ public class ExcelRowColumnDataSource : DataLoaderBase
 
     public RawSheetTableDefInfo LoadTableDefInfo(string rawUrl, string sheetName, Stream stream)
     {
-        return SheetLoadUtil.LoadSheetTableDefInfo(rawUrl, sheetName, stream);
+        return SheetLoadUtil.LoadSheetTableDefInfo(rawUrl, sheetName, stream, _messages);
     }
 
     public override List<Record> ReadMulti(TBean type)

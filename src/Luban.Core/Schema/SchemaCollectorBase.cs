@@ -42,6 +42,13 @@ public abstract class SchemaCollectorBase : ISchemaCollector
 
     protected IReadOnlyDictionary<string, string> Variants => _variants;
 
+    private readonly MessageCatalog _messages;
+
+    protected SchemaCollectorBase(MessageCatalog messages = null)
+    {
+        _messages = messages ?? MessageCatalog.English;
+    }
+
     public abstract void Load(LubanConfig config);
 
     public abstract RawAssembly CreateRawAssembly();
@@ -57,7 +64,7 @@ public abstract class SchemaCollectorBase : ISchemaCollector
     /// </summary>
     protected void ResolveTableVariants()
     {
-        var resolved = TableVariantResolver.Resolve(_tables, _variants);
+        var resolved = TableVariantResolver.Resolve(_tables, _variants, _messages);
         _tables.Clear();
         _tables.AddRange(resolved);
     }
@@ -124,9 +131,7 @@ public abstract class SchemaCollectorBase : ISchemaCollector
         {
             if (_constAliases.ContainsKey(name))
             {
-                s_logger.Warn(
-                    MessageCatalog.Format("warn.schema.duplicate_const_alias", name, _constAliases[name], alias)
-                );
+                s_logger.Warn(_messages.Format("warn.schema.duplicate_const_alias", name, _constAliases[name], alias));
             }
             _constAliases[name] = alias;
         }

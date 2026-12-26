@@ -65,5 +65,8 @@ replace scope entry/static manager access with the supplied session's factory me
 
 Run `python tests/scripts/check-runtime-dependencies.py` to reject ambient APIs and
 thread-local execution state. Allocation-only byte-buffer pools and third-party runtime
-support sources are excluded. Logging/localization startup and immutable helper caches
-are separate from execution state and keep their existing process-level behavior.
+support sources are excluded. Logging setup remains host-owned. Pass `messages: new MessageCatalog("zh")` to
+`RunSession.Create` to select a language. Children inherit the immutable catalog. Standalone
+exceptions use English. Render their keys and arguments through `session.Validation.Report(error)`
+for localized diagnostics. Loader, bean schema loader and text editor constructors may request
+a `MessageCatalog`. Watch notifications belong to each CLI watch loop.

@@ -224,6 +224,6 @@ public class DataLoaderManager
 
     public IDataLoader CreateDataLoader(string loaderName)
     {
-        return _behaviours.CreateBehaviour<IDataLoader, DataLoaderAttribute>(loaderName);
+        return _behaviours.CreateBehaviour<IDataLoader, DataLoaderAttribute>(loaderName, _validation.Messages);
     }
 }

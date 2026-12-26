@@ -120,7 +120,12 @@ public class DefField
             else
             {
                 s_logger.Warn(
-                    MessageCatalog.Format("warn.def.field.variant_not_set", HostType.FullName, Name, variantKey)
+                    Assembly.Validators.Messages.Format(
+                        "warn.def.field.variant_not_set",
+                        HostType.FullName,
+                        Name,
+                        variantKey
+                    )
                 );
             }
         }

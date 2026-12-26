@@ -153,6 +153,7 @@ internal static class Program
         Console.OutputEncoding = Encoding.UTF8;
         Console.InputEncoding = Encoding.UTF8;
         string mode = null;
+        MessageCatalog messages = null;
         try
         {
             if (args.Length == 0 || args.Contains("--help") || args.Contains("-h"))
@@ -175,7 +176,7 @@ internal static class Program
             mode = (opts.Mode ?? opts.PositionalMode)?.Trim().ToLowerInvariant();
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
             LogManager.Setup().LoadConfigurationFromFile(opts.LogConfig);
-            MessageCatalog.Init(opts.Locale);
+            messages = new MessageCatalog(opts.Locale);
             if (mode == null || !s_modes.Contains(mode))
             {
                 throw DataInspection.Usage($"Expected mode: {string.Join('|', s_modes.OrderBy(n => n))}");
@@ -203,7 +204,7 @@ internal static class Program
                 throw DataInspection.Usage("--conf is required");
             }
 
-            Run(opts, mode);
+            Run(opts, mode, messages);
         }
         catch (JsonException e)
         {
@@ -211,7 +212,7 @@ internal static class Program
         }
         catch (Exception e)
         {
-            Exit(AgentResult.Fail(mode, e));
+            Exit(AgentResult.Fail(mode, e, messages));
         }
     }
 
@@ -391,7 +392,7 @@ internal static class Program
             },
         };
 
-    private static void Run(Options opts, string mode)
+    private static void Run(Options opts, string mode, MessageCatalog messages)
     {
         var config = new GlobalConfigLoader().Load(Path.GetFullPath(opts.ConfigFile));
         if (mode == "profiles")
@@ -477,7 +478,7 @@ internal static class Program
             Variants = settings.Variants ?? new(),
             TimeZone = settings.TimeZone,
         };
-        var scope = RunSession.Create(xargs);
+        var scope = RunSession.Create(xargs, messages: messages);
         scope.Config = config;
         foreach (var dir in opts.CustomTemplateDirs ?? Array.Empty<string>())
         {

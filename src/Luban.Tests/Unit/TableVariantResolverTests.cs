@@ -9,11 +9,6 @@ namespace Luban.Tests.Unit;
 
 public class TableVariantResolverTests
 {
-    public TableVariantResolverTests()
-    {
-        MessageCatalog.Init("en");
-    }
-
     private static RawTable T(string name, string variant = null, string input = "a.json", string valueType = "Item")
     {
         return new RawTable

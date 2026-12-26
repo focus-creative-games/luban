@@ -194,7 +194,8 @@ public static class RecordEditor
                 if (
                     !scope.CustomBehaviour.TryCreateBehaviour<ITextDataEditor, TextDataEditorAttribute>(
                         format,
-                        out var editor
+                        out var editor,
+                        scope.Validation.Messages
                     )
                 )
                 {

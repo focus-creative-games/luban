@@ -32,8 +32,11 @@ public class TextKeyToValueTransformer : DataTransfomerBase, IDataFuncVisitor2<D
 
     private readonly ITextProvider _provider;
 
-    public TextKeyToValueTransformer(ITextProvider provider)
+    private readonly MessageCatalog _messages;
+
+    public TextKeyToValueTransformer(ITextProvider provider, MessageCatalog messages)
     {
+        _messages = messages;
         _provider = provider;
     }
 
@@ -47,7 +50,7 @@ public class TextKeyToValueTransformer : DataTransfomerBase, IDataFuncVisitor2<D
         {
             return DString.ValueOf(type, text);
         }
-        s_logger.Error(MessageCatalog.Format("error.l10n.missing_text", data.Value));
+        s_logger.Error(_messages.Format("error.l10n.missing_text", data.Value));
         //_provider.AddUnknownKey(data.Value);
         return data;
     }

@@ -26,6 +26,13 @@ namespace Luban.CustomBehaviour;
 
 public class CustomBehaviourManager
 {
+    private readonly MessageCatalog _messages;
+
+    public CustomBehaviourManager(MessageCatalog messages = null)
+    {
+        _messages = messages ?? MessageCatalog.English;
+    }
+
     private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
 
     private class BehaviourInfo
@@ -39,7 +46,7 @@ public class CustomBehaviourManager
 
     public CustomBehaviourManager Fork()
     {
-        var result = new CustomBehaviourManager();
+        var result = new CustomBehaviourManager(_messages);
         foreach (var pair in _behaviourCreators)
         {
             result._behaviourCreators.Add(pair.Key, pair.Value);
@@ -85,7 +92,7 @@ public class CustomBehaviourManager
         {
             if (bi.Priority >= priority)
             {
-                s_logger.Warn(MessageCatalog.Format("warn.behaviour.ignored", type, name, priority));
+                s_logger.Warn(_messages.Format("warn.behaviour.ignored", type, name, priority));
                 return;
             }
             s_logger.Debug(

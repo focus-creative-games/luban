@@ -19,40 +19,40 @@
 // SOFTWARE.
 
 using System.Globalization;
-using System.Reflection;
 using System.Text.Json;
 using NLog;
 
 namespace Luban.Diagnostics;
 
-public static class MessageCatalog
+public sealed class MessageCatalog
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-    private static readonly Dictionary<string, Dictionary<string, string>> s_catalogs = new(StringComparer.Ordinal);
-    private static Dictionary<string, string> s_current = new(StringComparer.Ordinal);
-    private static string s_locale = "en";
-    private static string s_unknownLocale;
-    private static bool s_loaded;
+    private static readonly Dictionary<string, string> s_en = LoadResource("en");
+    private static readonly Dictionary<string, string> s_zh = LoadResource("zh");
+    public static MessageCatalog English { get; } = new("en");
 
-    public static string Locale => s_locale;
+    private readonly Dictionary<string, string> _messages;
+    public string Locale { get; }
 
-    public static void Init(string locale)
+    static MessageCatalog()
     {
-        EnsureLoaded();
-        s_locale = ResolveLocale(locale, out s_unknownLocale);
-        s_current = s_catalogs[s_locale];
         ValidateKeyParity();
-        if (s_unknownLocale != null)
+    }
+
+    public MessageCatalog(string locale)
+    {
+        Locale = ResolveLocale(locale, out string unknown);
+        _messages = Locale == "zh" ? s_zh : s_en;
+        if (unknown != null)
         {
-            s_logger.Warn(Format("warn.cli.unknown_locale", s_unknownLocale, s_locale));
+            s_logger.Warn(Format("warn.cli.unknown_locale", unknown, Locale));
         }
     }
 
-    public static string Format(string key, params object[] args)
+    public string Format(string key, params object[] args)
     {
-        EnsureLoaded();
-        if (!s_current.TryGetValue(key, out var template))
+        if (!_messages.TryGetValue(key, out var template))
         {
             if (args == null || args.Length == 0)
             {
@@ -73,28 +73,6 @@ public static class MessageCatalog
         catch (FormatException)
         {
             return $"{key}: {string.Join(", ", args)}";
-        }
-    }
-
-    private static void EnsureLoaded()
-    {
-        if (s_loaded)
-        {
-            return;
-        }
-
-        lock (s_catalogs)
-        {
-            if (s_loaded)
-            {
-                return;
-            }
-
-            s_catalogs["en"] = LoadResource("en");
-            s_catalogs["zh"] = LoadResource("zh");
-            s_locale = ResolveLocale(null, out _);
-            s_current = s_catalogs[s_locale];
-            s_loaded = true;
         }
     }
 
@@ -141,16 +119,11 @@ public static class MessageCatalog
 
     private static void ValidateKeyParity()
     {
-        if (!s_catalogs.TryGetValue("en", out var en) || !s_catalogs.TryGetValue("zh", out var zh))
-        {
-            return;
-        }
-
-        foreach (var key in en.Keys.Except(zh.Keys))
+        foreach (var key in s_en.Keys.Except(s_zh.Keys))
         {
             s_logger.Warn("message key '{0}' exists in en but missing in zh", key);
         }
-        foreach (var key in zh.Keys.Except(en.Keys))
+        foreach (var key in s_zh.Keys.Except(s_en.Keys))
         {
             s_logger.Warn("message key '{0}' exists in zh but missing in en", key);
         }

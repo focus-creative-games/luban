@@ -80,7 +80,7 @@ public class DataValidatorContext
 
     public void Fail(IDataValidator validator, DType value, string code, object expected, params object[] messageArgs)
     {
-        var message = MessageCatalog.Format(code, messageArgs);
+        var message = Validation.Messages.Format(code, messageArgs);
         s_logger.Error(message);
         Validation.Add(CreateDiagnostic(validator, value, code, message, expected));
     }

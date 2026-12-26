@@ -99,7 +99,13 @@ public sealed class ValidationSession
     private bool _hasTextProvider;
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _warnings = new();
 
-    public ValidationSession(EnvManager env) => _env = env ?? throw new ArgumentNullException(nameof(env));
+    public MessageCatalog Messages { get; }
+
+    public ValidationSession(EnvManager env, MessageCatalog messages = null)
+    {
+        _env = env ?? throw new ArgumentNullException(nameof(env));
+        Messages = messages ?? MessageCatalog.English;
+    }
 
     public bool FirstWarning(string key) => _warnings.TryAdd(key, 0);
 
@@ -478,7 +484,7 @@ public sealed class ValidationSession
         {
             if (exception != null)
             {
-                foreach (var item in DiagnosticReport.FromException(exception).Errors)
+                foreach (var item in DiagnosticReport.FromException(exception, messages: Messages).Errors)
                 {
                     Add(item);
                 }

@@ -32,7 +32,11 @@ public static class TableVariantResolver
 {
     private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
 
-    public static List<RawTable> Resolve(IReadOnlyList<RawTable> tables, Dictionary<string, string> variants)
+    public static List<RawTable> Resolve(
+        IReadOnlyList<RawTable> tables,
+        Dictionary<string, string> variants,
+        MessageCatalog messages = null
+    )
     {
         variants ??= new Dictionary<string, string>();
 
@@ -53,12 +57,17 @@ public static class TableVariantResolver
         var result = new List<RawTable>(order.Count);
         foreach (string fullName in order)
         {
-            result.Add(ResolveGroup(fullName, groups[fullName], variants));
+            result.Add(ResolveGroup(fullName, groups[fullName], variants, messages ?? MessageCatalog.English));
         }
         return result;
     }
 
-    private static RawTable ResolveGroup(string fullName, List<RawTable> group, Dictionary<string, string> variants)
+    private static RawTable ResolveGroup(
+        string fullName,
+        List<RawTable> group,
+        Dictionary<string, string> variants,
+        MessageCatalog messages
+    )
     {
         RawTable fallback = null;
         var byVariant = new Dictionary<string, RawTable>();
@@ -116,11 +125,11 @@ public static class TableVariantResolver
         {
             if (string.IsNullOrEmpty(selected))
             {
-                s_logger.Warn(MessageCatalog.Format("warn.def.table.variant_not_set", fullName));
+                s_logger.Warn(messages.Format("warn.def.table.variant_not_set", fullName));
             }
             else
             {
-                s_logger.Warn(MessageCatalog.Format("warn.def.table.variant_fallback", fullName, selected));
+                s_logger.Warn(messages.Format("warn.def.table.variant_fallback", fullName, selected));
             }
             fallback.CurrentVariant = "";
             return fallback;

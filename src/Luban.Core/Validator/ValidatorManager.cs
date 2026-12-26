@@ -39,6 +39,8 @@ public class ValidatorManager
     private readonly EnvManager _env;
     private readonly Diagnostics.ValidationSession _validation;
 
+    internal Diagnostics.MessageCatalog Messages => _validation.Messages;
+
     public void Init() { }
 
     public void InitValidatorsRecursive(TType type)

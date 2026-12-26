@@ -1,5 +1,6 @@
 using Luban.DataLoader.Builtin.Excel;
 using Luban.Defs;
+using Luban.Diagnostics;
 using Luban.Inspection;
 using Luban.Types;
 
@@ -9,6 +10,16 @@ namespace Luban.DataLoader.Builtin.Editing;
 [TextDataEditor("tsv")]
 public sealed class CsvTextEditor : ITextDataEditor
 {
+    private readonly MessageCatalog _messages;
+
+    public CsvTextEditor()
+        : this(MessageCatalog.English) { }
+
+    public CsvTextEditor(MessageCatalog messages)
+    {
+        _messages = messages;
+    }
+
     private sealed record CsvCell(string Value, int Start, int End);
 
     private sealed record CsvRow(List<CsvCell> Cells, int Start, int End);
@@ -42,7 +53,7 @@ public sealed class CsvTextEditor : ITextDataEditor
         RawSheet sheet;
         using (var stream = new MemoryStream(original))
         {
-            sheet = SheetLoadUtil.LoadRawSheets(file, mutations[0].Origin.Selector, stream).Single();
+            sheet = SheetLoadUtil.LoadRawSheets(file, mutations[0].Origin.Selector, stream, _messages).Single();
         }
 
         if (sheet.Title.HierarchyMultiRows)

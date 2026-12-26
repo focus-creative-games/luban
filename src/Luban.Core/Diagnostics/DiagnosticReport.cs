@@ -51,10 +51,10 @@ public sealed class DiagnosticReport
 
     public string ToJson() => JsonSerializer.Serialize(this, s_options);
 
-    public static DiagnosticReport FromException(Exception e, int exitCode = 1)
+    public static DiagnosticReport FromException(Exception e, int exitCode = 1, MessageCatalog messages = null)
     {
         var report = new DiagnosticReport { Ok = false, ExitCode = exitCode };
-        Collect(e, report.Errors);
+        Collect(e, report.Errors, messages ?? MessageCatalog.English);
         if (report.Errors.Count == 0)
         {
             report.Errors.Add(new DiagnosticItem { Category = "unknown", Message = e.Message });
@@ -76,13 +76,13 @@ public sealed class DiagnosticReport
                 {
                     Category = "validation",
                     Code = "error.cli.validation_fail",
-                    Message = message ?? MessageCatalog.Format("error.cli.validation_fail"),
+                    Message = message ?? MessageCatalog.English.Format("error.cli.validation_fail"),
                 },
             },
         };
     }
 
-    private static void Collect(Exception e, List<DiagnosticItem> items)
+    private static void Collect(Exception e, List<DiagnosticItem> items, MessageCatalog messages)
     {
         if (e == null)
         {
@@ -93,7 +93,7 @@ public sealed class DiagnosticReport
         {
             foreach (var inner in aggregate.Flatten().InnerExceptions)
             {
-                Collect(inner, items);
+                Collect(inner, items, messages);
             }
 
             return;
@@ -133,7 +133,7 @@ public sealed class DiagnosticReport
                         : GuessCategory(le.MessageKey) == "schema" ? "schema"
                         : null,
                     Code = le.MessageKey,
-                    Message = le.Message,
+                    Message = messages.Format(le.MessageKey, le.Args),
                     File = le.SchemaOrigin?.File,
                     Location = le.SchemaOrigin?.Sheet,
                     Args = le.Args is { Length: > 0 } ? le.Args.Select(a => a?.ToString()).ToList() : null,
@@ -141,14 +141,14 @@ public sealed class DiagnosticReport
             );
             if (e.InnerException != null)
             {
-                Collect(e.InnerException, items);
+                Collect(e.InnerException, items, messages);
             }
             return;
         }
 
         if (e.InnerException != null)
         {
-            Collect(e.InnerException, items);
+            Collect(e.InnerException, items, messages);
             if (items.Count > 0)
             {
                 return;

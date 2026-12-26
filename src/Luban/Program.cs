@@ -131,34 +131,31 @@ internal static class Program
     {
         CommandOptions opts = ParseArgs(args);
         SetupApp(opts);
+        var messages = new MessageCatalog(opts.Locale);
 
         if (opts.WatchDirs != null && opts.WatchDirs.Any())
         {
-            RunLoop(opts, opts.WatchDirs);
+            RunLoop(opts, messages);
         }
         else
         {
-            RunOnce(opts);
+            RunGeneration(opts, messages, true);
         }
     }
 
-    private static void RunOnce(CommandOptions opts)
+    private static void RunLoop(CommandOptions opts, MessageCatalog messages)
     {
-        RunGeneration(opts, true);
-    }
-
-    private static volatile bool s_anyChange = false;
-
-    private static void RunLoop(CommandOptions opts, IEnumerable<string> watchDirs)
-    {
-        var watcher = new DirectoryWatcher(opts.WatchDirs.ToArray(), () => s_anyChange = true);
-        s_anyChange = true;
+        int pending = 1;
+        using var watcher = new DirectoryWatcher(
+            opts.WatchDirs.ToArray(),
+            () => Interlocked.Exchange(ref pending, 1),
+            messages
+        );
         while (true)
         {
-            if (s_anyChange)
+            if (Interlocked.Exchange(ref pending, 0) != 0)
             {
-                s_anyChange = false;
-                RunGeneration(opts, false);
+                RunGeneration(opts, messages, false);
             }
             Thread.Sleep(1000);
         }
@@ -192,7 +189,7 @@ internal static class Program
         }
     }
 
-    private static void RunGeneration(CommandOptions opts, bool exitOnError)
+    private static void RunGeneration(CommandOptions opts, MessageCatalog messages, bool exitOnError)
     {
         ValidationSession validation = null;
         try
@@ -219,7 +216,7 @@ internal static class Program
                 xargs["validation.maxDiagnostics"] = opts.MaxDiagnostics.Value.ToString();
             }
 
-            var scope = RunSession.Create(xargs);
+            var scope = RunSession.Create(xargs, messages: messages);
             {
                 scope.Config = config;
                 AddCustomTemplateDirs(scope.Templates, opts.CustomTemplateDirs);
@@ -261,12 +258,15 @@ internal static class Program
         {
             if (UseJsonErrors(opts))
             {
-                EmitErrorReport(validation?.Report(e, 1) ?? DiagnosticReport.FromException(e), opts);
+                EmitErrorReport(
+                    validation?.Report(e, 1) ?? DiagnosticReport.FromException(e, messages: messages),
+                    opts
+                );
             }
             else
             {
-                PrettyPrintException(e);
-                s_logger.Error(MessageCatalog.Format("error.cli.run_failed"));
+                PrettyPrintException(e, messages);
+                s_logger.Error(messages.Format("error.cli.run_failed"));
             }
             if (exitOnError)
             {
@@ -275,22 +275,25 @@ internal static class Program
         }
     }
 
-    private static void PrettyPrintException(Exception e)
+    private static void PrettyPrintException(Exception e, MessageCatalog messages)
     {
         if (TryExtractDataCreateException(e, out var dce))
         {
             s_logger.Error("=======================================================================");
-            s_logger.Error(MessageCatalog.Format("error.data.parse_failed"));
-            s_logger.Error(MessageCatalog.Format("error.data.parse_file", dce.OriginDataLocation));
-            s_logger.Error(MessageCatalog.Format("error.data.parse_location", dce.DataLocationInFile));
-            s_logger.Error(MessageCatalog.Format("error.data.parse_err", dce.OriginErrorMsg));
-            s_logger.Error(MessageCatalog.Format("error.data.parse_field", dce.VariableFullPathStr));
+            s_logger.Error(messages.Format("error.data.parse_failed"));
+            s_logger.Error(messages.Format("error.data.parse_file", dce.OriginDataLocation));
+            s_logger.Error(messages.Format("error.data.parse_location", dce.DataLocationInFile));
+            s_logger.Error(messages.Format("error.data.parse_err", dce.OriginErrorMsg));
+            s_logger.Error(messages.Format("error.data.parse_field", dce.VariableFullPathStr));
             s_logger.Error("=======================================================================");
             return;
         }
         do
         {
-            s_logger.Error("===> {}", e.Message);
+            s_logger.Error(
+                "===> {}",
+                e is LubanException error ? messages.Format(error.MessageKey, error.Args) : e.Message
+            );
             if (e is LubanException { SchemaOrigin: not null } le)
             {
                 if (!string.IsNullOrEmpty(le.SchemaOrigin.File))
@@ -458,7 +461,6 @@ internal static class Program
 
         NLog.LogManager.Setup().LoadConfigurationFromFile(opts.LogConfig);
         s_logger = LogManager.GetCurrentClassLogger();
-        MessageCatalog.Init(opts.Locale);
         PrintCopyRight();
     }
 

@@ -186,13 +186,13 @@ public class DefaultTextProvider : ITextProvider
                     string value = _convertTextKeyToValue ? ((DString)data.GetField(_ValueFieldName)).Value : key;
                     if (string.IsNullOrEmpty(key))
                     {
-                        s_logger.Error(MessageCatalog.Format("error.l10n.empty_key", atomFile, key));
+                        s_logger.Error(_data.Validation.Messages.Format("error.l10n.empty_key", atomFile, key));
                         ReportInvalidKey(r, key, "error.l10n.empty_key", atomFile);
                         continue;
                     }
                     if (!_texts.TryAdd(key, value))
                     {
-                        s_logger.Error(MessageCatalog.Format("error.l10n.duplicate_key", atomFile, key));
+                        s_logger.Error(_data.Validation.Messages.Format("error.l10n.duplicate_key", atomFile, key));
                         ReportInvalidKey(r, key, "error.l10n.duplicate_key", atomFile);
                     }
                 }
@@ -214,7 +214,7 @@ public class DefaultTextProvider : ITextProvider
                 Category = "validation",
                 Rule = "text",
                 Code = code,
-                Message = MessageCatalog.Format(code, file, key),
+                Message = _data.Validation.Messages.Format(code, file, key),
                 FieldPath = _keyFieldName,
                 ActualValue = key,
                 Expected = new { nonEmpty = true, unique = true },
@@ -229,7 +229,7 @@ public class DefaultTextProvider : ITextProvider
     {
         if (_convertTextKeyToValue)
         {
-            var trans = new TextKeyToValueTransformer(this);
+            var trans = new TextKeyToValueTransformer(this, _data.Validation.Messages);
             foreach (var table in _data.Tables)
             {
                 foreach (var record in _data.GetTableAllDataList(table))

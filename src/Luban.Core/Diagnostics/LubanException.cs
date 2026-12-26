@@ -34,14 +34,14 @@ public class LubanException : Exception
     public DiagnosticItem Diagnostic { get; set; }
 
     public LubanException(string messageKey, params object[] args)
-        : base(MessageCatalog.Format(messageKey, args))
+        : base(MessageCatalog.English.Format(messageKey, args))
     {
         MessageKey = messageKey;
         Args = args ?? Array.Empty<object>();
     }
 
     public LubanException(SchemaSource schemaOrigin, string messageKey, params object[] args)
-        : base(MessageCatalog.Format(messageKey, args))
+        : base(MessageCatalog.English.Format(messageKey, args))
     {
         MessageKey = messageKey;
         Args = args ?? Array.Empty<object>();
@@ -49,14 +49,14 @@ public class LubanException : Exception
     }
 
     public LubanException(Exception innerException, string messageKey, params object[] args)
-        : base(MessageCatalog.Format(messageKey, args), innerException)
+        : base(MessageCatalog.English.Format(messageKey, args), innerException)
     {
         MessageKey = messageKey;
         Args = args ?? Array.Empty<object>();
     }
 
     public LubanException(Exception innerException, SchemaSource schemaOrigin, string messageKey, params object[] args)
-        : base(MessageCatalog.Format(messageKey, args), innerException)
+        : base(MessageCatalog.English.Format(messageKey, args), innerException)
     {
         MessageKey = messageKey;
         Args = args ?? Array.Empty<object>();

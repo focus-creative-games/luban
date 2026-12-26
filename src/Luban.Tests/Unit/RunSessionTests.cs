@@ -112,6 +112,32 @@ public class RunSessionTests
     }
 
     [Fact]
+    public async Task ParallelReportsUseTheSessionLanguageIncludingChildSessions()
+    {
+        var error = new AggregateException(new LubanException("error.cli.validation_fail"));
+        var en = RunSession.Create(new(), false, new MessageCatalog("en-US"));
+        var zh = RunSession.Create(new(), false, new MessageCatalog("zh-CN"));
+        await Task.WhenAll(
+            new[] { en, zh }.Select(session =>
+                Task.Run(() =>
+                {
+                    var child = session.CreateChild();
+                    Assert.Same(session.Validation.Messages, child.Validation.Messages);
+                    var report = child.Validation.Report(error);
+                    Assert.Equal(
+                        session.Validation.Messages.Format("error.cli.validation_fail"),
+                        report.Errors.Single().Message
+                    );
+                })
+            )
+        );
+        Assert.NotEqual(
+            en.Validation.Report(error).Errors.Single().Message,
+            zh.Validation.Report(error).Errors.Single().Message
+        );
+    }
+
+    [Fact]
     public void OptionsAreCopiedAtTheExecutionBoundary()
     {
         var values = new Dictionary<string, string> { ["value"] = "original" };

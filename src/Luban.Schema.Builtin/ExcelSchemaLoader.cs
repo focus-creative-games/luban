@@ -177,10 +177,10 @@ public class ExcelSchemaLoader : SchemaLoaderBase
         ;
     }
 
-    private static bool ExcelSheetHasColumn(string actualFile, string sheetName, string columnName)
+    private bool ExcelSheetHasColumn(string actualFile, string sheetName, string columnName)
     {
         using var fs = new FileStream(actualFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-        foreach (var sheet in SheetLoadUtil.LoadRawSheets(actualFile, sheetName, fs))
+        foreach (var sheet in SheetLoadUtil.LoadRawSheets(actualFile, sheetName, fs, _schema.Messages))
         {
             return sheet.Title != null && sheet.Title.SubTitles.ContainsKey(columnName);
         }

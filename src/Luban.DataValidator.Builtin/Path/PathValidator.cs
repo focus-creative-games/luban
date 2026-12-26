@@ -52,7 +52,7 @@ public class PathValidator : DataValidatorBase
             string key = $"{BuiltinOptionNames.PathValidatorFamily}.{BuiltinOptionNames.PathValidatorRootDir}";
             if (validation.FirstWarning(key))
             {
-                s_logger.Warn(MessageCatalog.Format("warn.validator.path.disabled", key));
+                s_logger.Warn(validation.Messages.Format("warn.validator.path.disabled", key));
             }
         }
     }
