@@ -283,6 +283,88 @@ public class RunSessionTests
         });
     }
 
+    [Fact]
+    public void PreviewRebindsConstructorInjectedValidatorSessions()
+    {
+        using var workspace = new TempWorkspace();
+        string fixture = TestPaths.Fixture("validators/range/pass");
+        Directory.CreateDirectory(Path.Combine(workspace.Root, "Defines"));
+        Directory.CreateDirectory(Path.Combine(workspace.Root, "Data"));
+        File.Copy(Path.Combine(fixture, "luban.conf"), Path.Combine(workspace.Root, "luban.conf"));
+        File.Copy(Path.Combine(fixture, "Data", "row.json"), Path.Combine(workspace.Root, "Data", "row.json"));
+        string schema = File.ReadAllText(Path.Combine(fixture, "Defines", "schema.xml"));
+        File.WriteAllText(
+            Path.Combine(workspace.Root, "Defines", "schema.xml"),
+            schema.Replace("range=[1,100]", "session-probe=1")
+        );
+        var config = new GlobalConfigLoader().Load(Path.Combine(workspace.Root, "luban.conf"));
+        var session = RunSession.Create(new(), false);
+        session.CustomBehaviour.RegisterBehaviour(
+            typeof(Validator.ValidatorAttribute),
+            "session-probe",
+            0,
+            dependencies => PluginActivator.Create(typeof(SessionProbeValidator), dependencies)
+        );
+        var args = new PipelineArguments
+        {
+            Config = config,
+            Target = "server",
+            SchemaCollector = "default",
+            OutputTables = new(),
+            IncludeTags = new(),
+            ExcludeTags = new(),
+        };
+        session.Validation.Start(args);
+        var data = Schema.SchemaCompilation.Compile(args, session);
+        session.Validation.SchemaReady(data);
+        data.LoadDatas();
+        new Validator.DataValidatorContext(data).ValidateTables(data.Tables);
+        session.Validation.Complete();
+        string before = JsonSerializer.Serialize(session.Validation.Report());
+        var baseline = DataInspection.Capture(data, session.Validation.Scope);
+        var preview = ChangePreview.Run(
+            session,
+            data,
+            args,
+            baseline,
+            session.Validation.Report().Validation,
+            new[]
+            {
+                new ProposedChange
+                {
+                    Table = "TbRow",
+                    Key = JsonValue.Create(1),
+                    Path = "/hp",
+                    Value = JsonValue.Create(20),
+                },
+            }
+        );
+        Assert.False(preview.Report.Ok);
+        Assert.Contains(preview.Report.Errors, error => error.Code == "test.session_probe");
+        Assert.Equal(before, JsonSerializer.Serialize(session.Validation.Report()));
+    }
+
+    [Validator.Validator("session-probe")]
+    public sealed class SessionProbeValidator : Validator.DataValidatorBase
+    {
+        private readonly ValidationSession _validation;
+
+        public SessionProbeValidator(ValidationSession validation) => _validation = validation;
+
+        public override void Compile(DefField field, TType type) { }
+
+        public override void Validate(Validator.DataValidatorContext context, TType type, Datas.DType value) =>
+            _validation.Add(
+                new DiagnosticItem
+                {
+                    Category = "validation",
+                    Rule = "session-probe",
+                    Code = "test.session_probe",
+                    Message = "Bound to this execution",
+                }
+            );
+    }
+
     public sealed class InjectedPlugin
     {
         public EnvManager Options { get; }

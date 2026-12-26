@@ -78,7 +78,17 @@ public static class ChangePreview
         Exception failure = null;
         try
         {
-            ctx = ctx.Fork(ctx.Assembly, scope.Validation, scope.DataLoaders, scope.L10N, scope.SourceFiles);
+            DefAssembly candidateSchema;
+            try
+            {
+                candidateSchema = ctx.Assembly.Fork(scope.Validators);
+            }
+            catch
+            {
+                scope.Validation.Stage("schema", "failed", "preview_schema_compilation_failed");
+                throw;
+            }
+            ctx = ctx.Fork(candidateSchema, scope.Validation, scope.DataLoaders, scope.L10N, scope.SourceFiles);
             scope.Validation.SchemaReady(ctx);
             scope.Validation.Scope.RecordPolicy =
                 "inMemoryPreviewOfEffectiveRecords; unchecked records retain their validation policy";

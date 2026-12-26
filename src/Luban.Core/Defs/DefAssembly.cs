@@ -29,6 +29,30 @@ public class DefAssembly
 {
     private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
 
+    private static readonly System.Text.Json.JsonSerializerOptions s_snapshotOptions = new()
+    {
+        IgnoreReadOnlyProperties = true,
+    };
+    private readonly byte[] _definitionSnapshot;
+    private readonly byte[] _groupSnapshot;
+    private readonly List<string> _selectedOutputTables;
+
+    /// <summary>Recompile captured definitions with fresh rule instances bound to candidate services.</summary>
+    public DefAssembly Fork(Validator.ValidatorManager validators)
+    {
+        var raw = System.Text.Json.JsonSerializer.Deserialize<RawAssembly>(_definitionSnapshot);
+        var groups = System.Text.Json.JsonSerializer.Deserialize<List<RawGroup>>(_groupSnapshot);
+        return new DefAssembly(
+            raw,
+            Target.Name,
+            _selectedOutputTables.ToList(),
+            groups,
+            _variants == null ? null : new(_variants),
+            validators,
+            TimeZone
+        );
+    }
+
     public IReadOnlyList<RawGroup> Groups { get; }
     public Validator.ValidatorManager Validators { get; }
     public TimeZoneInfo TimeZone { get; }
@@ -101,6 +125,9 @@ public class DefAssembly
         TimeZoneInfo timeZone = null
     )
     {
+        _definitionSnapshot = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(assembly, s_snapshotOptions);
+        _groupSnapshot = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(groupDefs ?? new(), s_snapshotOptions);
+        _selectedOutputTables = outputTables?.ToList() ?? new();
         Groups = groupDefs ?? new();
         Validators = validators ?? throw new ArgumentNullException(nameof(validators));
         TimeZone = timeZone ?? Utils.TimeZoneUtil.GetTimeZone(null);
