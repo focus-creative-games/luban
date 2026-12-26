@@ -32,7 +32,7 @@ Unknown structured option properties and invalid required-check entries are reje
 Profile/structured `outputCodeDir`, `outputDataDir`, `pathValidator.rootDir` and
 `l10n.textFile.path` resolve relative to the configuration directory. Text-file selectors
 such as `*@Data/texts.json` retain their selector. Explicit CLI `-x` paths keep their
-existing working-directory interpretation. Other plugin xargs retain plugin semantics.
+existing working-directory interpretation. Other module options retain their module-specific semantics.
 
 Profiles are settings, not cached validation results. Every call resolves schema/data
 and validates its own effective inputs. Read-only Agent modes never run code/data

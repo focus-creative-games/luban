@@ -1,7 +1,7 @@
 # Explicit execution dependencies
 
 `RunSession` is the composition root for one execution. It creates the option reader,
-plugin registries, loaders, validators, templates and output services. Both CLI hosts use
+behaviour registries, loaders, validators, templates and output services. Both CLI hosts use
 the same composition. There is no ambient execution scope or current target to enter.
 
 ```csharp
@@ -35,7 +35,7 @@ The session belongs to the orchestration layer. Lower layers declare narrower de
 ## Candidate executions
 
 Preview and source-edit validation use child sessions with independent diagnostics,
-datasets, configuration (including profiles), tag filters, source overlays, template search paths and plugin-registry dictionaries. Custom argument values supplied by plugins must be treated as read-only.
+datasets, configuration (including profiles), tag filters, source overlays, template search paths and behaviour registry dictionaries. Custom argument values supplied by behaviours must be treated as read-only.
 They never reset the original report or replace the original data tables. Preview recompiles captured raw definitions with fresh candidate-bound validator instances
 without rereading schema files; edit reloads schema and source data through child-bound
 factories before commit. Baseline/candidate reports are separate.
@@ -45,13 +45,25 @@ same mutable object deliberately shares that object: prefer a factory producing 
 instance. Parsed templates and compiled default naming styles can be shared as read-only
 metadata. Treat the selected configuration and compiled schema as immutable during work.
 
-## Plugin migration
+## Built-in modules
 
-Constructor injection is supported by `PluginActivator` at the family factory boundary.
-The factory supplies a concrete set of dependencies; plugins do not receive a generic
+`src/Luban.Modules.props` lists the projects compiled into both CLI hosts and tests.
+Core reads that fixed list from its own assembly metadata and scans only Core and the
+listed assemblies for behaviour and schema loader attributes. Each session gets fresh
+registrations. Copying DLLs into the application directory has no registration effect.
+
+To add a module, create `src/MyModule/MyModule.csproj` referencing Core, add it to
+`src/Luban.sln`, and add `<LubanModule Include="MyModule" />` to the list. Use the same
+project, directory and assembly name. Rebuild and deploy the full output. Embedded
+hosts should import the same props file to reference all required modules.
+
+## Behaviour construction
+
+Constructor injection is supported by `BehaviourActivator` at the family factory boundary.
+The factory supplies a concrete set of dependencies; behaviours do not receive a generic
 service provider. It chooses the unique longest satisfiable public constructor, rejects
 ambiguous/missing dependencies and preserves constructor exceptions. Parameterless
-plugins remain supported when they do not use removed ambient APIs.
+behaviours remain supported when they do not use removed ambient APIs.
 
 For example a validator can declare `(EnvManager options, ValidationSession validation)`;
 its `Validate` method obtains the dataset and record location from its explicit
