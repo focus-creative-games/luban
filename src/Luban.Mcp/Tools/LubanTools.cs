@@ -135,6 +135,13 @@ public static class LubanTools
         RunInspectionAsync(new() { Mode = "preview", Conf = conf, Changes = changes, Limit = limit,
             Profile = profile, Options = Options(null, options, profile) }, agentDll, cancellationToken);
 
+    [McpServerTool(ReadOnly = false, Destructive = true, OpenWorld = false),
+        Description("Modify actual records in JSON/YAML/XML/CSV/TSV sources after preview and original-loader validation. Supports replace/addRecord/removeRecord, dryRun and expectedFileHashes. Rejects Excel/binary sources. SourceFile for additions is relative to dataDir or absolute. Cancellation is honored before commit; an active file commit is allowed to finish safely.")]
+    public static Task<string> EditRecords(string conf, List<RecordEdit> edits, RecordEditOptions? editOptions = null,
+        RunProfile? options = null, string? profile = null, int limit = 1000, string? agentDll = null, CancellationToken cancellationToken = default) =>
+        RunInspectionAsync(new() { Mode = "edit", Conf = conf, Edits = edits, EditOptions = editOptions, Limit = limit,
+            Profile = profile, Options = Options(null, options, profile) }, agentDll, cancellationToken);
+
     [McpServerTool, Description("Generate code/data with structured options and/or a named profile. options.codeTargets/dataTargets/outputCodeDir/outputDataDir replace quoted CLI strings.")]
     public static Task<string> GenerateConfigured(string conf, RunProfile? options = null, string? profile = null,
         bool strict = true, string? lubanDll = null, CancellationToken cancellationToken = default)
@@ -148,9 +155,32 @@ public static class LubanTools
     private static RunProfile Options(string? target, RunProfile? options, string? profile) =>
         RunProfileResolver.Overlay(options ?? new(), new RunProfile { Target = target ?? (options?.Target == null && profile == null ? "all" : null) });
 
-    private static Task<string> RunInspectionAsync(InspectionRequest request, string? agentDll, CancellationToken ct) =>
-        RunDotnetDllAsync(ResolveAgentDll(agentDll), ["--requestStdin"], "Luban.Agent.dll not found. Set LUBAN_AGENT_DLL.", ct,
-            JsonSerializer.Serialize(request, DataInspection.JsonOptions));
+    private static async Task<string> RunInspectionAsync(InspectionRequest request, string? agentDll, CancellationToken ct)
+    {
+        if (request.Mode != "edit")
+            return await RunDotnetDllAsync(ResolveAgentDll(agentDll), ["--requestStdin"], "Luban.Agent.dll not found. Set LUBAN_AGENT_DLL.", ct,
+                JsonSerializer.Serialize(request, DataInspection.JsonOptions));
+        ct.ThrowIfCancellationRequested();
+        // Do not kill a writer in the middle of a multi-file commit. The child checks this signal before saving.
+        var signal = Path.Combine(Path.GetTempPath(), "luban-edit-cancel-" + Guid.NewGuid().ToString("N"));
+        request.CancelFile = signal;
+        using var registration = ct.Register(() =>
+        {
+            try { File.WriteAllText(signal, "cancelled"); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        });
+        try
+        {
+            return await RunDotnetDllAsync(ResolveAgentDll(agentDll), ["--requestStdin"], "Luban.Agent.dll not found. Set LUBAN_AGENT_DLL.", CancellationToken.None,
+                JsonSerializer.Serialize(request, DataInspection.JsonOptions));
+        }
+        finally
+        {
+            registration.Dispose();
+            if (File.Exists(signal)) File.Delete(signal);
+        }
+    }
 
     [McpServerTool, Description("Run main Luban generation (Luban.dll). Prefer --errorFormat json.")]
     public static async Task<string> Generate(

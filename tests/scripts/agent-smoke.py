@@ -151,15 +151,31 @@ def main():
         assert report_in(generated.stderr)["ok"]
         assert (root / "Generated Code" / "schema.json").is_file()
         assert (root / "Generated Data" / "tbitem.json").is_file()
+        edits = [{"table": "TbItem", "key": 1, "path": "/name", "value": "CLI edited"}]
+        planned = run_agent(agent, {**base, "mode": "edit", "edits": edits, "editOptions": {"dryRun": True}})
+        assert not planned["result"]["applied"] and planned["result"]["dryRun"]
+        assert item_file.read_text(encoding="utf-8") == original
+        version = planned["result"]["files"][0]["beforeHash"]
+        saved = run_agent(agent, {**base, "mode": "edit", "edits": edits,
+            "editOptions": {"expectedFileHashes": {str(item_file): version}}})
+        assert saved["result"]["applied"] and saved["result"]["commitState"] == "committed"
+        assert json.loads(item_file.read_text(encoding="utf-8"))[0]["name"] == "CLI edited"
+        edited_bytes = item_file.read_bytes()
+        failed = run_agent(agent, {**base, "mode": "edit", "edits": [
+            {"table": "TbItem", "key": 1, "path": "/id", "value": 2}]}, expected=1)
+        assert not failed["result"]["applied"] and item_file.read_bytes() == edited_bytes
         print("Agent/CLI: query, source, schema, profiles, validation, diff and preview passed")
+        print("Agent edit: guarded dry-run, write-through and invalid-batch refusal passed")
 
         if args.mcp:
             client = McpClient(dll("Luban.Mcp", args.configuration))
             try:
                 tools = client.call("tools/list", {})["tools"]
                 advertised = {t["name"]: t for t in tools}
-                assert {"query_data", "locate_source", "preview_changes", "semantic_diff", "find_references", "generate_configured"} <= advertised.keys()
+                assert {"query_data", "locate_source", "preview_changes", "edit_records", "semantic_diff", "find_references", "generate_configured"} <= advertised.keys()
                 assert advertised["query_data"]["inputSchema"]["properties"]["query"]["type"] == "object"
+                assert not advertised["edit_records"]["annotations"]["readOnlyHint"]
+                assert advertised["edit_records"]["annotations"]["destructiveHint"]
                 common = {**base, "agentDll": agent}
                 result = client.tool("query_data", {**common, "query": query})
                 assert result["ok"] and result["report"]["result"]["total"] == 1
@@ -167,6 +183,14 @@ def main():
                 result = client.tool("preview_changes", {**common, "changes": [
                     {"table": "TbItem", "key": 1, "path": "/name", "value": "新名 {braces} \\\"quotes\\\""}]})
                 assert result["ok"] and result["report"]["result"]["diff"]["totalChanges"] == 1
+                edits = [{"table": "TbItem", "key": 1, "path": "/name", "value": "MCP 写回"}]
+                result = client.tool("edit_records", {**common, "edits": edits, "editOptions": {"dryRun": True}})
+                assert result["ok"] and not result["report"]["result"]["applied"]
+                version = result["report"]["result"]["files"][0]["beforeHash"]
+                result = client.tool("edit_records", {**common, "edits": edits,
+                    "editOptions": {"expectedFileHashes": {str(item_file): version}}})
+                assert result["ok"] and result["report"]["result"]["applied"]
+                assert json.loads(item_file.read_text(encoding="utf-8"))[0]["name"] == "MCP 写回"
                 result = client.tool("validate", {**common, "options": {"requiredChecks": ["path"]}})
                 assert not result["ok"] and result["exitCode"] == 1
                 result = client.tool("generate_configured", {**base, "lubanDll": luban,

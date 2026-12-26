@@ -178,6 +178,8 @@ public class RecordEditorTests
         using var locked = new FileStream(second, FileMode.Open, FileAccess.Read, FileShare.Read);
         var result = Run(ws, new[] { Edit("replace", 1, "/hp", JsonValue.Create(8)), Edit("replace", 2, "/hp", JsonValue.Create(9)) });
         Assert.False(result.Result.Applied);
+        Assert.Equal("rolledBack", result.Result.CommitState);
+        Assert.False(result.Result.RecoveryRequired);
         Assert.Contains(result.Report.Errors, e => e.Code == "error.edit.commit_failed");
         Assert.Equal(firstBytes, File.ReadAllBytes(first));
         Assert.Equal(secondBytes, File.ReadAllBytes(second));
@@ -254,6 +256,102 @@ public class RecordEditorTests
         foreach (var file in files) Assert.Equal(file.Value, File.ReadAllBytes(file.Key));
     }
 
+    [Fact]
+    public void CancellationImmediatelyBeforeCommitLeavesInputsUnchanged()
+    {
+        using var ws = Fixture("json");
+        var input = Input(ws, "json"); var bytes = File.ReadAllBytes(input);
+        int checks = 0;
+        var result = Run(ws, new[] { Edit("replace", 1, "/hp", JsonValue.Create(8)) }, cancellationRequested: () => ++checks >= 2);
+        Assert.False(result.Result.Applied);
+        Assert.Equal("notStarted", result.Result.CommitState);
+        Assert.Contains(result.Report.Errors, e => e.Code == "error.edit.cancelled");
+        Assert.Equal(bytes, File.ReadAllBytes(input));
+    }
+
+    [Fact]
+    public void Utf8BomAndLineEndingsArePreserved()
+    {
+        using var ws = Fixture("json");
+        var input = Input(ws, "json");
+        var original = "[\r\n{\"id\":1,\"hp\":5,\"name\":\"sword\"},\r\n{\"id\":2,\"hp\":6,\"name\":\"shield\"}\r\n]\r\n";
+        File.WriteAllBytes(input, Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(original)).ToArray());
+        var result = Run(ws, new[] { Edit("replace", 1, "/hp", JsonValue.Create(8)) });
+        Assert.True(result.Report.Ok, result.Report.ToJson());
+        Assert.Equal(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(original.Replace("\"hp\":5", "\"hp\":8"))).ToArray(), File.ReadAllBytes(input));
+    }
+
+    [Fact]
+    public void YamlAnchorsAreRefusedWithoutLosingSourceSyntax()
+    {
+        using var ws = Fixture("yml");
+        var input = Input(ws, "yml");
+        var original = "- &first {id: 1, hp: 5, name: sword}\n- {id: 2, hp: 6, name: shield}\n";
+        File.WriteAllText(input, original);
+        var result = Run(ws, new[] { Edit("replace", 1, "/hp", JsonValue.Create(8)) });
+        Assert.Contains(result.Report.Errors, e => e.Code == "error.edit.unsupported_source");
+        Assert.Equal(original, File.ReadAllText(input));
+    }
+
+    [Fact]
+    public void YamlStructuralChangesPreserveOrdinaryUnknownScalarTypes()
+    {
+        using var ws = Fixture("yml");
+        var input = Input(ws, "yml");
+        File.WriteAllText(input, File.ReadAllText(input).Replace("  name: sword", "  name: sword\n  extra: {enabled: true, count: 42, literal: 'true'}"));
+        var result = Run(ws, new[] { Edit("removeRecord", 2) });
+        Assert.True(result.Report.Ok, result.Report.ToJson());
+        var output = JsonNode.Parse(File.ReadAllText(input)); // The rewritten YAML collection uses flow JSON syntax.
+        Assert.True(output[0]["extra"]["enabled"].GetValue<bool>());
+        Assert.Equal(42, output[0]["extra"]["count"].GetValue<int>());
+        Assert.Equal("true", output[0]["extra"]["literal"].GetValue<string>());
+    }
+
+    [Theory]
+    [InlineData("json")]
+    [InlineData("yml")]
+    [InlineData("yaml")]
+    [InlineData("xml")]
+    [InlineData("csv")]
+    [InlineData("tsv")]
+    public void StandaloneAdditionAndDeletionChangeCollectionCardinality(string format)
+    {
+        using var ws = Fixture(format);
+        var add = Edit("addRecord", null, "", JsonNode.Parse("{\"id\":3,\"hp\":7,\"name\":\"new\"}"));
+        if (format == "xml") add.SourceFile = "items/3.xml";
+        var added = Run(ws, new[] { add });
+        Assert.True(added.Report.Ok, added.Report.ToJson());
+        Assert.Equal(3, Load(ws).Tables.Single().Records.Count);
+        var removed = Run(ws, new[] { Edit("removeRecord", 1) });
+        Assert.True(removed.Report.Ok, removed.Report.ToJson());
+        Assert.Equal(new[] { 2, 3 }, Load(ws).Tables.Single().Records.Select(r => r.Key["id"].GetValue<int>()).Order());
+    }
+
+    [Fact]
+    public void EmptyCollectionHasAnUnambiguousAdditionDestination()
+    {
+        using var ws = Fixture("json");
+        File.WriteAllText(Input(ws, "json"), "[]");
+        var result = Run(ws, new[] { Edit("addRecord", null, "", JsonNode.Parse("{\"id\":3,\"hp\":7,\"name\":\"new\"}")) });
+        Assert.True(result.Report.Ok, result.Report.ToJson());
+        Assert.Equal(3, Assert.Single(Load(ws).Tables.Single().Records).Key["id"].GetValue<int>());
+    }
+
+    [Fact]
+    public void VirtualDirectoryOrderingMatchesTheRealLoaderBeforeSaving()
+    {
+        using var ws = Fixture("xml");
+        var schema = Path.Combine(ws.Root, "Defines", "schema.xml");
+        File.WriteAllText(schema, File.ReadAllText(schema).Replace("<table name=", "<table mode=\"list\" index=\"\" name="));
+        var addition = Edit("addRecord", null, "", JsonNode.Parse("{\"id\":3,\"hp\":7,\"name\":\"new\"}"));
+        addition.SourceFile = "items/0.xml"; // Sorts before existing files; an unindexed list cannot silently be reordered.
+        var result = Run(ws, new[] { addition });
+        Assert.False(result.Report.Ok);
+        Assert.Contains(result.Report.Errors, e => e.Code == "error.edit.roundtrip_mismatch");
+        Assert.False(File.Exists(Path.Combine(ws.Root, "Data", "items", "0.xml")));
+        Assert.Equal(2, Load(ws).Tables.Single().Records.Count);
+    }
+
     internal static TempWorkspace Fixture(string format)
     {
         var ws = ValidationReportTests.Fixture("<var name=\"hp\" type=\"int#(range=[1,10])\"/><var name=\"name\" type=\"string\"/>", "[]");
@@ -283,7 +381,7 @@ public class RecordEditorTests
         new() { Op = op, Table = "TbRow", Key = key.HasValue ? JsonValue.Create(key.Value) : null, Path = path, Value = value };
 
     internal static (RecordEditResult Result, DiagnosticReport Report) Run(TempWorkspace ws, IReadOnlyList<RecordEdit> edits,
-        RecordEditOptions options = null, Dictionary<string, string> variants = null, Action beforeEdit = null, string target = "server")
+        RecordEditOptions options = null, Dictionary<string, string> variants = null, Action beforeEdit = null, string target = "server", Func<bool> cancellationRequested = null)
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         var config = new GlobalConfigLoader().Load(Path.Combine(ws.Root, "luban.conf"));
@@ -297,7 +395,7 @@ public class RecordEditorTests
         ctx.LoadDatas(); new DataValidatorContext(ctx.Assembly).ValidateTables(ctx.Tables); scope.Validation.Complete();
         var snapshot = DataInspection.Capture(ctx, scope.Validation.Scope);
         beforeEdit?.Invoke();
-        return RecordEditor.Run(ctx, args, snapshot, edits, options);
+        return RecordEditor.Run(ctx, args, snapshot, edits, options, cancellationRequested: cancellationRequested);
     }
 
     private static InspectionSnapshot Load(TempWorkspace ws)

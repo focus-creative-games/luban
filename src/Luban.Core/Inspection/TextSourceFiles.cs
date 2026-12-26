@@ -82,7 +82,7 @@ public sealed class TextSourceFiles
         {
             files = files.Where(f => !Overlay.TryGetValue(FullPath(f), out var value) || value != null).ToList();
             foreach (var pair in Overlay.Where(p => p.Value != null && Under(p.Key, full)))
-                if (!files.Any(f => PathComparer.Equals(FullPath(f), pair.Key))) files.Add(pair.Key);
+                if (!files.Any(f => PathComparer.Equals(FullPath(f), pair.Key))) files.Add(FileUtil.Standardize(pair.Key));
             files.Sort(StringComparer.Ordinal);
         }
         return files;

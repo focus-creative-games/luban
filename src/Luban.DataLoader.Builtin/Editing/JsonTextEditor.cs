@@ -69,14 +69,14 @@ public sealed class JsonTextEditor : ITextDataEditor
 
     internal static JsonNode Select(JsonNode root, string selector)
     {
-        var path = selector?.TrimStart('*');
+        var path = SelectorPath(selector);
         if (string.IsNullOrEmpty(path)) return root;
         foreach (var field in path.Split('.')) root = root?[field] ?? throw RecordEditor.Error("source_conflict", $"Input selector '{selector}' no longer exists");
         return root;
     }
     private static void Set(ref JsonNode root, string selector, JsonNode value)
     {
-        var path = selector?.TrimStart('*');
+        var path = SelectorPath(selector);
         if (string.IsNullOrEmpty(path)) { root = value; return; }
         var parts = path.Split('.');
         var parent = root;
@@ -85,12 +85,14 @@ public sealed class JsonTextEditor : ITextDataEditor
     }
     private static JsonNode Wrap(JsonNode node, string selector)
     {
-        var path = selector?.TrimStart('*');
+        var path = SelectorPath(selector);
         if (!string.IsNullOrEmpty(path)) foreach (var part in path.Split('.').Reverse()) node = new JsonObject { [part] = node };
         return node;
     }
+    private static string SelectorPath(string selector) => selector?.StartsWith('*') == true ? selector[1..] : selector;
 
-    internal static byte[] RewriteTree(TextDocument text, JsonNode before, JsonNode after, Dictionary<string, (int Start, int End)> spans, bool yaml = false)
+    internal static byte[] RewriteTree(TextDocument text, JsonNode before, JsonNode after, Dictionary<string, (int Start, int End)> spans, bool yaml = false,
+        Func<JsonNode, string, string> render = null)
     {
         var edits = new List<(int, int, string)>();
         void Diff(JsonNode a, JsonNode b, string pointer)
@@ -104,7 +106,7 @@ public sealed class JsonTextEditor : ITextDataEditor
             if (a is JsonArray aa && b is JsonArray ba && aa.Count == ba.Count)
             { for (int i = 0; i < aa.Count; i++) Diff(aa[i], ba[i], pointer + $"/{i}"); return; }
             if (!spans.TryGetValue(pointer, out var span)) throw RecordEditor.Error("unsupported_source", "Source structure cannot be located reliably");
-            var value = TextDocument.Json(b, !yaml && text.Text[span.Start..span.End].Contains('\n'));
+            var value = render != null ? render(b, pointer) : TextDocument.Json(b, !yaml && text.Text[span.Start..span.End].Contains('\n'));
             var lineStart = text.Text.LastIndexOf('\n', Math.Max(0, span.Start - 1)) + 1;
             var indent = new string(text.Text[lineStart..span.Start].TakeWhile(c => c is ' ' or '\t').ToArray());
             value = value.Replace("\n", text.NewLine + indent, StringComparison.Ordinal);

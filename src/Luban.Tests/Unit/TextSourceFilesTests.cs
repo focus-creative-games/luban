@@ -49,7 +49,7 @@ public class TextSourceFilesTests
         Assert.Single(sources.Resolve("TbRow", ws.Root, ws.DataDir, null));
         sources.Overlay[original] = null;
         sources.Overlay[added] = Encoding.UTF8.GetBytes("{}");
-        Assert.Equal(added, Assert.Single(sources.Resolve("TbRow", ws.Root, ws.DataDir, null)));
+        Assert.Equal(added, Path.GetFullPath(Assert.Single(sources.Resolve("TbRow", ws.Root, ws.DataDir, null))));
         Assert.True(File.Exists(original));
         Assert.False(File.Exists(added));
     }

@@ -38,7 +38,7 @@ internal static class Program
     private static readonly HashSet<string> s_modes = new(StringComparer.Ordinal)
     {
         "validate", "schema", "list-tables", "describe", "capabilities", "profiles",
-        "query", "locate", "snapshot", "diff", "references", "preview"
+        "query", "locate", "snapshot", "diff", "references", "preview", "edit"
     };
     private static readonly JsonSerializerOptions s_input = new(DataInspection.JsonOptions)
     { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
@@ -76,6 +76,9 @@ internal static class Program
         [Option("baseline")] public string Baseline { get; set; }
         [Option("changesJson")] public string ChangesJson { get; set; }
         [Option("changesFile")] public string ChangesFile { get; set; }
+        [Option("editOptionsJson")] public string EditOptionsJson { get; set; }
+        [Option("dryRun")] public bool DryRun { get; set; }
+        public string CancelFile { get; set; }
         [Option("requestStdin")] public bool RequestStdin { get; set; }
     }
 
@@ -123,21 +126,30 @@ internal static class Program
         if (!reference && opts.ReferenceJson != null) throw DataInspection.Usage("referenceJson is only supported by references");
         if (!dataQuery && !reference && (opts.Table != null || opts.Key != null || opts.Offset.HasValue)) throw DataInspection.Usage("table/key/offset are only supported by query/locate/references");
         if (!dataQuery && (opts.RecordIndex.HasValue || opts.Fields?.Any() == true)) throw DataInspection.Usage("recordIndex/field are only supported by query/locate");
-        if (mode != "preview" && (opts.ChangesJson != null || opts.ChangesFile != null)) throw DataInspection.Usage("changes are only supported by preview");
+        if (mode is not ("preview" or "edit") && (opts.ChangesJson != null || opts.ChangesFile != null)) throw DataInspection.Usage("changes are only supported by preview/edit");
+        if (mode != "edit" && (opts.EditOptionsJson != null || opts.DryRun || opts.CancelFile != null)) throw DataInspection.Usage("edit options are only supported by edit");
         if (mode != "diff" && opts.Baseline != null) throw DataInspection.Usage("baseline is only supported by diff");
-        if (!dataQuery && !reference && mode is not ("diff" or "preview") && opts.Limit.HasValue) throw DataInspection.Usage("limit is only supported by query/locate/references/diff/preview");
+        if (!dataQuery && !reference && mode is not ("diff" or "preview" or "edit") && opts.Limit.HasValue) throw DataInspection.Usage("limit is only supported by query/locate/references/diff/preview/edit");
         if (opts.Name != null && mode is not ("schema" or "list-tables" or "describe")) throw DataInspection.Usage("name is only supported by schema/list-tables/describe");
     }
 
-    private static Options FromRequest(InspectionRequest request) => new()
+    private static Options FromRequest(InspectionRequest request)
     {
-        Mode = request.Mode, ConfigFile = request.Conf, Profile = request.Profile, Name = request.Name,
-        OptionsJson = JsonSerializer.Serialize(request.Options ?? new RunProfile(), DataInspection.JsonOptions),
-        QueryJson = request.Query == null ? null : JsonSerializer.Serialize(request.Query, DataInspection.JsonOptions),
-        ReferenceJson = request.Reference == null ? null : JsonSerializer.Serialize(request.Reference, DataInspection.JsonOptions),
-        Baseline = request.Baseline, ChangesJson = request.Changes == null ? null : JsonSerializer.Serialize(request.Changes, DataInspection.JsonOptions),
-        Limit = request.Limit, LogConfig = Path.Combine(AppContext.BaseDirectory, "nlog.xml")
-    };
+        if (request.Edits != null && request.Changes != null) throw DataInspection.Usage("Use either edits or changes, not both");
+        if (request.Edits != null && !string.Equals(request.Mode?.Trim(), "edit", StringComparison.OrdinalIgnoreCase)) throw DataInspection.Usage("edits is only supported by mode=edit");
+        return new()
+        {
+            Mode = request.Mode, ConfigFile = request.Conf, Profile = request.Profile, Name = request.Name,
+            OptionsJson = JsonSerializer.Serialize(request.Options ?? new RunProfile(), DataInspection.JsonOptions),
+            QueryJson = request.Query == null ? null : JsonSerializer.Serialize(request.Query, DataInspection.JsonOptions),
+            ReferenceJson = request.Reference == null ? null : JsonSerializer.Serialize(request.Reference, DataInspection.JsonOptions),
+            Baseline = request.Baseline, ChangesJson = request.Edits != null ? JsonSerializer.Serialize(request.Edits, DataInspection.JsonOptions) :
+                request.Changes == null ? null : JsonSerializer.Serialize(request.Changes, DataInspection.JsonOptions),
+            EditOptionsJson = request.EditOptions == null ? null : JsonSerializer.Serialize(request.EditOptions, DataInspection.JsonOptions),
+            CancelFile = request.CancelFile,
+            Limit = request.Limit, LogConfig = Path.Combine(AppContext.BaseDirectory, "nlog.xml")
+        };
+    }
 
     private static T Read<T>(string json, string label)
     {
@@ -153,6 +165,8 @@ internal static class Program
         fieldPathSyntax = "JSON Pointer (query/locate/diff/preview); diagnostic.fieldPath retains Luban field notation",
         filters = new[] { "eq", "ne", "lt", "le", "gt", "ge", "contains", "in" },
         previewOperations = new[] { "replace", "addRecord", "removeRecord" },
+        recordEditing = new { formats = TextSourceFiles.WritableFormats, operations = new[] { "replace", "addRecord", "removeRecord" },
+            binarySources = false, dryRun = true, sourceHashGuards = true, originalLoaderValidation = true },
         structuredInput = "--requestStdin reads one InspectionRequest JSON object",
         limits = new { query = 1000, proposedChanges = 1000, diff = 10000 },
         companion = new { generate = "Luban.dll", mcp = "Luban.Mcp" },
@@ -197,6 +211,7 @@ internal static class Program
         foreach (var dir in opts.CustomTemplateDirs ?? Array.Empty<string>()) TemplateManager.Ins.AddTemplateSearchPath(dir, true, true);
         try
         {
+            if (mode == "edit") RecordEditor.Begin(arguments);
             scope.Validation.Start(arguments);
             object result;
             if (mode == "validate")
@@ -226,13 +241,24 @@ internal static class Program
                         "snapshot" => snapshot,
                         "diff" => SemanticDiff.Compare(SemanticDiff.ReadSnapshot(opts.Baseline ?? throw DataInspection.Usage("--baseline is required")), snapshot, opts.Limit ?? 1000),
                         "references" => ReferenceInspection.Query(snapshot, References(opts)),
-                        "preview" => null,
+                        "preview" or "edit" => null,
                         _ => throw DataInspection.Usage("Unknown mode")
                     };
-                    if (mode == "preview")
+                    if (mode is "preview" or "edit")
                     {
                         if (opts.ChangesFile != null && opts.ChangesJson != null) throw DataInspection.Usage("Use either changesFile or changesJson");
-                        var changes = Read<List<ProposedChange>>(opts.ChangesFile != null ? File.ReadAllText(opts.ChangesFile) : opts.ChangesJson ?? throw DataInspection.Usage("--changesJson or --changesFile is required"), "changes");
+                        var changeJson = opts.ChangesFile != null ? File.ReadAllText(opts.ChangesFile) : opts.ChangesJson ?? throw DataInspection.Usage("--changesJson or --changesFile is required");
+                        if (mode == "edit")
+                        {
+                            var edits = Read<List<RecordEdit>>(changeJson, "edits");
+                            var editOptions = opts.EditOptionsJson == null ? new RecordEditOptions() : Read<RecordEditOptions>(opts.EditOptionsJson, "edit options");
+                            if (opts.DryRun) editOptions.DryRun = true;
+                            var edited = RecordEditor.Run(ctx, arguments, snapshot, edits, editOptions, opts.Limit ?? 1000,
+                                cancellationRequested: () => opts.CancelFile != null && File.Exists(opts.CancelFile));
+                            Finish(mode, edited.Result, edited.Report);
+                            return;
+                        }
+                        var changes = Read<List<ProposedChange>>(changeJson, "changes");
                         var preview = ChangePreview.Run(ctx, arguments, snapshot, scope.Validation.Report().Validation, changes, opts.Limit ?? 1000);
                         Finish(mode, preview.Result, preview.Report);
                         return;

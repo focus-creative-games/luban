@@ -41,6 +41,9 @@ internal static class TextFileCommit
                 if (expected == null ? File.Exists(source.File) : !File.Exists(source.File) || TextSourceFiles.Hash(File.ReadAllBytes(source.File)) != expected)
                     throw RecordEditor.Error("source_conflict", "An input changed during commit", source.File);
             }
+            foreach (var pair in replacements.Where(p => sources.Find(p.Key) == null))
+                if (pair.Value != null && (!File.Exists(pair.Key) || TextSourceFiles.Hash(File.ReadAllBytes(pair.Key)) != TextSourceFiles.Hash(pair.Value)))
+                    throw RecordEditor.Error("source_conflict", "A newly created input changed during commit", pair.Key);
         }
         catch (Exception failure)
         {

@@ -24,6 +24,8 @@ read-only. Static text is not assumed to be reversible merely because it has a t
 encoding: Lua programs, Lite streams and Unity assets have no writer in this edition.
 CSV/TSV writes require horizontal, single-row records; changed fields must be scalar.
 YAML anchors/aliases, merge keys, custom tags and multiple documents are refused.
+Structural YAML rewrites containing uncommon implicit scalar types are also refused;
+ordinary numbers/booleans and quoted strings retain their types.
 
 Writers implement `ITextDataEditor` and are registered by `TextDataEditorAttribute`.
 They receive final net record mutations and return candidate bytes without doing I/O.
@@ -52,10 +54,12 @@ the commit. Ordinary commit I/O failures roll back earlier replacements. If conc
 changes prevent rollback, the error reports recovery backup paths and preserves them.
 This is not a crash-durable multi-file database transaction; do not forcibly terminate
 the process during commit. Source files modified by this operation are listed with old
-and new SHA-256 content hashes. The hashes detect content changes; they are not a
-cryptographic authorization mechanism.
+and new SHA-256 content hashes for detecting source content changes.
 
 Results include the semantic preview, original/candidate validation, file list,
-`dryRun`, `noChanges` and `applied`. The operation never generates runtime outputs.
+`dryRun`, `noChanges` and `applied`. `commitState` distinguishes `notStarted`, `committed`,
+`rolledBack` and `rollbackIncomplete`; the last sets `recoveryRequired: true`.
+MCP cancellation signals the child before commit rather than killing an active writer;
+once file replacement starts, the batch is allowed to finish. The operation never generates runtime outputs.
 Field-invalid data can be repaired if the initial records still parse and index;
 initial parse/duplicate-index failures must be corrected before record selection.

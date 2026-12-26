@@ -2,6 +2,7 @@
 
 Agent-oriented CLI for Luban: inspect compiled schema/data, locate sources, validate,
 compare semantic snapshots, reverse-query references and preview changes.
+It also supports validated record writes to explicitly supported text sources.
 
 Keeps the main `Luban` tool focused on generation. This host always prints a single
 `AgentResult` JSON document on **stdout**.
@@ -39,6 +40,7 @@ First positional argument is the mode (also accepted as `--mode`).
 | `diff` | Compare `--baseline` snapshot JSON with current inputs |
 | `references` | Incoming declared reference edges |
 | `preview` | Reparse/validate proposed in-memory changes; no file writes |
+| `edit` | Save validated record changes to JSON/YAML/XML/CSV/TSV sources |
 
 ## Queries and sources
 
@@ -112,6 +114,47 @@ limits, and [profile settings](../Luban.Core/Schema/Profiles.md) for the configu
 
 Build the solution, then run `python tests/scripts/agent-smoke.py` for process-level checks
 or append `--mcp` to include real MCP protocol calls.
+
+## Record writes to text inputs
+
+```bash
+dotnet Luban.Agent.dll edit --conf luban.conf --profile ci --changesFile edits.json --dryRun
+dotnet Luban.Agent.dll edit --conf luban.conf --profile ci --changesFile edits.json
+```
+
+The operation reuses preview operations and supports JSON, YML/YAML, XML, CSV and TSV.
+Excel/binary formats, Lua/Lite/Unity-asset sources and unsupported text structures are
+read-only. CSV/TSV requires horizontal single-row records and scalar changed fields;
+YAML anchors, custom tags, merge keys and multiple documents require manual editing.
+Text encodings are UTF-8 or BOM-marked UTF-16.
+
+An addition can specify `sourceFile` (absolute or relative to dataDir) and `sourceSelector`
+when multiple inputs are possible. The destination must belong to the table's existing
+inputs; a new single-record file can be created under a registered input directory.
+Omit these fields when there is one unambiguous destination. `replace` uses the original
+record address, retaining ignored rows, aliases, unselected variants and unrelated data.
+Structural container changes can reformat that container, including its comments.
+
+Structured stdin requests use `mode: "edit"`, `edits: [...]` and optional `editOptions`:
+
+```json
+{
+  "mode": "edit",
+  "conf": "/project/luban.conf",
+  "profile": "ci",
+  "edits": [{ "table": "TbItem", "key": 1001, "path": "/price", "value": 50, "checkExpected": true, "expected": 30 }],
+  "editOptions": { "dryRun": true }
+}
+```
+
+For a later save, `editOptions.expectedFileHashes` maps source paths to `files[].beforeHash`
+from a dry run. `--editOptionsJson` provides the same options to positional CLI calls.
+Every candidate is reloaded through its original loader and checked against the expected
+effective-data diff before commit. Changed inputs or invalid candidates fail without
+starting writes. Ordinary commit I/O failures roll back earlier replacements; result
+`commitState`/`recoveryRequired` disclose any incomplete rollback and its recovery backups.
+Individual replacements are atomic; the batch is not crash-durable across process/OS
+termination. See [record editing details](../Luban.Core/Inspection/RecordEditing.md).
 
 ## Exit codes
 

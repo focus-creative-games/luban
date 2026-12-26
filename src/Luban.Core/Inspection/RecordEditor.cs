@@ -36,6 +36,8 @@ public sealed class RecordEditResult
     public bool Applied { get; set; }
     public bool DryRun { get; set; }
     public bool NoChanges { get; set; }
+    public string CommitState { get; set; } = "notStarted";
+    public bool RecoveryRequired => CommitState == "rollbackIncomplete";
     public PreviewResult Preview { get; set; }
     public List<EditedSourceFile> Files { get; set; } = new();
 }
@@ -56,7 +58,8 @@ public static class RecordEditor
     }
 
     public static (RecordEditResult Result, DiagnosticReport Report) Run(GenerationContext ctx, PipelineArguments args,
-        InspectionSnapshot baseline, IReadOnlyList<RecordEdit> edits, RecordEditOptions options = null, int limit = 1000)
+        InspectionSnapshot baseline, IReadOnlyList<RecordEdit> edits, RecordEditOptions options = null, int limit = 1000,
+        Func<bool> cancellationRequested = null)
     {
         options ??= new();
         var result = new RecordEditResult { DryRun = options.DryRun };
@@ -66,12 +69,14 @@ public static class RecordEditor
         {
             if (!files.Enabled) throw Error("source_snapshot_missing", "RecordEditor.Begin must run before loading schema/data");
             if (edits == null || edits.Count is < 1 or > 1000) throw DataInspection.Usage("edit requires 1..1000 operations");
+            if (cancellationRequested?.Invoke() == true) throw Error("cancelled", "Record editing was cancelled before commit");
             files.Guard();
             foreach (var pair in options.ExpectedFileHashes ?? new())
             {
                 var file = Path.GetFullPath(Path.Combine(args.Config.InputDataDir, pair.Key));
-                if (files.Find(file)?.Hash != pair.Value?.ToLowerInvariant())
-                    throw Error("source_conflict", "Expected file hash does not match the loaded source", file);
+                var actualHash = files.Find(file)?.Hash;
+                if (actualHash == null || pair.Value == null || pair.Value.Length != 64 || pair.Value.Any(c => !Uri.IsHexDigit(c)) || actualHash != pair.Value.ToLowerInvariant())
+                    throw Error("source_conflict", "Expected file hash does not match the loaded source", file, new { expected = pair.Value, actual = actualHash });
             }
             var shadow = JsonSerializer.SerializeToNode(baseline, DataInspection.JsonOptions).Deserialize<InspectionSnapshot>(DataInspection.JsonOptions);
             int addedId = -1;
@@ -131,14 +136,21 @@ public static class RecordEditor
             if (SemanticDiff.Compare(preview.Result.CandidateSnapshot, actual, 1).HasChanges)
                 throw Error("roundtrip_mismatch", "Written-source candidates do not reproduce exactly the requested effective data changes");
             files.Guard();
+            if (cancellationRequested?.Invoke() == true) throw Error("cancelled", "Record editing was cancelled before commit");
             if (!options.DryRun && replacements.Count > 0)
             {
+                result.CommitState = "committing";
                 TextFileCommit.Save(files, replacements);
                 result.Applied = true;
+                result.CommitState = "committed";
             }
             return (result, report);
         }
-        catch (Exception e) { return (result, scope.Validation.Report(e)); }
+        catch (Exception e)
+        {
+            if (result.CommitState == "committing") result.CommitState = e is LubanException { Diagnostic.Code: "error.edit.rollback_incomplete" } ? "rollbackIncomplete" : "rolledBack";
+            return (result, scope.Validation.Report(e));
+        }
         finally { files.Overlay.Clear(); }
     }
 
