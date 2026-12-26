@@ -249,7 +249,7 @@ public static class RecordEditor
             GenerationContext candidate;
             try
             {
-                candidate = SchemaCompilation.Compile(args, scope);
+                candidate = SchemaCompilation.Compile(args.Fork(scope.Config), scope);
                 scope.Validation.SchemaReady(candidate);
             }
             catch

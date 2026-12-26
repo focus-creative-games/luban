@@ -24,6 +24,20 @@ namespace Luban.Pipeline;
 
 public class PipelineArguments
 {
+    internal PipelineArguments Fork(LubanConfig config)
+    {
+        var copy = (PipelineArguments)MemberwiseClone();
+        copy.Config = config;
+        copy.IncludeTags = IncludeTags?.ToList();
+        copy.ExcludeTags = ExcludeTags?.ToList();
+        copy.CodeTargets = CodeTargets?.ToList();
+        copy.DataTargets = DataTargets?.ToList();
+        copy.OutputTables = OutputTables?.ToList();
+        copy.Variants = Variants == null ? null : new(Variants, Variants.Comparer);
+        copy.CustomArgs = CustomArgs == null ? null : new(CustomArgs, CustomArgs.Comparer);
+        return copy;
+    }
+
     public string Profile { get; set; }
     public string Target { get; set; }
 

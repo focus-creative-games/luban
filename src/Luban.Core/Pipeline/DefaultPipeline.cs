@@ -20,11 +20,9 @@
 
 using Luban.CodeTarget;
 using Luban.DataTarget;
-using Luban.Defs;
 using Luban.Diagnostics;
 using Luban.OutputSaver;
 using Luban.PostProcess;
-using Luban.RawDefs;
 using Luban.Schema;
 using Luban.Validator;
 using NLog;
@@ -36,13 +34,7 @@ public class DefaultPipeline : IPipeline
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-    private LubanConfig _config;
-
     private PipelineArguments _args;
-
-    private RawAssembly _rawAssembly;
-
-    private DefAssembly _defAssembly;
 
     private GenerationContext _genCtx;
 
@@ -53,13 +45,12 @@ public class DefaultPipeline : IPipeline
     public void Run(PipelineArguments args)
     {
         _args = args;
-        _config = args.Config;
         var validation = _session.Validation;
         validation.Start(args);
         try
         {
-            LoadSchema();
-            PrepareGenerationContext();
+            s_logger.Info("load schema. collector: {}", args.SchemaCollector);
+            _genCtx = SchemaCompilation.Compile(args, _session);
             validation.SchemaReady(_genCtx);
         }
         catch
@@ -69,48 +60,6 @@ public class DefaultPipeline : IPipeline
         }
         ProcessTargets();
         validation.CheckRequirements();
-    }
-
-    protected void LoadSchema()
-    {
-        string schemaCollectorName = _args.SchemaCollector;
-        s_logger.Info("load schema. collector: {}", schemaCollectorName);
-        var schemaCollector = _session.Schema.CreateSchemaCollector(schemaCollectorName);
-        schemaCollector.SetVariants(_args.Variants);
-        schemaCollector.Load(_config);
-        _rawAssembly = schemaCollector.CreateRawAssembly();
-    }
-
-    protected void PrepareGenerationContext()
-    {
-        s_logger.Debug("prepare generation context");
-        _genCtx = new GenerationContext(
-            _config,
-            _session.Env,
-            _session.Validation,
-            _session.DataLoaders,
-            _session.L10N,
-            _session.SourceFiles
-        );
-        _session.GenerationContext = _genCtx;
-        _defAssembly = new DefAssembly(
-            _rawAssembly,
-            _args.Target,
-            _args.OutputTables,
-            _config.Groups,
-            _args.Variants,
-            _session.Validators,
-            Utils.TimeZoneUtil.GetTimeZone(_args.TimeZone)
-        );
-
-        var generationCtxBuilder = new GenerationContextBuilder
-        {
-            Assembly = _defAssembly,
-            IncludeTags = _args.IncludeTags,
-            ExcludeTags = _args.ExcludeTags,
-            TimeZone = _args.TimeZone,
-        };
-        _genCtx.Init(generationCtxBuilder);
     }
 
     protected void LoadDatas()

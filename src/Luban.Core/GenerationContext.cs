@@ -44,8 +44,6 @@ public class GenerationContextBuilder
     public List<string> IncludeTags { get; set; }
 
     public List<string> ExcludeTags { get; set; }
-
-    public string TimeZone { get; set; }
 }
 
 public class GenerationContext
@@ -127,37 +125,16 @@ public class GenerationContext
         SourceFiles = sourceFiles;
     }
 
-    public GenerationContext Fork(
-        DefAssembly assembly,
-        ValidationSession validation,
-        DataLoaderManager loaders,
-        L10NManager l10n,
-        Inspection.TextSourceFiles files
-    )
-    {
-        var candidate = new GenerationContext(Config, Options, validation, loaders, l10n, files);
-        candidate.Init(
-            new GenerationContextBuilder
-            {
-                Assembly = assembly,
-                IncludeTags = IncludeTags,
-                ExcludeTags = ExcludeTags,
-                TimeZone = TimeZone.Id,
-            }
-        );
-        return candidate;
-    }
-
     public void Init(GenerationContextBuilder builder)
     {
         Assembly = builder.Assembly;
-        IncludeTags = builder.IncludeTags;
-        ExcludeTags = builder.ExcludeTags;
+        IncludeTags = builder.IncludeTags?.ToList();
+        ExcludeTags = builder.ExcludeTags?.ToList();
         if (IncludeTags != null && IncludeTags.Count != 0 && ExcludeTags != null && ExcludeTags.Count > 0)
         {
             throw new LubanException("error.cli.include_exclude_tag_conflict");
         }
-        TimeZone = TimeZoneUtil.GetTimeZone(builder.TimeZone);
+        TimeZone = Assembly.TimeZone;
         _exportEmptyGroupsTypes = builder.Assembly.Target.Groups.Any(g =>
             Config.Groups.FirstOrDefault(gd => gd.Names.Contains(g))?.IsDefault == true
         );

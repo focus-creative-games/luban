@@ -5,6 +5,20 @@ namespace Luban.Schema;
 /// <summary>Named, explicit execution settings in luban.conf. No command strings or inheritance.</summary>
 public sealed class RunProfile
 {
+    internal RunProfile Fork()
+    {
+        var copy = (RunProfile)MemberwiseClone();
+        copy.OutputTables = OutputTables?.ToList();
+        copy.IncludeTags = IncludeTags?.ToList();
+        copy.ExcludeTags = ExcludeTags?.ToList();
+        copy.Variants = Variants == null ? null : new(Variants, Variants.Comparer);
+        copy.Xargs = Xargs == null ? null : new(Xargs, Xargs.Comparer);
+        copy.RequiredChecks = RequiredChecks?.ToList();
+        copy.CodeTargets = CodeTargets?.ToList();
+        copy.DataTargets = DataTargets?.ToList();
+        return copy;
+    }
+
     public string Target { get; set; }
     public string SchemaCollector { get; set; }
     public string Pipeline { get; set; }

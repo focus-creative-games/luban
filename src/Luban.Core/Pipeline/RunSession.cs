@@ -94,7 +94,7 @@ public sealed class RunSession
 
     public RunSession CreateChild()
     {
-        var child = new RunSession(Env.SnapshotOptions(), this) { Config = Config };
+        var child = new RunSession(Env.SnapshotOptions(), this) { Config = Config?.Fork() };
         child.Schema.CopyRegistrationsFrom(Schema);
         child.CodeFormat.CopyDefaultsFrom(CodeFormat);
         return child;

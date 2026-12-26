@@ -26,7 +26,7 @@ namespace Luban.Schema;
 
 /// <summary>
 /// Compile schema into a <see cref="GenerationContext"/> without running code/data targets.
-/// Used by agent CLI modes: schema / list-tables / describe.
+/// Shared by generation, inspection and record editing.
 /// </summary>
 public static class SchemaCompilation
 {
@@ -41,6 +41,8 @@ public static class SchemaCompilation
             throw new ArgumentException("PipelineArguments.Config is required", nameof(args));
         }
 
+        session.GenerationContext = null;
+        session.Config = args.Config;
         string collectorName = string.IsNullOrWhiteSpace(args.SchemaCollector) ? "default" : args.SchemaCollector;
         var schemaCollector = session.Schema.CreateSchemaCollector(collectorName);
         schemaCollector.SetVariants(args.Variants);
@@ -57,24 +59,33 @@ public static class SchemaCompilation
             Utils.TimeZoneUtil.GetTimeZone(args.TimeZone)
         );
 
+        return Initialize(session, defAssembly, args.IncludeTags, args.ExcludeTags);
+    }
+
+    internal static GenerationContext Initialize(
+        RunSession session,
+        DefAssembly assembly,
+        List<string> includeTags,
+        List<string> excludeTags
+    )
+    {
         var ctx = new GenerationContext(
-            args.Config,
+            session.Config,
             session.Env,
             session.Validation,
             session.DataLoaders,
             session.L10N,
             session.SourceFiles
         );
-        session.GenerationContext = ctx;
         ctx.Init(
             new GenerationContextBuilder
             {
-                Assembly = defAssembly,
-                IncludeTags = args.IncludeTags,
-                ExcludeTags = args.ExcludeTags,
-                TimeZone = args.TimeZone,
+                Assembly = assembly,
+                IncludeTags = includeTags,
+                ExcludeTags = excludeTags,
             }
         );
+        session.GenerationContext = ctx;
         return ctx;
     }
 }

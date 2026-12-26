@@ -56,6 +56,40 @@ public class RunSessionTests
     }
 
     [Fact]
+    public void CandidateOwnsConfigurationTagsAndServices()
+    {
+        InspectionTestSupport.WithData("validators/range/pass", (session, data, args, snapshot) =>
+        {
+            data.Config.Profiles["test"] = new() { IncludeTags = new() { "base" } };
+            var child = session.CreateChild();
+            args.Config = child.Config;
+            var candidate = Schema.SchemaCompilation.Compile(args, child);
+            Assert.Same(child.GenerationContext, candidate);
+            Assert.Same(child.Env, candidate.Options);
+            Assert.NotSame(data.Options, candidate.Options);
+            candidate.Config.Profiles["test"].IncludeTags.Clear();
+            candidate.Config.Targets.First().Groups.Clear();
+            candidate.IncludeTags.Add("changed");
+            Assert.Single(data.Config.Profiles["test"].IncludeTags);
+            Assert.NotEmpty(data.Config.Targets.First().Groups);
+            Assert.Empty(data.IncludeTags);
+        });
+    }
+
+    [Fact]
+    public void FailedInitializationDoesNotPublishPartialData()
+    {
+        InspectionTestSupport.WithData("validators/range/pass", (session, data, args, snapshot) =>
+        {
+            args.IncludeTags.Add("include");
+            args.ExcludeTags.Add("exclude");
+            Assert.Throws<LubanException>(() => Schema.SchemaCompilation.Compile(args, session));
+            Assert.Null(session.GenerationContext);
+            Assert.Empty(data.IncludeTags);
+        });
+    }
+
+    [Fact]
     public void OptionsAreCopiedAtTheExecutionBoundary()
     {
         var values = new Dictionary<string, string> { ["value"] = "original" };

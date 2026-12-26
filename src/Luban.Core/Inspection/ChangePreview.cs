@@ -88,7 +88,7 @@ public static class ChangePreview
                 scope.Validation.Stage("schema", "failed", "preview_schema_compilation_failed");
                 throw;
             }
-            ctx = ctx.Fork(candidateSchema, scope.Validation, scope.DataLoaders, scope.L10N, scope.SourceFiles);
+            ctx = Luban.Schema.SchemaCompilation.Initialize(scope, candidateSchema, ctx.IncludeTags, ctx.ExcludeTags);
             scope.Validation.SchemaReady(ctx);
             scope.Validation.Scope.RecordPolicy =
                 "inMemoryPreviewOfEffectiveRecords; unchecked records retain their validation policy";

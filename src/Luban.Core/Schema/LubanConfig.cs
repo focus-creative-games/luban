@@ -24,6 +24,29 @@ namespace Luban.Schema;
 
 public class LubanConfig
 {
+    internal LubanConfig Fork()
+    {
+        var copy = (LubanConfig)MemberwiseClone();
+        copy.Groups = Groups
+            ?.Select(group => new RawGroup { IsDefault = group.IsDefault, Names = group.Names?.ToList() })
+            .ToList();
+        copy.Targets = Targets
+            ?.Select(target => new RawTarget
+            {
+                Name = target.Name,
+                Manager = target.Manager,
+                TopModule = target.TopModule,
+                Groups = target.Groups?.ToList(),
+            })
+            .ToList();
+        copy.Imports = Imports
+            ?.Select(file => new SchemaFileInfo { FileName = file.FileName, Type = file.Type })
+            .ToList();
+        copy.Xargs = Xargs?.ToList();
+        copy.Profiles = Profiles?.ToDictionary(pair => pair.Key, pair => pair.Value?.Fork(), Profiles.Comparer);
+        return copy;
+    }
+
     public string ConfigFileName { get; set; }
 
     /// <summary>Directory containing luban.conf; used to relativize schema source paths.</summary>

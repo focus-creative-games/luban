@@ -35,7 +35,7 @@ The session belongs to the orchestration layer. Lower layers declare narrower de
 ## Candidate executions
 
 Preview and source-edit validation use child sessions with independent diagnostics,
-datasets, source overlays, template search paths and plugin-registry dictionaries.
+datasets, configuration (including profiles), tag filters, source overlays, template search paths and plugin-registry dictionaries. Custom argument values supplied by plugins must be treated as read-only.
 They never reset the original report or replace the original data tables. Preview recompiles captured raw definitions with fresh candidate-bound validator instances
 without rereading schema files; edit reloads schema and source data through child-bound
 factories before commit. Baseline/candidate reports are separate.
