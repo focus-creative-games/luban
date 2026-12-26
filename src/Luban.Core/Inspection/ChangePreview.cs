@@ -11,7 +11,7 @@ using Luban.Validator;
 
 namespace Luban.Inspection;
 
-public sealed class ProposedChange
+public class ProposedChange
 {
     public string Op { get; set; } = "replace";
     public string Table { get; set; }
@@ -25,6 +25,8 @@ public sealed class ProposedChange
 
 public sealed class PreviewResult
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    public InspectionSnapshot CandidateSnapshot { get; set; }
     public bool Preview { get; set; } = true;
     public bool Applied { get; set; }
     public bool CandidateParsed { get; set; }
@@ -113,10 +115,11 @@ public static class ChangePreview
             result.TotalImpacts++;
             if (result.Impacts.Count < limit) result.Impacts.Add(reference);
         }
+        result.CandidateSnapshot = candidate;
         return (result, scope.Validation.Report(failure));
     }
 
-    private static void Apply(InspectionSnapshot snapshot, ProposedChange change)
+    internal static void Apply(InspectionSnapshot snapshot, ProposedChange change)
     {
         if (change == null) throw DataInspection.Usage("A proposed change cannot be null");
         if (change.Op is not ("replace" or "addRecord" or "removeRecord")) throw DataInspection.Usage($"Unknown preview operation '{change.Op}'");

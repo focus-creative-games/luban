@@ -66,7 +66,9 @@ public class JsonDataSource : DataLoaderBase
         int index = 0;
         foreach (var ele in _data.EnumerateArray())
         {
-            Record rec = ReadRecord(ele, type, _sourcePath + $"[{index++}]");
+            Record rec = ReadRecord(ele, type, _sourcePath + $"[{index}]");
+            if (rec != null) rec.SourceRecordIndex = index;
+            index++;
             if (rec != null)
             {
                 records.Add(rec);

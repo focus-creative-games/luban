@@ -28,6 +28,7 @@ using YamlDotNet.RepresentationModel;
 namespace Luban.DataLoader.Builtin.Yaml;
 
 [DataLoader("yml")]
+[DataLoader("yaml")]
 public class YamlDataLoader : DataLoaderBase
 {
     private YamlNode _root;
@@ -59,9 +60,12 @@ public class YamlDataLoader : DataLoaderBase
     public override List<Record> ReadMulti(TBean type)
     {
         var records = new List<Record>();
+        int index = 0;
         foreach (var ele in (YamlSequenceNode)_root)
         {
             var rec = ReadRecord(ele, type);
+            if (rec != null) rec.SourceRecordIndex = index;
+            index++;
             if (rec != null)
             {
                 records.Add(rec);

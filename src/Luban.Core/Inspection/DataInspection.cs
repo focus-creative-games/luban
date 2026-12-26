@@ -33,6 +33,7 @@ public sealed class InspectionRecord
     public int RecordIndex { get; set; }
     public JsonNode Value { get; set; }
     public List<string> Tags { get; set; }
+    public RecordOrigin Origin { get; set; }
     public Dictionary<string, DiagnosticSource> Sources { get; set; } = new(StringComparer.Ordinal);
 }
 
@@ -92,7 +93,7 @@ public static class DataInspection
 
     private static InspectionRecord Capture(DefTable table, Record record)
     {
-        var result = new InspectionRecord { Key = Key(table, record), RecordIndex = record.AutoIndex, Tags = record.Tags?.ToList() };
+        var result = new InspectionRecord { Key = Key(table, record), RecordIndex = record.AutoIndex, Tags = record.Tags?.ToList(), Origin = record.Origin };
         result.Value = Encode(table.ValueTType, record.Data, "", "", (pointer, path) => result.Sources[pointer] = record.GetSource(path));
         return result;
     }

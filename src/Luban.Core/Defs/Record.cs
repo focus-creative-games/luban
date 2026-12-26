@@ -36,6 +36,8 @@ public class Record
     public string SourceFile { get; set; }
     public string SourceSheet { get; set; }
     public string SourcePath { get; set; }
+    public int? SourceRecordIndex { get; set; }
+    public Luban.Inspection.RecordOrigin Origin { get; set; }
 
     public Luban.Diagnostics.DiagnosticSource GetSource(string fieldPath = null)
     {

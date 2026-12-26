@@ -89,6 +89,9 @@ public class ExcelRowColumnDataSource : DataLoaderBase
                     var record = new Record(data, sheet.UrlWithParams, DataUtil.ParseTags(tagStr))
                     { SourceFile = RawUrl, SourceSheet = sheet.SheetName };
                     CaptureLocations(record, row, "", data);
+                    var sourceCell = record.GetSource().Cell;
+                    var sourceRow = System.Text.RegularExpressions.Regex.Match(sourceCell ?? "", "[0-9]+$");
+                    if (sourceRow.Success) record.SourceRecordIndex = int.Parse(sourceRow.Value) - 1;
                     datas.Add(record);
                 }
             }

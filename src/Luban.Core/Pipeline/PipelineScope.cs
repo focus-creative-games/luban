@@ -66,6 +66,7 @@ public sealed class PipelineScope : IDisposable
     public GenerationContext GenerationContext { get; set; }
 
     public Luban.Diagnostics.ValidationSession Validation { get; private set; } = new();
+    public Luban.Inspection.TextSourceFiles SourceFiles { get; } = new();
 
     /// <summary>Start a separate in-memory preview after the previous run has joined all workers.</summary>
     public void BeginValidation(PipelineArguments args)
