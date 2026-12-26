@@ -2,8 +2,8 @@ using System.Reflection;
 
 namespace Luban.CustomBehaviour;
 
-/// <summary>Constructor injection at plugin creation; plugins never receive a service locator.</summary>
-public static class PluginActivator
+/// <summary>Constructor injection at behaviour creation; behaviours never receive a service locator.</summary>
+public static class BehaviourActivator
 {
     public static object Create(Type type, params object[] dependencies)
     {
@@ -15,7 +15,7 @@ public static class PluginActivator
         if (matches.Count == 0 || matches.Count > 1 && matches[0].Parameters.Length == matches[1].Parameters.Length)
         {
             throw new InvalidOperationException(
-                $"Plugin {type.FullName} needs one unambiguous constructor matching its supplied dependencies."
+                $"Behaviour {type.FullName} needs one unambiguous constructor matching its supplied dependencies."
             );
         }
         var match = matches[0];

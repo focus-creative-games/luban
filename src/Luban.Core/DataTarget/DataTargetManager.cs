@@ -32,8 +32,6 @@ public class DataTargetManager
         _behaviours = behaviours;
     }
 
-    public void Init() { }
-
     public IDataExporter CreateDataExporter(string name)
     {
         return _behaviours.CreateBehaviour<IDataExporter, DataExporterAttribute>(name);

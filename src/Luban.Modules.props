@@ -1,0 +1,35 @@
+<Project>
+  <!-- Fixed module list shared by Core, both command-line hosts and tests. -->
+  <ItemGroup>
+    <LubanModule Include="Luban.Bson" />
+    <LubanModule Include="Luban.Cpp" />
+    <LubanModule Include="Luban.CSharp" />
+    <LubanModule Include="Luban.Dart" />
+    <LubanModule Include="Luban.DataTarget.Builtin" />
+    <LubanModule Include="Luban.DataLoader.Builtin" />
+    <LubanModule Include="Luban.DataValidator.Builtin" />
+    <LubanModule Include="Luban.FlatBuffers" />
+    <LubanModule Include="Luban.Gdscript" />
+    <LubanModule Include="Luban.Golang" />
+    <LubanModule Include="Luban.Javascript" />
+    <LubanModule Include="Luban.Java" />
+    <LubanModule Include="Luban.L10N" />
+    <LubanModule Include="Luban.Lua" />
+    <LubanModule Include="Luban.MsgPack" />
+    <LubanModule Include="Luban.PHP" />
+    <LubanModule Include="Luban.Protobuf" />
+    <LubanModule Include="Luban.Python" />
+    <LubanModule Include="Luban.Rust" />
+    <LubanModule Include="Luban.Schema.Builtin" />
+    <LubanModule Include="Luban.Typescript" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Luban.Core'">
+    <AssemblyMetadata Include="LubanModules" Value="@(LubanModule, '|')" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Luban.Core'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Luban.Core/Luban.Core.csproj" />
+    <ProjectReference Include="@(LubanModule->'$(MSBuildThisFileDirectory)%(Identity)/%(Identity).csproj')" />
+  </ItemGroup>
+</Project>

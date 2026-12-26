@@ -41,8 +41,6 @@ public class ValidatorManager
 
     internal Diagnostics.MessageCatalog Messages => _validation.Messages;
 
-    public void Init() { }
-
     public void InitValidatorsRecursive(TType type)
     {
         foreach (var (tagName, tagValue) in type.Tags)

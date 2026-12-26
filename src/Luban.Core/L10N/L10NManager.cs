@@ -32,8 +32,6 @@ public class L10NManager
         _behaviours = behaviours;
     }
 
-    public void Init() { }
-
     public ITextProvider CreateTextProvider(
         string name,
         GenerationContext data,

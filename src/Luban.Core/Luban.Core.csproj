@@ -55,4 +55,5 @@
       </EmbeddedResource>
     </ItemGroup>
 
+    <Import Project="../Luban.Modules.props" />
 </Project>

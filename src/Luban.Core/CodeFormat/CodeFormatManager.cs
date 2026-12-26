@@ -18,12 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using System.Reflection;
 using Luban.CodeFormat.CodeStyles;
 using Luban.CustomBehaviour;
-using Luban.Diagnostics;
-using Luban.Pipeline;
-using NLog;
 
 namespace Luban.CodeFormat;
 
@@ -35,8 +31,6 @@ public class CodeFormatManager
     {
         _behaviours = behaviours;
     }
-
-    private static readonly ILogger s_logger = LogManager.GetCurrentClassLogger();
 
     public ICodeStyle NoneCodeStyle { get; private set; }
 
@@ -68,8 +62,6 @@ public class CodeFormatManager
         PythonDefaultCodeStyle = parent.PythonDefaultCodeStyle;
         DartDefaultCodeStyle = parent.DartDefaultCodeStyle;
     }
-
-    public void Init() { }
 
     public void PostInit()
     {
@@ -144,25 +136,5 @@ public class CodeFormatManager
         );
         RegisterCodeStyle(name, codeStyle);
         return codeStyle;
-    }
-
-    public void ScanRegisterCodeStyle(Assembly assembly)
-    {
-        foreach (var type in assembly.GetTypes())
-        {
-            if (type.GetCustomAttribute<CodeStyleAttribute>() is { } attr)
-            {
-                if (!typeof(ICodeStyle).IsAssignableFrom(type))
-                {
-                    throw new LubanException(
-                        "error.codegen.code_style_interface",
-                        type.FullName,
-                        typeof(ICodeStyle).FullName
-                    );
-                }
-                var codeStyle = (ICodeStyle)PluginActivator.Create(type, this);
-                RegisterCodeStyle(attr.Name, codeStyle);
-            }
-        }
     }
 }

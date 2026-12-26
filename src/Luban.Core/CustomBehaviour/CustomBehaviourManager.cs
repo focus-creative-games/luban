@@ -55,11 +55,6 @@ public class CustomBehaviourManager
         return result;
     }
 
-    public void Init()
-    {
-        _behaviourCreators.Clear();
-    }
-
     public T CreateBehaviour<T, C>(string name, params object[] dependencies)
         where C : Attribute, ICustomBehaviour
         where T : class
@@ -110,20 +105,13 @@ public class CustomBehaviourManager
     public void RegisterBehaviour(Type type, string name, int priority, Func<object> creator) =>
         RegisterBehaviour(type, name, priority, _ => creator());
 
-    public void ScanRegisterBehaviour(Assembly assembly)
+    internal void RegisterType(Type type)
     {
-        foreach (var t in assembly.GetTypes())
+        foreach (var attr in type.GetCustomAttributes<BehaviourBaseAttribute>())
         {
-            if (t.IsAbstract || t.IsInterface)
-            {
-                continue;
-            }
-            foreach (var attr in t.GetCustomAttributes<BehaviourBaseAttribute>())
-            {
-                RegisterBehaviour(attr.GetType(), attr.Name, attr.Priority, dependencies =>
-                    PluginActivator.Create(t, dependencies)
-                );
-            }
+            RegisterBehaviour(attr.GetType(), attr.Name, attr.Priority, dependencies =>
+                BehaviourActivator.Create(type, dependencies)
+            );
         }
     }
 }

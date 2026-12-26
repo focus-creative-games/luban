@@ -71,16 +71,6 @@ public class SchemaManager
         }
     }
 
-    public void Init()
-    {
-        _schemaLoaders.Clear();
-    }
-
-    public void ScanRegisterAll(Assembly assembly)
-    {
-        ScanRegisterSchemaLoaderCreator(assembly);
-    }
-
     public ISchemaCollector CreateSchemaCollector(string name)
     {
         return _behaviours.CreateBehaviour<ISchemaCollector, SchemaCollectorAttribute>(name, _env, this);
@@ -124,29 +114,23 @@ public class SchemaManager
         };
     }
 
-    public void ScanRegisterSchemaLoaderCreator(Assembly assembly)
+    internal void RegisterLoaderType(Type type)
     {
-        foreach (var t in assembly.GetTypes())
+        foreach (var attr in type.GetCustomAttributes<SchemaLoaderAttribute>(inherit: false))
         {
-            if (t.IsDefined(typeof(SchemaLoaderAttribute), false))
+            foreach (var extName in attr.ExtNames)
             {
-                foreach (var attr in t.GetCustomAttributes<SchemaLoaderAttribute>())
-                {
-                    Func<SchemaManager, ISchemaCollector, ISchemaLoader> creator = (manager, collector) =>
-                        (ISchemaLoader)
-                            PluginActivator.Create(
-                                t,
-                                manager._env,
-                                manager,
-                                collector,
-                                manager._loaders,
-                                manager._validators
-                            );
-                    foreach (var extName in attr.ExtNames)
-                    {
-                        RegisterSchemaLoaderCreator(attr.Type, extName, attr.Priority, creator);
-                    }
-                }
+                RegisterSchemaLoaderCreator(attr.Type, extName, attr.Priority, (manager, collector) =>
+                    (ISchemaLoader)
+                        BehaviourActivator.Create(
+                            type,
+                            manager._env,
+                            manager,
+                            collector,
+                            manager._loaders,
+                            manager._validators
+                        )
+                );
             }
         }
     }

@@ -10,7 +10,7 @@ using Xunit;
 namespace Luban.Tests.Helpers;
 
 /// <summary>
-/// Serializes pipeline runs so plugin registration / managers do not race across tests.
+/// Keeps integration fixtures that share output paths in one collection.
 /// </summary>
 [CollectionDefinition("LubanPipeline", DisableParallelization = true)]
 public class LubanPipelineCollection : ICollectionFixture<object> { }
@@ -115,7 +115,7 @@ public static class LubanRunner
         DiagnosticReport report = null;
         try
         {
-            var scope = RunSession.Create(options, scanPluginAssemblies: true);
+            var scope = RunSession.Create(options);
             {
                 scope.Config = config;
                 var pipeline = scope.Pipelines.CreatePipeline("default", scope);

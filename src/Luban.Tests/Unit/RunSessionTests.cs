@@ -37,9 +37,20 @@ namespace Luban.Tests;
 public class RunSessionTests
 {
     [Fact]
+    public void OnlyBuiltInAssembliesContributeBehaviours()
+    {
+        var session = RunSession.Create(new());
+        Assert.False(session.Validators.TryCreateDataValidator("session-probe", "", out _));
+        Assert.True(session.Validators.TryCreateDataValidator("range", "", out _));
+        Assert.NotNull(session.DataLoaders.CreateDataLoader("xlsx"));
+        Assert.NotNull(session.Pipelines.CreatePipeline("default", session));
+        Assert.False(session.CreateChild().Validators.TryCreateDataValidator("session-probe", "", out _));
+    }
+
+    [Fact]
     public void CompilationKeepsTargetsAndVariantsStableAcrossForks()
     {
-        var session = RunSession.Create(new(), false);
+        var session = RunSession.Create(new());
         var raw = new RawAssembly { Targets = new() { new RawTarget { Name = "server" } } };
         var variants = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["mode"] = "base" };
         var assembly = new DefAssembly(raw, "server", null, null, variants, session.Validators);
@@ -115,8 +126,8 @@ public class RunSessionTests
     public async Task ParallelReportsUseTheSessionLanguageIncludingChildSessions()
     {
         var error = new AggregateException(new LubanException("error.cli.validation_fail"));
-        var en = RunSession.Create(new(), false, new MessageCatalog("en-US"));
-        var zh = RunSession.Create(new(), false, new MessageCatalog("zh-CN"));
+        var en = RunSession.Create(new(), new MessageCatalog("en-US"));
+        var zh = RunSession.Create(new(), new MessageCatalog("zh-CN"));
         await Task.WhenAll(
             new[] { en, zh }.Select(session =>
                 Task.Run(() =>
@@ -164,7 +175,7 @@ public class RunSessionTests
     public void ChildTemplateOverrideInvalidatesOnlyItsOwnCachedSourceAndSyntax()
     {
         using var workspace = new TempWorkspace();
-        var parent = RunSession.Create(new(), false);
+        var parent = RunSession.Create(new());
         var overrides = Directory.CreateDirectory(Path.Combine(workspace.Root, "override"));
         File.WriteAllText(Path.Combine(workspace.Root, "probe.sbn"), "base");
         File.WriteAllText(Path.Combine(overrides.FullName, "probe.sbn"), "child");
@@ -192,7 +203,7 @@ public class RunSessionTests
     [Fact]
     public void GenerationContextConstructionDoesNotRegisterItself()
     {
-        var session = RunSession.Create(new(), false);
+        var session = RunSession.Create(new());
         var context = new GenerationContext(
             new(),
             session.Env,
@@ -208,10 +219,7 @@ public class RunSessionTests
     [Fact]
     public async Task ConcurrentSessionsKeepIndependentValidationAndOptions()
     {
-        var sessions = Enumerable
-            .Range(0, 8)
-            .Select(i => RunSession.Create(new() { ["id"] = i.ToString() }, false))
-            .ToArray();
+        var sessions = Enumerable.Range(0, 8).Select(i => RunSession.Create(new() { ["id"] = i.ToString() })).ToArray();
         await Task.WhenAll(
             sessions.Select(
                 (session, index) =>
@@ -235,7 +243,7 @@ public class RunSessionTests
     [Fact]
     public void ChildSessionsHaveIndependentDiagnosticsAndSourceOverlays()
     {
-        var parent = RunSession.Create(new(), false);
+        var parent = RunSession.Create(new());
         parent.SourceFiles.Enabled = true;
         parent.SourceFiles.Overlay["source"] = [1, 2];
         parent.Validation.RecordValidated(false);
@@ -253,19 +261,19 @@ public class RunSessionTests
     }
 
     [Fact]
-    public void PluginsReceiveOnlyTheirDeclaredConstructorDependencies()
+    public void BehavioursReceiveOnlyTheirDeclaredConstructorDependencies()
     {
         var env = new EnvManager(new() { ["key"] = "value" });
         var validation = new ValidationSession(env);
-        var plugin = (InjectedPlugin)PluginActivator.Create(typeof(InjectedPlugin), validation, env);
-        Assert.Same(env, plugin.Options);
-        Assert.Same(validation, plugin.Validation);
-        Assert.IsType<ParameterlessPlugin>(PluginActivator.Create(typeof(ParameterlessPlugin), env));
-        Assert.Throws<InvalidOperationException>(() => PluginActivator.Create(typeof(InjectedPlugin), env));
+        var behaviour = (InjectedBehaviour)BehaviourActivator.Create(typeof(InjectedBehaviour), validation, env);
+        Assert.Same(env, behaviour.Options);
+        Assert.Same(validation, behaviour.Validation);
+        Assert.IsType<ParameterlessBehaviour>(BehaviourActivator.Create(typeof(ParameterlessBehaviour), env));
+        Assert.Throws<InvalidOperationException>(() => BehaviourActivator.Create(typeof(InjectedBehaviour), env));
         Assert.Throws<InvalidOperationException>(() =>
-            PluginActivator.Create(typeof(AmbiguousPlugin), env, validation)
+            BehaviourActivator.Create(typeof(AmbiguousBehaviour), env, validation)
         );
-        Assert.Throws<ArgumentException>(() => PluginActivator.Create(typeof(ThrowingPlugin)));
+        Assert.Throws<ArgumentException>(() => BehaviourActivator.Create(typeof(ThrowingBehaviour)));
     }
 
     [Fact]
@@ -440,12 +448,12 @@ public class RunSessionTests
             schema.Replace("range=[1,100]", "session-probe=1")
         );
         var config = new GlobalConfigLoader().Load(Path.Combine(workspace.Root, "luban.conf"));
-        var session = RunSession.Create(new(), false);
+        var session = RunSession.Create(new());
         session.CustomBehaviour.RegisterBehaviour(
             typeof(Validator.ValidatorAttribute),
             "session-probe",
             0,
-            dependencies => PluginActivator.Create(typeof(SessionProbeValidator), dependencies)
+            dependencies => BehaviourActivator.Create(typeof(SessionProbeValidator), dependencies)
         );
         var args = new PipelineArguments
         {
@@ -507,29 +515,29 @@ public class RunSessionTests
             );
     }
 
-    public sealed class InjectedPlugin
+    public sealed class InjectedBehaviour
     {
         public EnvManager Options { get; }
         public ValidationSession Validation { get; }
 
-        public InjectedPlugin(EnvManager options, ValidationSession validation)
+        public InjectedBehaviour(EnvManager options, ValidationSession validation)
         {
             Options = options;
             Validation = validation;
         }
     }
 
-    public sealed class ParameterlessPlugin { }
+    public sealed class ParameterlessBehaviour { }
 
-    public sealed class AmbiguousPlugin
+    public sealed class AmbiguousBehaviour
     {
-        public AmbiguousPlugin(EnvManager options) { }
+        public AmbiguousBehaviour(EnvManager options) { }
 
-        public AmbiguousPlugin(ValidationSession validation) { }
+        public AmbiguousBehaviour(ValidationSession validation) { }
     }
 
-    public sealed class ThrowingPlugin
+    public sealed class ThrowingBehaviour
     {
-        public ThrowingPlugin() => throw new ArgumentException("plugin failed");
+        public ThrowingBehaviour() => throw new ArgumentException("behaviour failed");
     }
 }

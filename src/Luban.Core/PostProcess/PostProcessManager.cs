@@ -32,8 +32,6 @@ public class PostProcessManager
         _behaviours = behaviours;
     }
 
-    public void Init() { }
-
     public IPostProcess GetPostProcess(string name)
     {
         return _behaviours.CreateBehaviour<IPostProcess, PostProcessAttribute>(name);

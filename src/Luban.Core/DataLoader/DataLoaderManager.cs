@@ -48,8 +48,6 @@ public class DataLoaderManager
 
     private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
 
-    public void Init() { }
-
     public void LoadDatas(GenerationContext ctx)
     {
         var tasks = ctx.Tables.Select(t => Task.Run(() => LoadTable(ctx, t))).ToArray();

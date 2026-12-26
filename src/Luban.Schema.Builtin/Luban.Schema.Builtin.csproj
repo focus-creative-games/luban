@@ -28,12 +28,7 @@
         <TargetFramework>net10.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>disable</Nullable>
-        <EnableDynamicLoading>true</EnableDynamicLoading>
     </PropertyGroup>
-
-    <ItemGroup>
-      <None Remove="plugin.yml" />
-    </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\Luban.Core\Luban.Core.csproj">

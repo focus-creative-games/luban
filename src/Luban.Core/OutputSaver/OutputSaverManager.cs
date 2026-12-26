@@ -35,8 +35,6 @@ public class OutputSaverManager
 
     private readonly EnvManager _env;
 
-    public void Init() { }
-
     public IOutputSaver GetOutputSaver(string name)
     {
         return _behaviours.CreateBehaviour<IOutputSaver, OutputSaverAttribute>(name, _env);

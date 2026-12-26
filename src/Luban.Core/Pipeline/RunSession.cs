@@ -37,8 +37,6 @@ namespace Luban.Pipeline;
 /// <summary>Explicit services and state owned by one execution. No ambient current session.</summary>
 public sealed class RunSession
 {
-    private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
-
     public EnvManager Env { get; }
 
     public GenerationContext GenerationContext { get; internal set; }
@@ -101,76 +99,36 @@ public sealed class RunSession
         return child;
     }
 
-    /// <param name="scanPluginAssemblies">
-    /// When true, load extra Luban*.dll from the app directory before scanning.
-    /// Already-loaded assemblies marked with <see cref="RegisterBehaviourAttribute"/> are always scanned.
-    /// </param>
-    public static RunSession Create(
-        Dictionary<string, string> options,
-        bool scanPluginAssemblies = true,
-        MessageCatalog messages = null
-    )
+    public static RunSession Create(Dictionary<string, string> options, MessageCatalog messages = null)
     {
-        var scope = new RunSession(options, messages: messages);
-        scope.Initialize(scanPluginAssemblies);
-        return scope;
-    }
-
-    public void ScanRegisterAssembly(Assembly assembly)
-    {
-        CustomBehaviour.ScanRegisterBehaviour(assembly);
-        Schema.ScanRegisterAll(assembly);
-    }
-
-    private void Initialize(bool scanPluginAssemblies)
-    {
-        Schema.Init();
-        Templates.Init();
-        CodeFormat.Init();
-        CodeTargets.Init();
-        PostProcesses.Init();
-        OutputSavers.Init();
-        DataLoaders.Init();
-        Validators.Init();
-        DataTargets.Init();
-        Pipelines.Init();
-        L10N.Init();
-        CustomBehaviour.Init();
-
-        if (scanPluginAssemblies)
+        var session = new RunSession(options, messages: messages);
+        session.Templates.Init();
+        foreach (var type in s_builtinTypes.Value)
         {
-            LoadPluginAssemblies();
+            session.CustomBehaviour.RegisterType(type);
+            session.Schema.RegisterLoaderType(type);
         }
-        ScanLoadedBehaviourAssemblies();
-
-        CodeFormat.PostInit();
+        session.CodeFormat.PostInit();
+        return session;
     }
 
-    private void LoadPluginAssemblies()
+    // Cache only type metadata. Each run builds its own factories and service instances.
+    private static readonly Lazy<Type[]> s_builtinTypes = new(() =>
     {
-        string dllDir = Path.GetDirectoryName(AppContext.BaseDirectory);
-        foreach (var dllFile in Directory.GetFiles(dllDir, "*.dll", SearchOption.TopDirectoryOnly))
-        {
-            string dllName = Path.GetFileNameWithoutExtension(dllFile);
-            if (
-                dllName.Contains("Luban")
-                && AppDomain.CurrentDomain.GetAssemblies().All(a => a.GetName().Name != dllName)
+        var core = typeof(RunSession).Assembly;
+        // Luban.Modules.props supplies the same names to the hosts as project references.
+        var assemblies = core.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .Single(attribute => attribute.Key == "LubanModules")
+            .Value.Split('|')
+            .Select(Assembly.Load)
+            .Prepend(core);
+        return assemblies
+            .SelectMany(assembly => assembly.GetTypes())
+            .Where(type => !type.IsAbstract && !type.IsInterface)
+            .Where(type =>
+                type.IsDefined(typeof(BehaviourBaseAttribute), true)
+                || type.IsDefined(typeof(SchemaLoaderAttribute), false)
             )
-            {
-                s_logger.Trace("load dll:{dll}", dllFile);
-                Assembly.Load(dllName);
-            }
-        }
-    }
-
-    private void ScanLoadedBehaviourAssemblies()
-    {
-        foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
-        {
-            if (assembly.GetCustomAttribute<RegisterBehaviourAttribute>() != null)
-            {
-                ScanRegisterAssembly(assembly);
-            }
-        }
-    }
+            .ToArray();
+    });
 }

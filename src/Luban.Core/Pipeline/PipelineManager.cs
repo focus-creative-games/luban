@@ -31,8 +31,6 @@ public class PipelineManager
         _behaviours = behaviours;
     }
 
-    public void Init() { }
-
     public IPipeline CreatePipeline(string name, RunSession session)
     {
         return _behaviours.CreateBehaviour<IPipeline, PipelineAttribute>(name, session);

@@ -32,8 +32,6 @@ public class CodeTargetManager
         _behaviours = behaviours;
     }
 
-    public void Init() { }
-
     public ICodeTarget CreateCodeTarget(string name, CodeTargetContext context)
     {
         var target = _behaviours.CreateBehaviour<ICodeTarget, CodeTargetAttribute>(name, context);

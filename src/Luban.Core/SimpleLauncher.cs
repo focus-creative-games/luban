@@ -18,7 +18,6 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using System.Reflection;
 using Luban.Pipeline;
 
 namespace Luban;
@@ -27,6 +26,4 @@ namespace Luban;
 public class SimpleLauncher
 {
     public RunSession Start(Dictionary<string, string> options) => RunSession.Create(options);
-
-    public void ScanRegisterAssembly(RunSession session, Assembly assembly) => session.ScanRegisterAssembly(assembly);
 }
