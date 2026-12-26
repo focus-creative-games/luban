@@ -142,8 +142,7 @@ public class PathValidator : DataValidatorBase
 
         if (!_pathPattern.ExistPath(_rootDir, value))
         {
-            s_logger.Error(MessageCatalog.Format("error.validator.path.not_found", RecordPath, value, Source));
-            GenerationContext.Current.LogValidatorFail(this);
+            Fail(ctx, data, "error.validator.path.not_found", new { root = _rootDir, pattern = Args }, RecordPath, value, Source);
         }
     }
 

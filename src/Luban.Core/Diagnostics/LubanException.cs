@@ -31,6 +31,8 @@ public class LubanException : Exception
     /// <summary>Optional schema definition location for structured diagnostics.</summary>
     public SchemaSource SchemaOrigin { get; }
 
+    public DiagnosticItem Diagnostic { get; set; }
+
     public LubanException(string messageKey, params object[] args)
         : base(MessageCatalog.Format(messageKey, args))
     {

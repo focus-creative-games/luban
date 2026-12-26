@@ -42,12 +42,20 @@ public class DataLoaderManager
     {
         var tasks = ctx.Tables.Select(t => Task.Run(() => LoadTable(ctx, t))).ToArray();
         Task.WaitAll(tasks);
+        if (tasks.Length == 0)
+        {
+            PipelineScope.Current.Validation.Stage("type", "passed");
+            PipelineScope.Current.Validation.Stage("index", "passed");
+        }
     }
 
     private void LoadTable(GenerationContext ctx, DefTable table)
     {
         string inputDataDir = GenerationContext.GetInputDataPath();
         var tasks = new List<Task<List<Record>>>();
+        var records = new List<Record>();
+        try
+        {
         foreach (var inputFile in table.InputFiles)
         {
             s_logger.Trace("load table:{} file:{}", table.FullName, inputFile);
@@ -60,12 +68,27 @@ public class DataLoaderManager
             }
         }
 
-        var records = new List<Record>();
-        foreach (var task in tasks)
-        {
-            records.AddRange(task.Result);
+            Task.WaitAll(tasks.ToArray());
+            foreach (var task in tasks) records.AddRange(task.Result);
         }
-        ctx.AddDataTable(table, records, null);
+        catch
+        {
+            PipelineScope.Current.Validation.Stage("type", "failed", "table_parse_failed");
+            throw;
+        }
+        PipelineScope.Current.Validation.Stage("type", "passed");
+        PipelineScope.Current.Validation.RecordLoaded(table, records.Count);
+        try
+        {
+            ctx.AddDataTable(table, records, null);
+            PipelineScope.Current.Validation.RecordFiltered(records.Count - ctx.GetTableAllDataList(table).Count);
+            PipelineScope.Current.Validation.Stage("index", "passed");
+        }
+        catch
+        {
+            PipelineScope.Current.Validation.Stage("index", "failed", "table_index_failed");
+            throw;
+        }
     }
 
     public List<Record> LoadTableFile(DefTable table, string file, string subAssetName, Dictionary<string, string> options)

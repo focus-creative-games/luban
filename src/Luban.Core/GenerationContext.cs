@@ -101,7 +101,12 @@ public class GenerationContext
     public void LoadDatas()
     {
         s_logger.Info("load datas begin");
-        TextProvider?.Load();
+        try { TextProvider?.Load(); }
+        catch
+        {
+            PipelineScope.Current.Validation.Stage("text", "error", "text_provider_load_failed");
+            throw;
+        }
         DataLoaderManager.Ins.LoadDatas(this);
         s_logger.Info("load datas end");
     }
@@ -305,6 +310,10 @@ public class GenerationContext
         lock (this)
         {
             _failedValidatorTypes.Add(validator.GetType());
+            var visitor = DataValidatorContext.CurrentVisitor;
+            if (visitor != null)
+                PipelineScope.Current.Validation.Add(visitor.Ctx.CreateDiagnostic(validator, null,
+                    "error.validation.custom_rule_failed", $"Validator '{Luban.Diagnostics.ValidationSession.RuleName(validator)}' reported failure."));
         }
     }
 
@@ -314,7 +323,7 @@ public class GenerationContext
         {
             lock (this)
             {
-                return _failedValidatorTypes.Count > 0;
+                return _failedValidatorTypes.Count > 0 || PipelineScope.Current.Validation.HasFailures;
             }
         }
     }

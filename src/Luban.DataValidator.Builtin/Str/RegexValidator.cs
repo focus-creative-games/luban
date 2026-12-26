@@ -67,8 +67,7 @@ public class RegexValidator : DataValidatorBase
     {
         if (!_regex.IsMatch(_stringGetter(data)))
         {
-            s_logger.Error(MessageCatalog.Format("error.validator.regex.mismatch", RecordPath, data, Source, _regex));
-            GenerationContext.Current.LogValidatorFail(this);
+            Fail(ctx, data, "error.validator.regex.mismatch", new { pattern = Args }, RecordPath, data, Source, _regex);
         }
     }
 }

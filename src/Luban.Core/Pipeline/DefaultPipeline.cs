@@ -27,6 +27,7 @@ using Luban.RawDefs;
 using Luban.Schema;
 using Luban.Validator;
 using NLog;
+using Luban.Diagnostics;
 
 namespace Luban.Pipeline;
 
@@ -53,9 +54,21 @@ public class DefaultPipeline : IPipeline
     {
         _args = args;
         _config = args.Config;
-        LoadSchema();
-        PrepareGenerationContext();
+        var validation = PipelineScope.Current.Validation;
+        validation.Start(args);
+        try
+        {
+            LoadSchema();
+            PrepareGenerationContext();
+            validation.SchemaReady(_genCtx);
+        }
+        catch
+        {
+            validation.Stage("schema", "failed", "schema_compilation_failed");
+            throw;
+        }
         ProcessTargets();
+        validation.CheckRequirements();
     }
 
     protected void LoadSchema()
@@ -96,6 +109,7 @@ public class DefaultPipeline : IPipeline
         s_logger.Info("validation begin");
         var v = new DataValidatorContext(_defAssembly);
         v.ValidateTables(_genCtx.Tables);
+        PipelineScope.Current.Validation.Complete();
         s_logger.Info("validation end");
     }
 
@@ -109,6 +123,15 @@ public class DefaultPipeline : IPipeline
 
     protected void ProcessTargets()
     {
+        // Finish loading before starting output tasks: a failed load must not leave writers running.
+        if (_args.ForceLoadTableDatas || _args.DataTargets.Count > 0 ||
+            !string.IsNullOrWhiteSpace(EnvManager.Current.GetOptionRaw("validation.requiredChecks")))
+        {
+            LoadDatas();
+        }
+        PipelineScope.Current.Validation.CheckRequirements();
+        if (PipelineScope.Current.Validation.RequirementsFailed) return;
+
         var tasks = new List<Task>();
         foreach (string target in _args.CodeTargets)
         {
@@ -118,11 +141,6 @@ public class DefaultPipeline : IPipeline
                 ICodeTarget m = CodeTargetManager.Ins.CreateCodeTarget(codeTargetName);
                 ProcessCodeTarget(codeTargetName, m);
             }));
-        }
-
-        if (_args.ForceLoadTableDatas || _args.DataTargets.Count > 0)
-        {
-            LoadDatas();
         }
 
         if (_args.DataTargets.Count > 0)

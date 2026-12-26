@@ -32,6 +32,28 @@ public class Record
 
     public List<string> Tags { get; }
 
+    public Dictionary<string, Luban.Diagnostics.DiagnosticSource> Locations { get; } = new();
+    public string SourceFile { get; set; }
+    public string SourceSheet { get; set; }
+    public string SourcePath { get; set; }
+
+    public Luban.Diagnostics.DiagnosticSource GetSource(string fieldPath = null)
+    {
+        var path = fieldPath ?? "";
+        while (true)
+        {
+            if (Locations.TryGetValue(path, out var source)) return source;
+            var index = Math.Max(path.LastIndexOf('.'), path.LastIndexOf('['));
+            if (index < 0) break;
+            path = path[..index];
+        }
+        return new Luban.Diagnostics.DiagnosticSource
+        {
+            File = SourceFile ?? Source, Sheet = SourceSheet,
+            Path = SourcePath == null ? null : SourcePath + (string.IsNullOrEmpty(fieldPath) ? "" : "." + fieldPath)
+        };
+    }
+
     public bool IsNotFiltered(List<string> includeTags, List<string> excludeTags)
     {
         if (Tags == null || Tags.Count == 0)

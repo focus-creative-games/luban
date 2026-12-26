@@ -47,6 +47,8 @@ public sealed class DiagnosticReport
 
     public List<DiagnosticItem> Errors { get; set; } = new();
 
+    public ValidationReport Validation { get; set; }
+
     public string ToJson() => JsonSerializer.Serialize(this, s_options);
 
     public static DiagnosticReport FromException(Exception e, int exitCode = 1)
@@ -95,25 +97,40 @@ public sealed class DiagnosticReport
             return;
         }
 
-        if (TryExtractDataCreateException(e, out var dce))
+        if (e is AggregateException aggregate)
+        {
+            foreach (var inner in aggregate.Flatten().InnerExceptions) Collect(inner, items);
+            return;
+        }
+
+        if (e is DataCreateException dce)
         {
             items.Add(new DiagnosticItem
             {
                 Category = "data",
+                Rule = "type",
                 Code = "error.data.parse_failed",
                 Message = dce.OriginErrorMsg,
                 File = dce.OriginDataLocation,
                 Location = dce.DataLocationInFile,
                 FieldPath = dce.VariableFullPathStr,
+                Source = new DiagnosticSource { File = dce.OriginDataLocation, Path = dce.DataLocationInFile },
             });
             return;
         }
 
         if (e is LubanException le)
         {
+            if (le.Diagnostic != null)
+            {
+                items.Add(le.Diagnostic);
+                return;
+            }
             items.Add(new DiagnosticItem
             {
                 Category = GuessCategory(le.MessageKey),
+                Rule = le.MessageKey?.StartsWith("error.l10n.", StringComparison.Ordinal) == true ? "text" :
+                    GuessCategory(le.MessageKey) == "schema" ? "schema" : null,
                 Code = le.MessageKey,
                 Message = le.Message,
                 File = le.SchemaOrigin?.File,
@@ -122,18 +139,9 @@ public sealed class DiagnosticReport
                     ? le.Args.Select(a => a?.ToString()).ToList()
                     : null,
             });
-            if (e.InnerException != null && e.InnerException is not LubanException)
+            if (e.InnerException != null)
             {
                 Collect(e.InnerException, items);
-            }
-            return;
-        }
-
-        if (e is AggregateException ae)
-        {
-            foreach (var inner in ae.InnerExceptions)
-            {
-                Collect(inner, items);
             }
             return;
         }
@@ -152,34 +160,6 @@ public sealed class DiagnosticReport
             Category = "runtime",
             Message = e.Message,
         });
-    }
-
-    private static bool TryExtractDataCreateException(Exception e, out DataCreateException extract)
-    {
-        if (e is DataCreateException dce)
-        {
-            extract = dce;
-            return true;
-        }
-
-        if (e is AggregateException ae)
-        {
-            foreach (var innerException in ae.InnerExceptions)
-            {
-                if (TryExtractDataCreateException(innerException, out extract))
-                {
-                    return true;
-                }
-            }
-        }
-
-        if (e.InnerException != null)
-        {
-            return TryExtractDataCreateException(e.InnerException, out extract);
-        }
-
-        extract = null;
-        return false;
     }
 
     private static string GuessCategory(string messageKey)
@@ -205,6 +185,7 @@ public sealed class DiagnosticReport
         {
             return "cli";
         }
+        if (messageKey.StartsWith("error.l10n.", StringComparison.Ordinal)) return "validation";
         if (messageKey.Contains("valid", StringComparison.OrdinalIgnoreCase))
         {
             return "validation";
@@ -215,6 +196,15 @@ public sealed class DiagnosticReport
 
 public sealed class DiagnosticItem
 {
+    public string Severity { get; set; } = "error";
+    public string Rule { get; set; }
+    public string Table { get; set; }
+    public object RecordKey { get; set; }
+    public int? RecordIndex { get; set; }
+    public object ActualValue { get; set; }
+    public object Expected { get; set; }
+    public DiagnosticSource Source { get; set; }
+    public List<DiagnosticSource> RelatedLocations { get; set; }
     /// <summary>schema | data | validation | codegen | cli | runtime | other | unknown</summary>
     public string Category { get; set; }
 

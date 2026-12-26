@@ -168,7 +168,7 @@ public class JsonDataCreator : ITypeFuncVisitor<JsonElement, DefAssembly, DType>
         var list = new List<DType>();
         foreach (var c in e.EnumerateArray())
         {
-            list.Add(type.Apply(this, c, ass));
+            list.Add(c.ValueKind == JsonValueKind.Null && type.IsNullable ? null : type.Apply(this, c, ass));
         }
         return list;
     }
@@ -198,7 +198,7 @@ public class JsonDataCreator : ITypeFuncVisitor<JsonElement, DefAssembly, DType>
                 throw new ArgumentException($"json map 类型的 成员数据项:{e} 必须是 [key,value] 形式的列表");
             }
             DType key = type.KeyType.Apply(this, e[0], ass);
-            DType value = type.ValueType.Apply(this, e[1], ass);
+            DType value = e[1].ValueKind == JsonValueKind.Null && type.ValueType.IsNullable ? null : type.ValueType.Apply(this, e[1], ass);
             if (!map.TryAdd(key, value))
             {
                 throw new LubanException("error.data.map_duplicate_key", key);

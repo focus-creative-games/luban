@@ -59,8 +59,7 @@ public class SizeValidator : DataValidatorBase
         long size = _sizeGetter(data);
         if (!_range.CheckInRange(size))
         {
-            s_logger.Error(MessageCatalog.Format("error.validator.size.mismatch", DataValidatorContext.CurrentRecordPath, data, Source, size, _range.RawStr));
-            GenerationContext.Current.LogValidatorFail(this);
+            Fail(ctx, data, "error.validator.size.mismatch", new { size = _range.RawStr, actualSize = size }, RecordPath, data, Source, size, _range.RawStr);
         }
     }
 }

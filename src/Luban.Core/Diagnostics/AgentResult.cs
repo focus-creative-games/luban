@@ -82,6 +82,8 @@ public sealed class AgentResult
 
     public List<DiagnosticItem> Errors { get; set; } = new();
 
+    public ValidationReport Validation { get; set; }
+
     public object Result { get; set; }
 
     public string ToJson() => JsonSerializer.Serialize(this, s_options);
@@ -97,6 +99,7 @@ public sealed class AgentResult
             ExitCode = report.ExitCode,
             Command = command,
             Errors = report.Errors ?? new List<DiagnosticItem>(),
+            Validation = report.Validation,
         };
     }
 

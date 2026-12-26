@@ -3,6 +3,7 @@
 using System.Text;
 using Luban.Pipeline;
 using Luban.Schema;
+using Luban.Diagnostics;
 using NLog;
 using Xunit;
 
@@ -25,6 +26,7 @@ public sealed class LubanRunResult
     public bool AnyValidatorFail { get; init; }
 
     public Exception Exception { get; init; }
+    public DiagnosticReport Report { get; init; }
 
     public bool Succeeded => Exception == null;
 }
@@ -106,6 +108,7 @@ public static class LubanRunner
 
         bool validatorFail = false;
         Exception caught = null;
+        DiagnosticReport report = null;
         try
         {
             using var scope = PipelineScope.Create(options, scanPluginAssemblies: true);
@@ -114,8 +117,17 @@ public static class LubanRunner
                 scope.Config = config;
                 var pipeline = scope.Pipelines.CreatePipeline("default");
                 scope.Pipeline = pipeline;
-                pipeline.Run(args);
-                validatorFail = scope.GenerationContext.AnyValidatorFail;
+                try
+                {
+                    pipeline.Run(args);
+                    validatorFail = scope.GenerationContext.AnyValidatorFail;
+                    report = scope.Validation.Report();
+                }
+                catch (Exception e)
+                {
+                    report = scope.Validation.Report(e);
+                    throw;
+                }
             }
         }
         catch (Exception e)
@@ -133,6 +145,7 @@ public static class LubanRunner
             DataDir = outputDataDir,
             AnyValidatorFail = validatorFail,
             Exception = caught,
+            Report = report,
         };
     }
 

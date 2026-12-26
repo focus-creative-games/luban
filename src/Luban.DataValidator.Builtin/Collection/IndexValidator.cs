@@ -85,8 +85,7 @@ public class IndexValidator : DataValidatorBase
             DType fieldData = ((DBean)ele).Fields[_fieldIndex];
             if (fieldData != null && !values.Add(fieldData))
             {
-                s_logger.Error(MessageCatalog.Format("error.validator.index.duplicate", DataValidatorContext.CurrentRecordPath, data, Source, Args, fieldData));
-                GenerationContext.Current.LogValidatorFail(this);
+                Fail(ctx, fieldData, "error.validator.index.duplicate", new { uniqueField = Args }, RecordPath, data, Source, Args, fieldData);
             }
         }
     }

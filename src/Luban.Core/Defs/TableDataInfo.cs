@@ -110,7 +110,7 @@ public class TableDataInfo
                     DType key = r.Data.Fields[table.IndexFieldIdIndex];
                     if (!recordMap.TryAdd(key, r))
                     {
-                        throw new LubanException("error.data.duplicate_key", table.FullName, table.Index, key, r.Source, recordMap[key].Source);
+                        throw DuplicateKey(table.Index, key, r, recordMap[key]);
                     }
                 }
                 if (patchRecords != null && patchRecords.Count > 0)
@@ -154,7 +154,7 @@ public class TableDataInfo
                         var unionKeys = table.IndexList.Select(idx => r.Data.Fields[idx.IndexFieldIdIndex]).ToList();
                         if (!unionRecordMap.TryAdd(unionKeys, r))
                         {
-                            throw new LubanException("error.data.duplicate_key", table.FullName, table.Index, StringUtil.CollectionToString(unionKeys), r.Source, unionRecordMap[unionKeys].Source);
+                            throw DuplicateKey(table.Index, StringUtil.CollectionToString(unionKeys), r, unionRecordMap[unionKeys]);
                         }
                     }
 
@@ -180,7 +180,7 @@ public class TableDataInfo
                             DType key = r.Data.Fields[indexInfo.IndexFieldIdIndex];
                             if (!recordMap.TryAdd(key, r))
                             {
-                                throw new LubanException("error.data.duplicate_key", table.FullName, indexInfo.IndexField.Name, key, r.Source, recordMap[key].Source);
+                                throw DuplicateKey(indexInfo.IndexField.Name, key, r, recordMap[key]);
                             }
                         }
                         recordMapByIndexs.Add(indexInfo.IndexField.Name, recordMap);
@@ -193,5 +193,22 @@ public class TableDataInfo
             default:
                 throw new LubanException("error.data.unknown_mode", Table.Mode);
         }
+    }
+
+    private LubanException DuplicateKey(string index, object key, Record record, Record previous)
+    {
+        var error = new LubanException("error.data.duplicate_key", Table.FullName, index, key, record.Source, previous.Source);
+        var source = record.GetSource(index);
+        error.Diagnostic = new DiagnosticItem
+        {
+            Category = "validation", Rule = "index", Code = error.MessageKey, Message = error.Message,
+            Table = Table.FullName, FieldPath = index,
+            RecordKey = Table.IndexList.ToDictionary(i => i.IndexField.Name, i => ValidationSession.Value(record.Data.Fields[i.IndexFieldIdIndex])),
+            ActualValue = key is DType data ? ValidationSession.Value(data) : key,
+            Expected = new { unique = true, index }, Source = source, File = source.File,
+            Location = source.Cell ?? source.Path ?? source.Sheet,
+            RelatedLocations = new() { previous.GetSource(index) }
+        };
+        return error;
     }
 }

@@ -65,6 +65,15 @@ public sealed class PipelineScope : IDisposable
 
     public GenerationContext GenerationContext { get; set; }
 
+    public Luban.Diagnostics.ValidationSession Validation { get; private set; } = new();
+
+    /// <summary>Start a separate in-memory preview after the previous run has joined all workers.</summary>
+    public void BeginValidation(PipelineArguments args)
+    {
+        Validation = new();
+        Validation.Start(args);
+    }
+
     /// <summary>
     /// Current code target for this async flow. Stored in <see cref="AsyncLocal{T}"/> so
     /// multiple code targets can run concurrently within the same <see cref="PipelineScope"/>.

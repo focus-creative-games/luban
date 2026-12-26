@@ -96,8 +96,7 @@ public class SetValidator : DataValidatorBase
     {
         if ((_longSet != null && !_longSet.Contains(_longGetter(data))) || (_stringSet != null && !_stringSet.Contains(_stringGetter(data))))
         {
-            s_logger.Error(MessageCatalog.Format("error.validator.set.not_in_set", RecordPath, data, Source, _valueSetStr));
-            GenerationContext.Current.LogValidatorFail(this);
+            Fail(ctx, data, "error.validator.set.not_in_set", new { allowed = _valueSetStr }, RecordPath, data, Source, _valueSetStr);
         }
     }
 }

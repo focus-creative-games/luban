@@ -42,8 +42,7 @@ public class TextValidator : DataValidatorBase
     public override void Validate(DataValidatorContext ctx, TType type, DType data)
     {
         ITextProvider provider = GenerationContext.Current.TextProvider;
-        // dont' check when convertTextKeyToValue is true
-        if (provider == null || provider.ConvertTextKeyToValue)
+        if (provider == null)
         {
             return;
         }
@@ -54,8 +53,7 @@ public class TextValidator : DataValidatorBase
         }
         if (!provider.IsValidKey(key))
         {
-            s_logger.Error(MessageCatalog.Format("error.validator.text.invalid_key", DataValidatorContext.CurrentRecordPath, data, Source));
-            GenerationContext.Current.LogValidatorFail(this);
+            Fail(ctx, data, "error.validator.text.invalid_key", new { provider = "text", keyMustExist = true }, RecordPath, data, Source);
         }
     }
 }

@@ -41,8 +41,7 @@ public class NotDefaultValueValidator : DataValidatorBase
     {
         if (data.Apply(IsDefaultValueVisitor.Ins))
         {
-            s_logger.Error(MessageCatalog.Format("error.validator.not_default", DataValidatorContext.CurrentRecordPath, data, Source));
-            GenerationContext.Current.LogValidatorFail(this);
+            Fail(ctx, data, "error.validator.not_default", new { notDefault = true }, RecordPath, data, Source);
         }
     }
 }

@@ -20,6 +20,9 @@
 
 using Luban.Defs;
 using Luban.Utils;
+using Luban.Datas;
+using Luban.Diagnostics;
+using Luban.Pipeline;
 
 namespace Luban.Validator;
 
@@ -33,6 +36,36 @@ public class DataValidatorContext
     public static string CurrentRecordPath => TypeUtil.MakeFullName(CurrentVisitor.Path);
 
     public DefAssembly Assembly { get; }
+
+    public DiagnosticItem CreateDiagnostic(IDataValidator validator, DType value, string code, string message,
+        object expected = null, IEnumerable<DiagnosticSource> related = null)
+    {
+        var visitor = CurrentVisitor;
+        var table = visitor?.CurrentTable;
+        var record = visitor?.CurrentValidateRecord;
+        var path = visitor?.FieldPath;
+        var source = record?.GetSource(path);
+        object key = table == null || record == null || table.IndexList.Count == 0 ? null :
+            table.IndexList.ToDictionary(i => i.IndexField.Name, i => ValidationSession.Value(record.Data.Fields[i.IndexFieldIdIndex]));
+        return new DiagnosticItem
+        {
+            Category = "validation", Code = code, Rule = ValidationSession.RuleName(validator), Message = message,
+            Table = table?.FullName, RecordKey = key, RecordIndex = record?.AutoIndex, FieldPath = path,
+            ActualValue = ValidationSession.Value(value), Expected = expected ?? new { constraint = validator.Args },
+            Source = source, File = source?.File, Location = source?.Cell ?? source?.Path ?? source?.Sheet,
+            RelatedLocations = related?.ToList()
+        };
+    }
+
+    public void Fail(IDataValidator validator, DType value, string code, object expected, params object[] messageArgs)
+    {
+        var message = MessageCatalog.Format(code, messageArgs);
+        s_logger.Error(message);
+        PipelineScope.Current.Validation.Add(CreateDiagnostic(validator, value, code, message, expected));
+    }
+
+    public void Run(IDataValidator validator, Luban.Types.TType type, DType value)
+        => PipelineScope.Current.Validation.RunRule(validator, type, value, this, CurrentVisitor.IsUnchecked);
 
     public DataValidatorContext(DefAssembly ass)
     {

@@ -29,13 +29,15 @@ using Luban.Validator;
 namespace Luban.DataValidator.Builtin.Ref;
 
 [Validator("ref")]
-public class RefValidator : DataValidatorBase
+public class RefValidator : DataValidatorBase, IReferenceValidator
 {
     private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
 
     private List<string> _tables;
 
     private readonly List<(DefTable Table, string Index, bool IgnoreDefault)> _compiledTables = new();
+    public IReadOnlyList<ReferenceTarget> Targets => _compiledTables
+        .Select(t => new ReferenceTarget(t.Table.FullName, t.Index, t.IgnoreDefault)).ToList();
 
     public RefValidator()
     {
@@ -140,11 +142,9 @@ public class RefValidator : DataValidatorBase
             }
         }
 
-        foreach (var table in _compiledTables)
-        {
-            s_logger.Error(MessageCatalog.Format("error.validator.ref.not_found", RecordPath, key, Source, table.Table.FullName));
-        }
-        GenerationContext.Current.LogValidatorFail(this);
+        Fail(ctx, key, "error.validator.ref.not_found",
+            new { tables = _compiledTables.Select(t => new { table = t.Table.FullName, index = t.Index, ignoreDefault = t.IgnoreDefault }).ToList() },
+            RecordPath, key, Source, string.Join(",", _compiledTables.Select(t => t.Table.FullName)));
     }
 
     private static (string TableName, string FieldName, bool IgnoreDefault) ParseRefString(string refStr)

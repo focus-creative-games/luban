@@ -35,4 +35,7 @@ public abstract class DataValidatorBase : IDataValidator
     protected static string Source => DataValidatorContext.CurrentVisitor.CurrentValidateRecord.Source;
 
     protected static string RecordPath => DataValidatorContext.CurrentRecordPath;
+
+    protected void Fail(DataValidatorContext ctx, DType data, string code, object expected, params object[] args)
+        => ctx.Fail(this, data, code, expected, args);
 }

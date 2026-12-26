@@ -128,11 +128,13 @@ public class DefaultTextProvider : ITextProvider
                     if (string.IsNullOrEmpty(key))
                     {
                         s_logger.Error(MessageCatalog.Format("error.l10n.empty_key", atomFile, key));
+                        ReportInvalidKey(r, key, "error.l10n.empty_key", atomFile);
                         continue;
                     }
                     if (!_texts.TryAdd(key, value))
                     {
                         s_logger.Error(MessageCatalog.Format("error.l10n.duplicate_key", atomFile, key));
+                        ReportInvalidKey(r, key, "error.l10n.duplicate_key", atomFile);
                     }
                 }
             }
@@ -142,6 +144,17 @@ public class DefaultTextProvider : ITextProvider
     public void AddUnknownKey(string key)
     {
         _unknownTextKeys.Add(key);
+    }
+
+    private void ReportInvalidKey(Record record, string key, string code, string file)
+    {
+        var source = record.GetSource(_keyFieldName);
+        Luban.Pipeline.PipelineScope.Current.Validation.Add(new DiagnosticItem
+        {
+            Category = "validation", Rule = "text", Code = code, Message = MessageCatalog.Format(code, file, key),
+            FieldPath = _keyFieldName, ActualValue = key, Expected = new { nonEmpty = true, unique = true },
+            Source = source, File = source.File, Location = source.Cell ?? source.Path ?? source.Sheet
+        });
     }
 
     public void ProcessDatas()

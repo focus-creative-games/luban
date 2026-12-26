@@ -90,8 +90,7 @@ public class RangeValidator : DataValidatorBase
     {
         if ((_longRange != null && !_longRange.CheckInRange(_longGetter(data))) || (_doubleRange != null && !_doubleRange.CheckInRange(_doubleGetter(data))))
         {
-            s_logger.Error(MessageCatalog.Format("error.validator.range.out_of_range", DataValidatorContext.CurrentRecordPath, data, Source, Args));
-            GenerationContext.Current.LogValidatorFail(this);
+            Fail(ctx, data, "error.validator.range.out_of_range", new { range = Args }, RecordPath, data, Source, Args);
         }
     }
 }

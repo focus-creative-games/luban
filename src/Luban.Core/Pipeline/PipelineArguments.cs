@@ -24,6 +24,7 @@ namespace Luban.Pipeline;
 
 public class PipelineArguments
 {
+    public string Profile { get; set; }
     public string Target { get; set; }
 
     public bool ForceLoadTableDatas { get; set; }
