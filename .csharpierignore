@@ -1,0 +1,11 @@
+**/bin/**
+**/obj/**
+**/node_modules/**
+**/*.xml
+**/*.config
+**/*.csproj
+**/*.props
+**/*.targets
+**/*.slnx
+**/*.xaml
+**/*.axaml

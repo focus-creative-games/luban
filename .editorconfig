@@ -6,6 +6,8 @@ insert_final_newline = true
 
 #  CSharp formatting rules:
 [*.cs]
+indent_size = 4
+tab_width = 4
 csharp_new_line_before_open_brace = all
 csharp_new_line_before_else = true
 csharp_new_line_before_catch = true
@@ -45,9 +47,13 @@ csharp_space_between_empty_square_brackets = false
 csharp_space_between_square_brackets = false
 
 csharp_preserve_single_line_statements = false
+# Keep simple auto-properties compact; executable blocks are checked by the code-style tool.
 csharp_preserve_single_line_blocks = true
 
-csharp_prefer_braces = true
+csharp_prefer_braces = true:error
 dotnet_diagnostic.IDE0011.severity = error
 
-max_line_length = 180
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+
+max_line_length = 120

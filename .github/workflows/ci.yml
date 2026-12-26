@@ -23,6 +23,9 @@ jobs:
       - name: Restore
         run: dotnet restore src/Luban.sln
 
+      - name: Check C# formatting
+        run: python3 tests/scripts/format-csharp.py --check
+
       - name: Build
         run: dotnet build src/Luban.sln -c Release --no-restore
 

@@ -22,15 +22,15 @@ csharp_new_line_before_catch = true
 csharp_new_line_before_else = true
 #require finally statements to be on a new line after the closing brace
 csharp_new_line_before_finally = true
-#require members of object initializers to be on the same line
-csharp_new_line_before_members_in_object_initializers = false
+#require each object initializer member on its own line
+csharp_new_line_before_members_in_object_initializers = true
 #require braces to be on a new line for object_collection_array_initializers, control_blocks, properties, lambdas, types, methods, and accessors (also known as "Allman" style)
 csharp_new_line_before_open_brace = object_collection_array_initializers, control_blocks, properties, lambdas, types, methods, accessors
 
 #Formatting - organize using options
 
-#do not place System.* using directives before other using directives
-dotnet_sort_system_directives_first = false
+#place System.* using directives before other using directives
+dotnet_sort_system_directives_first = true
 
 #Formatting - spacing options
 
@@ -55,15 +55,14 @@ csharp_space_between_method_declaration_parameter_list_parentheses = false
 
 #Formatting - wrapping options
 
-#leave code block on single line
+#keep simple auto-properties compact, but separate statements/member declarations
 csharp_preserve_single_line_blocks = true
-#leave statements and member declarations on the same line
-csharp_preserve_single_line_statements = true
+csharp_preserve_single_line_statements = false
 
 #Style - Code block preferences
 
 #prefer curly braces even for one line of code
-csharp_prefer_braces = true:suggestion
+csharp_prefer_braces = true:error
 
 #Style - expression bodied member options
 
