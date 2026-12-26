@@ -47,7 +47,7 @@ public class DefAssembly
             Target.Name,
             _selectedOutputTables.ToList(),
             groups,
-            _variants == null ? null : new(_variants),
+            _variants,
             validators,
             TimeZone
         );
@@ -84,7 +84,7 @@ public class DefAssembly
 
     public List<DefTable> ExportTables => _exportTables;
 
-    private Dictionary<string, string> _variants;
+    private readonly Dictionary<string, string> _variants;
 
     public bool TryGetVariantName(string variantKey, out string variantName)
     {
@@ -126,12 +126,12 @@ public class DefAssembly
     )
     {
         _definitionSnapshot = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(assembly, s_snapshotOptions);
-        _groupSnapshot = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(groupDefs ?? new(), s_snapshotOptions);
+        _groupSnapshot = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(groupDefs, s_snapshotOptions);
         _selectedOutputTables = outputTables?.ToList() ?? new();
         Groups = groupDefs ?? new();
         Validators = validators ?? throw new ArgumentNullException(nameof(validators));
         TimeZone = timeZone ?? Utils.TimeZoneUtil.GetTimeZone(null);
-        _targets = assembly.Targets;
+        _targets = assembly.Targets.ToList();
         Target = GetTarget(target);
         if (Target == null)
         {
@@ -144,7 +144,7 @@ public class DefAssembly
                 throw new LubanException("error.def.target.group_not_defined", target, g);
             }
         }
-        _variants = variants;
+        _variants = variants == null ? null : new(variants, variants.Comparer);
 
         foreach (var c in assembly.ConstAliases)
         {
@@ -173,17 +173,15 @@ public class DefAssembly
             AddCfgTable(table);
         }
 
-        _targets.AddRange(assembly.Targets);
-
         List<DefTable> originTables = GetAllTables();
-        if (outputTables.Count == 0)
+        if (_selectedOutputTables.Count == 0)
         {
             _exportTables = originTables.Where(t => NeedExport(t.Groups, groupDefs)).ToList();
         }
         else
         {
             _exportTables = new List<DefTable>();
-            foreach (var tableName in outputTables)
+            foreach (var tableName in _selectedOutputTables)
             {
                 DefTable table = GetCfgTable(tableName);
                 if (table != null)

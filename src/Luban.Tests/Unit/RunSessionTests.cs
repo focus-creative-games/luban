@@ -37,6 +37,25 @@ namespace Luban.Tests;
 public class RunSessionTests
 {
     [Fact]
+    public void CompilationKeepsTargetsAndVariantsStableAcrossForks()
+    {
+        var session = RunSession.Create(new(), false);
+        var raw = new RawAssembly { Targets = new() { new RawTarget { Name = "server" } } };
+        var variants = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["mode"] = "base" };
+        var assembly = new DefAssembly(raw, "server", null, null, variants, session.Validators);
+        Assert.Single(raw.Targets);
+        raw.Targets.Clear();
+        variants["mode"] = "other";
+        var candidate = assembly.Fork(session.CreateChild().Validators);
+        foreach (var compiled in new[] { assembly, candidate })
+        {
+            Assert.Same(compiled.Target, Assert.Single(compiled.Targets));
+            Assert.True(compiled.TryGetVariantName("MODE", out string mode));
+            Assert.Equal("base", mode);
+        }
+    }
+
+    [Fact]
     public void OptionsAreCopiedAtTheExecutionBoundary()
     {
         var values = new Dictionary<string, string> { ["value"] = "original" };
