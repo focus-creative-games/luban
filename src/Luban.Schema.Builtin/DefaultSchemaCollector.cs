@@ -65,9 +65,11 @@ public class DefaultSchemaCollector : SchemaCollectorBase
         {
             tasks.Add(Task.Run(() =>
             {
-                string fileName = table.InputFiles[0];
+                var (file, sheet) = FileUtil.SplitFileAndSheetName(FileUtil.Standardize(table.InputFiles[0]));
+                string path = FileUtil.Combine(GenerationContext.GetInputDataPath(), file);
+                // Keep the sheet prefix outside the path, even when the data directory contains '@'.
+                string fullPath = sheet == null ? path : $"{sheet}@{path}";
                 IBeanSchemaLoader schemaLoader = SchemaManager.Ins.CreateBeanSchemaLoader(beanSchemaLoaderName);
-                string fullPath = $"{GenerationContext.GetInputDataPath()}/{fileName}";
                 RawBean bean = schemaLoader.Load(fullPath, table.ValueType, table);
                 bean.Groups = new List<string>(table.Groups);
                 Add(bean);

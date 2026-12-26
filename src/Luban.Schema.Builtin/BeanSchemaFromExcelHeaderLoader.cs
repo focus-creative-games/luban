@@ -56,9 +56,9 @@ public class BeanSchemaFromExcelHeaderLoader : IBeanSchemaLoader
 
         if (!File.Exists(actualFile))
         {
-            if (Directory.Exists(fileName))
+            if (Directory.Exists(actualFile))
             {
-                var files = FileUtil.GetFileOrDirectory(Directory.GetParent(fileName).FullName, fileName);
+                var files = FileUtil.GetFileOrDirectory(Directory.GetParent(actualFile).FullName, actualFile);
                 var firstExcelFile = files.FirstOrDefault(f => FileUtil.IsExcelFile(f));
                 if (firstExcelFile == null)
                 {
