@@ -18,7 +18,7 @@ internal static class InspectionTestSupport
     public static void WithData(string fixture, Action<PipelineScope, GenerationContext, PipelineArguments, InspectionSnapshot> action, Dictionary<string, string> variants = null)
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        var config = new GlobalConfigLoader().Load(TestPaths.FixtureConf(fixture));
+        var config = new GlobalConfigLoader().Load(Path.IsPathFullyQualified(fixture) ? fixture : TestPaths.FixtureConf(fixture));
         using var scope = PipelineScope.Create(new());
         using var entered = scope.Enter();
         scope.Config = config;

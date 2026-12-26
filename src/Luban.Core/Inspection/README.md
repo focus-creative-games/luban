@@ -21,6 +21,8 @@ decisions; code-target export keeps its existing exported-definition scope.
 `ReferenceInspection` walks actual records, including nested collections and map keys.
 Each declared reference alternative records its value, source, target, resolution and
 the first selected alternative. Optional default references are omitted. Reverse queries
+list all `targetKeys` when a union subindex matches multiple records and mark
+`targetAmbiguous`; a single `targetKey` is returned only for a unique target. Reverse queries
 can include all alternatives or only selected edges. These describe explicit `ref` rules;
 they do not infer dependencies from game code, custom validators or resource paths.
 

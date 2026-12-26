@@ -52,23 +52,24 @@ public class DataLoaderManager
     private void LoadTable(GenerationContext ctx, DefTable table)
     {
         string inputDataDir = GenerationContext.GetInputDataPath();
-        var tasks = new List<Task<List<Record>>>();
         var records = new List<Record>();
         try
         {
-        foreach (var inputFile in table.InputFiles)
-        {
-            s_logger.Trace("load table:{} file:{}", table.FullName, inputFile);
-            var (actualFile, subAssetName) = FileUtil.SplitFileAndSheetName(FileUtil.Standardize(inputFile));
-            var options = new Dictionary<string, string>();
-            foreach (var atomFile in FileUtil.GetFileOrDirectory(inputDataDir, Path.Combine(inputDataDir, actualFile)))
+            // Enumerate every input before starting workers, so discovery errors cannot leave detached loads.
+            var inputs = new List<(string File, string SubAsset, Dictionary<string, string> Options)>();
+            foreach (var inputFile in table.InputFiles)
             {
-                s_logger.Trace("load table:{} atomfile:{}", table.FullName, atomFile);
-                tasks.Add(Task.Run(() => LoadTableFile(table, atomFile, subAssetName, options)));
+                s_logger.Trace("load table:{} file:{}", table.FullName, inputFile);
+                var (actualFile, subAssetName) = FileUtil.SplitFileAndSheetName(FileUtil.Standardize(inputFile));
+                var options = new Dictionary<string, string>();
+                foreach (var atomFile in FileUtil.GetFileOrDirectory(inputDataDir, Path.Combine(inputDataDir, actualFile)))
+                {
+                    s_logger.Trace("load table:{} atomfile:{}", table.FullName, atomFile);
+                    inputs.Add((atomFile, subAssetName, options));
+                }
             }
-        }
-
-            Task.WaitAll(tasks.ToArray());
+            var tasks = inputs.Select(input => Task.Run(() => LoadTableFile(table, input.File, input.SubAsset, input.Options))).ToArray();
+            Task.WaitAll(tasks);
             foreach (var task in tasks) records.AddRange(task.Result);
         }
         catch

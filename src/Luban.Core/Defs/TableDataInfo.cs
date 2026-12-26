@@ -198,16 +198,18 @@ public class TableDataInfo
     private LubanException DuplicateKey(string index, object key, Record record, Record previous)
     {
         var error = new LubanException("error.data.duplicate_key", Table.FullName, index, key, record.Source, previous.Source);
-        var source = record.GetSource(index);
+        var fields = Table.IndexList.Where(i => index.Split('+', ',').Contains(i.IndexField.Name)).Select(i => i.IndexField.Name).ToList();
+        if (fields.Count == 0) fields.Add(index);
+        var source = record.GetSource(fields[0]);
         error.Diagnostic = new DiagnosticItem
         {
             Category = "validation", Rule = "index", Code = error.MessageKey, Message = error.Message,
             Table = Table.FullName, FieldPath = index,
             RecordKey = Table.IndexList.ToDictionary(i => i.IndexField.Name, i => ValidationSession.Value(record.Data.Fields[i.IndexFieldIdIndex])),
-            ActualValue = key is DType data ? ValidationSession.Value(data) : key,
-            Expected = new { unique = true, index }, Source = source, File = source.File,
+            ActualValue = key is DType data ? ValidationSession.Value(data) : fields.ToDictionary(f => f, f => ValidationSession.Value(record.Data.GetField(f))),
+            Expected = new { unique = true, index, fields }, Source = source, File = source.File,
             Location = source.Cell ?? source.Path ?? source.Sheet,
-            RelatedLocations = new() { previous.GetSource(index) }
+            RelatedLocations = fields.Skip(1).Select(record.GetSource).Concat(fields.Select(previous.GetSource)).ToList()
         };
         return error;
     }

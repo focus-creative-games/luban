@@ -18,6 +18,8 @@ public sealed class ReferenceOccurrence
     public string TargetTable { get; set; }
     public string TargetIndex { get; set; }
     public JsonObject TargetKey { get; set; }
+    public List<JsonObject> TargetKeys { get; set; } = new();
+    public bool TargetAmbiguous => TargetKeys.Count > 1;
     public bool Resolved { get; set; }
     public bool Selected { get; set; }
     public DiagnosticSource Source { get; set; }
@@ -39,6 +41,7 @@ public static class ReferenceInspection
     {
         var result = new List<ReferenceOccurrence>();
         var tables = ctx.Tables.ToDictionary(t => t.FullName, StringComparer.Ordinal);
+        var listIndexes = new Dictionary<(string Table, string Index), Dictionary<DType, List<Record>>>();
         foreach (var table in ctx.Tables.OrderBy(t => t.FullName, StringComparer.Ordinal))
         foreach (var record in ctx.GetTableAllDataList(table))
             DataInspection.Encode(table.ValueTType, record.Data, inspect: (pointer, fieldPath, type, value) =>
@@ -51,21 +54,28 @@ public static class ReferenceInspection
                     foreach (var target in validator.Targets)
                     {
                         var targetTable = tables[target.Table];
-                        Record found = null;
+                        var found = new List<Record>();
                         var index = string.IsNullOrEmpty(target.Index) ? targetTable.Index : target.Index;
                         var info = ctx.GetTableDataInfo(targetTable);
-                        if (targetTable.IsMapTable) info.FinalRecordMap.TryGetValue(value, out found);
-                        else if (targetTable.IsListTable && info.FinalRecordMapByIndexs != null &&
-                                 info.FinalRecordMapByIndexs.TryGetValue(index, out var indexMap)) indexMap.TryGetValue(value, out found);
+                        if (targetTable.IsMapTable && info.FinalRecordMap.TryGetValue(value, out var mapped)) found.Add(mapped);
+                        else if (targetTable.IsListTable)
+                        {
+                            var indexKey = (target.Table, index);
+                            if (!listIndexes.TryGetValue(indexKey, out var indexMap))
+                                listIndexes[indexKey] = indexMap = ctx.GetTableAllDataList(targetTable)
+                                    .GroupBy(r => r.Data.GetField(index)).ToDictionary(g => g.Key, g => g.ToList());
+                            if (indexMap.TryGetValue(value, out var matches)) found = matches;
+                        }
                         result.Add(new ReferenceOccurrence
                         {
                             FromTable = table.FullName, FromKey = DataInspection.Key(table, record), RecordIndex = record.AutoIndex,
                             Path = pointer, Value = JsonSerializer.SerializeToNode(ValidationSession.Value(value)),
-                            TargetTable = target.Table, TargetIndex = index, Resolved = found != null,
-                            Selected = found != null && !selected, TargetKey = found == null ? null : DataInspection.Key(targetTable, found),
-                            Source = record.GetSource(fieldPath), TargetSource = found?.GetSource(index)
+                            TargetTable = target.Table, TargetIndex = index, Resolved = found.Count > 0,
+                            Selected = found.Count > 0 && !selected, TargetKey = found.Count == 1 ? DataInspection.Key(targetTable, found[0]) : null,
+                            TargetKeys = found.Select(r => DataInspection.Key(targetTable, r)).ToList(),
+                            Source = record.GetSource(fieldPath), TargetSource = found.Count == 1 ? found[0].GetSource(index) : null
                         });
-                        selected |= found != null;
+                        selected |= found.Count > 0;
                     }
                 }
             });
@@ -88,8 +98,8 @@ public static class ReferenceInspection
 
     private static bool MatchKey(ReferenceOccurrence reference, InspectionTable target, JsonNode key)
     {
-        if (reference.TargetKey != null)
-            return DataInspection.MatchesKey(target, new InspectionRecord { Key = reference.TargetKey }, key);
+        if (reference.TargetKeys.Count > 0)
+            return reference.TargetKeys.Any(k => DataInspection.MatchesKey(target, new InspectionRecord { Key = k }, key));
         if (key is JsonObject obj)
         {
             if (obj.Count != 1 || !obj.ContainsKey(reference.TargetIndex)) return false;

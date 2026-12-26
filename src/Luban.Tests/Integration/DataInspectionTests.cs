@@ -17,6 +17,31 @@ using static Luban.Tests.Helpers.InspectionTestSupport;
 public class DataInspectionTests
 {
     [Fact]
+    public void UnionSubindexReferencesDiscloseEveryCandidate()
+    {
+        using var ws = ValidationReportTests.Fixture("", "[]");
+        File.WriteAllText(Path.Combine(ws.Root, "Defines", "schema.xml"), """
+            <module name="">
+              <bean name="ScoreRow"><var name="uid" type="int"/><var name="stage" type="int"/><var name="score" type="int"/></bean>
+              <bean name="Use"><var name="id" type="int"/><var name="uid" type="int#ref=uid@TbScore"/></bean>
+              <table name="TbScore" value="ScoreRow" mode="list" index="uid+stage" input="*@score.json"/>
+              <table name="TbUse" value="Use" input="*@use.json"/>
+            </module>
+            """);
+        File.WriteAllText(Path.Combine(ws.Root, "Data", "score.json"), "[{\"uid\":1,\"stage\":1,\"score\":10},{\"uid\":1,\"stage\":2,\"score\":20}]");
+        File.WriteAllText(Path.Combine(ws.Root, "Data", "use.json"), "[{\"id\":1,\"uid\":1}]");
+        WithData(Path.Combine(ws.Root, "luban.conf"), (_, _, _, snapshot) =>
+        {
+            var edge = Assert.Single(snapshot.References);
+            Assert.True(edge.TargetAmbiguous);
+            Assert.Null(edge.TargetKey);
+            Assert.Equal(2, edge.TargetKeys.Count);
+            var query = ReferenceInspection.Query(snapshot, new() { Table = "TbScore", Key = JsonNode.Parse("{\"uid\":1,\"stage\":1}") });
+            Assert.Equal(1, JsonSerializer.SerializeToNode(query)["total"].GetValue<int>());
+        });
+    }
+
+    [Fact]
     public void QuerySupportsFiltersProjectionAndPagination()
     {
         WithData("core", (scope, ctx, args, snapshot) =>

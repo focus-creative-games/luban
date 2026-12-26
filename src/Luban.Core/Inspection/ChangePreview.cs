@@ -103,9 +103,13 @@ public static class ChangePreview
         {
             var beforeTable = DataInspection.Table(baseline, reference.TargetTable);
             var afterTable = DataInspection.Table(candidate, reference.TargetTable);
-            var beforeRecord = beforeTable.Records.First(r => DataInspection.MatchesKey(beforeTable, r, reference.TargetKey));
-            var afterRecord = afterTable.Records.FirstOrDefault(r => DataInspection.MatchesKey(afterTable, r, reference.TargetKey));
-            if (afterRecord != null && DataInspection.Equal(beforeRecord.Value, afterRecord.Value)) continue;
+            bool impacted = reference.TargetKeys.Any(key =>
+            {
+                var beforeRecord = beforeTable.Records.First(r => DataInspection.MatchesKey(beforeTable, r, key));
+                var afterRecord = afterTable.Records.FirstOrDefault(r => DataInspection.MatchesKey(afterTable, r, key));
+                return afterRecord == null || !DataInspection.Equal(beforeRecord.Value, afterRecord.Value);
+            });
+            if (!impacted) continue;
             result.TotalImpacts++;
             if (result.Impacts.Count < limit) result.Impacts.Add(reference);
         }
