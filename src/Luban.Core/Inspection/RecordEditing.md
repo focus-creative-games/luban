@@ -1,11 +1,11 @@
 # Text-source record editing
 
-`RecordEditor.Begin(args)` opts a `PipelineScope` into source snapshots before schema and
+`RecordEditor.Begin(args, session.SourceFiles)` enables explicit source snapshots before schema and
 data loading. The loader reads each input from the captured bytes and records its file,
 loader format, input selector and original, unfiltered record ordinal. Snapshots/queries
 expose this address as `origin`. Ignored/tag-filtered rows never change these addresses.
 
-`RecordEditor.Run` accepts 1..1000 `RecordEdit` operations. These extend preview operations
+`RecordEditor.Run(session, ctx, args, ...)` accepts 1..1000 `RecordEdit` operations. These extend preview operations
 (`replace`, `addRecord`, `removeRecord`) with optional `sourceFile` and `sourceSelector`.
 Operations select the current effective record by typed key or `recordIndex`; later
 operations see key changes/additions/removals made by earlier operations. A replace path
@@ -62,3 +62,6 @@ Results include the semantic preview, original/candidate validation, file list,
 Allow the CLI process to finish once file replacement starts. The operation never generates runtime outputs.
 Field-invalid data can be repaired if the initial records still parse and index;
 initial parse/duplicate-index failures must be corrected before record selection.
+
+Candidate parsing uses a child session and independent source overlays/diagnostics.
+Preview/edit validation does not replace the original dataset or reset its report.

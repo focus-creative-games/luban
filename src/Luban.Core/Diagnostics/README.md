@@ -1,6 +1,6 @@
 # Validation evidence, version 1
 
-Each `PipelineScope` owns a `ValidationSession`. Built-in validators report failures through
+Each explicit `RunSession` owns a `ValidationSession`. Built-in validators report failures through
 `DataValidatorContext.Fail`; JSON reports collect typed values, rule names, record keys,
 field paths, source locations and expected constraints without parsing logger output.
 
@@ -42,6 +42,6 @@ JSON sources report actual selected properties, including aliases and variants. 
 loaders retain the coarser source information they provide. `precision` describes the
 available granularity; `proposed` identifies in-memory preview values.
 
-Custom validators can use `Fail` for detailed diagnostics. The legacy `LogValidatorFail`
-entry point produces a generic custom-rule failure; it cannot recover arbitrary values
-or messages written only to a plugin's logger.
+Custom validators use `DataValidatorContext.Fail` or `DataValidatorBase.Fail` for detailed
+diagnostics. The context carries an immutable record/field position. Logger output alone
+does not report a failed validation. Original and candidate runs have separate reports.

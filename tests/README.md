@@ -49,3 +49,14 @@ bash tests/codegen/verify.sh go /tmp/luban-generated ../luban_examples
 The workflow contains each group's setup, including the Gson jar for Java and
 the `/gen` import directory used by the Dart generator. Engine projects run
 outside this matrix.
+
+## Execution dependency checks
+
+```bash
+python tests/scripts/check-runtime-dependencies.py
+```
+
+This check forbids ambient session/manager accessors and thread-local business state.
+RunSession tests exercise independent concurrent runs, per-target type mappers across
+awaits, constructor-injected plugins, captured date time zones, immutable record positions
+and parallel previews that leave baseline data, overlays and validation reports intact.
