@@ -75,6 +75,7 @@ public class GlobalConfigLoader : IConfigLoader
         public List<Target> Targets { get; set; }
 
         public List<string> Xargs { get; set; }
+        public Dictionary<string, RunProfile> Profiles { get; set; }
     }
 
     public LubanConfig Load(string fileName)
@@ -120,6 +121,7 @@ public class GlobalConfigLoader : IConfigLoader
             Targets = targets,
             Imports = importFiles,
             Xargs = globalConf.Xargs,
+            Profiles = globalConf.Profiles ?? new(StringComparer.Ordinal),
         };
     }
 

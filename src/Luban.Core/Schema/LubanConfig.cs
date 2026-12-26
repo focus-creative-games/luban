@@ -36,6 +36,7 @@ public class LubanConfig
     public List<SchemaFileInfo> Imports { get; set; }
 
     public List<string> Xargs { get; set; }
+    public Dictionary<string, RunProfile> Profiles { get; set; } = new(StringComparer.Ordinal);
 
     public string InputDataDir { get; set; }
 }
