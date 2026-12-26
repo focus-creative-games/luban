@@ -37,12 +37,12 @@ internal static class Program
     {
 
         [Option('s', "schemaCollector", Required = false, HelpText = "schema collector name")]
-        public string SchemaCollector { get; set; } = "default";
+        public string SchemaCollector { get; set; }
 
         [Option("conf", Required = true, HelpText = "luban conf file")]
         public string ConfigFile { get; set; }
 
-        [Option('t', "target", Required = true, HelpText = "target name")]
+        [Option('t', "target", Required = false, HelpText = "target name (or use profile)")]
         public string Target { get; set; }
 
         [Option('c', "codeTarget", Required = false, HelpText = "code target name")]
@@ -52,7 +52,13 @@ internal static class Program
         public IEnumerable<string> DataTargets { get; set; }
 
         [Option('p', "pipeline", Required = false, HelpText = "pipeline name")]
-        public string Pipeline { get; set; } = "default";
+        public string Pipeline { get; set; }
+
+        [Option("profile", HelpText = "Named execution profile from luban.conf")]
+        public string Profile { get; set; }
+
+        [Option("optionsJson", HelpText = "Structured RunProfile overrides")]
+        public string OptionsJson { get; set; }
 
         [Option('f', "forceLoadTableDatas", Required = false, HelpText = "force load table datas when not any dataTarget")]
         public bool ForceLoadTableDatas { get; set; }
@@ -83,6 +89,12 @@ internal static class Program
 
         [Option("errorFormat", Required = false, Default = "text", HelpText = "error output format: text|json (json is for AI/CI tooling)")]
         public string ErrorFormat { get; set; } = "text";
+
+        [Option("requireChecks", Required = false, HelpText = "Comma-separated checks which must pass (e.g. type,ref,path,text)")]
+        public string RequiredChecks { get; set; }
+
+        [Option("maxDiagnostics", Required = false, HelpText = "Maximum structured diagnostic items (default 1000)")]
+        public int? MaxDiagnostics { get; set; }
 
         [Option('x', "xargs", Required = false, HelpText = "args like -x a=1 -x b=2")]
         public IEnumerable<string> Xargs { get; set; }
@@ -166,36 +178,37 @@ internal static class Program
 
     private static void RunGeneration(CommandOptions opts, bool exitOnError)
     {
+        ValidationSession validation = null;
         try
         {
             IConfigLoader rootLoader = new GlobalConfigLoader();
             var config = rootLoader.Load(opts.ConfigFile);
-
-            using var scope = PipelineScope.Create(ParseXargs(config.Xargs, opts.Xargs));
+            var settings = RunProfileResolver.Overlay(RunProfileResolver.Resolve(config, opts.Profile), RunProfileResolver.FromJson(opts.OptionsJson));
+            var xargs = RunProfileResolver.Xargs(config, settings);
+            foreach (var pair in ParseXargs0(opts.Xargs)) xargs[pair.Key] = pair.Value;
+            if (opts.RequiredChecks != null) xargs["validation.requiredChecks"] = opts.RequiredChecks;
+            if (opts.MaxDiagnostics.HasValue) xargs["validation.maxDiagnostics"] = opts.MaxDiagnostics.Value.ToString();
+            using var scope = PipelineScope.Create(xargs);
             using (scope.Enter())
             {
                 scope.Config = config;
                 AddCustomTemplateDirs(opts.CustomTemplateDirs);
 
-                var pipeline = scope.Pipelines.CreatePipeline(opts.Pipeline);
+                var pipeline = scope.Pipelines.CreatePipeline(opts.Pipeline ?? settings.Pipeline ?? "default");
                 scope.Pipeline = pipeline;
-                pipeline.Run(CreatePipelineArgs(opts, config));
-                if (exitOnError && opts.Strict && scope.GenerationContext.AnyValidatorFail)
+                validation = scope.Validation;
+                var pipelineArgs = CreatePipelineArgs(opts, config, settings);
+                if (string.IsNullOrWhiteSpace(pipelineArgs.Target)) throw Luban.Inspection.DataInspection.Usage("A target is required through --target, options or profile");
+                validation.Start(pipelineArgs);
+                pipeline.Run(pipelineArgs);
+                var report = validation.Report();
+                bool failed = (opts.Strict && scope.GenerationContext.AnyValidatorFail) || validation.RequirementsFailed;
+                report.ExitCode = failed ? 1 : 0;
+                if (UseJsonErrors(opts)) EmitErrorReport(report, opts);
+                else if (validation.HasFailures) EmitErrorReport(report, opts);
+                if (exitOnError && failed)
                 {
-                    var report = DiagnosticReport.ValidationFailed();
-                    if (UseJsonErrors(opts))
-                    {
-                        EmitErrorReport(report, opts);
-                    }
-                    else
-                    {
-                        s_logger.Error(MessageCatalog.Format("error.cli.validation_fail"));
-                    }
                     Environment.Exit(1);
-                }
-                if (UseJsonErrors(opts) && exitOnError)
-                {
-                    Console.Error.WriteLine(DiagnosticReport.Success().ToJson());
                 }
                 s_logger.Info("bye~");
             }
@@ -204,7 +217,7 @@ internal static class Program
         {
             if (UseJsonErrors(opts))
             {
-                EmitErrorReport(DiagnosticReport.FromException(e), opts);
+                EmitErrorReport(validation?.Report(e, 1) ?? DiagnosticReport.FromException(e), opts);
             }
             else
             {
@@ -363,21 +376,25 @@ internal static class Program
         return result;
     }
 
-    private static PipelineArguments CreatePipelineArgs(CommandOptions opts, LubanConfig config)
+    private static PipelineArguments CreatePipelineArgs(CommandOptions opts, LubanConfig config, RunProfile settings)
     {
+        List<string> Select(IEnumerable<string> cli, List<string> defaults) => cli?.Any() == true ? cli.ToList() : defaults ?? new();
+        var variants = settings.Variants == null ? new Dictionary<string, string>() : new(settings.Variants);
+        foreach (var pair in ParseVariants(opts.Variants)) variants[pair.Key] = pair.Value;
         return new PipelineArguments()
         {
-            Target = opts.Target,
+            Profile = opts.Profile,
+            Target = opts.Target ?? settings.Target,
             ForceLoadTableDatas = opts.ForceLoadTableDatas,
-            SchemaCollector = opts.SchemaCollector,
+            SchemaCollector = opts.SchemaCollector ?? settings.SchemaCollector ?? "default",
             Config = config,
-            OutputTables = opts.OutputTables?.ToList() ?? new List<string>(),
-            CodeTargets = opts.CodeTargets?.ToList() ?? new List<string>(),
-            DataTargets = opts.DataTargets?.ToList() ?? new List<string>(),
-            IncludeTags = opts.IncludeTags?.ToList() ?? new List<string>(),
-            ExcludeTags = opts.ExcludeTags?.ToList() ?? new List<string>(),
-            Variants = ParseVariants(opts.Variants),
-            TimeZone = opts.TimeZone,
+            OutputTables = Select(opts.OutputTables, settings.OutputTables),
+            CodeTargets = Select(opts.CodeTargets, settings.CodeTargets),
+            DataTargets = Select(opts.DataTargets, settings.DataTargets),
+            IncludeTags = Select(opts.IncludeTags, settings.IncludeTags),
+            ExcludeTags = Select(opts.ExcludeTags, settings.ExcludeTags),
+            Variants = variants,
+            TimeZone = opts.TimeZone ?? settings.TimeZone,
         };
     }
 
