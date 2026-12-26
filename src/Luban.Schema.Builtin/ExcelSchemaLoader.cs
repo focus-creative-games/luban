@@ -55,7 +55,6 @@ public class ExcelSchemaLoader : SchemaLoaderBase
         }
     }
 
-
     private void LoadTableListFromFile(string fileName)
     {
         (var actualFile, var sheetName) = FileUtil.SplitFileAndSheetName(FileUtil.Standardize(fileName));
@@ -79,28 +78,44 @@ public class ExcelSchemaLoader : SchemaLoaderBase
             fields.Add(new() { Name = "variant", Type = "string" });
         }
 
-        var defTableRecordType = new DefBean(new RawBean()
-        {
-            Namespace = "__intern__",
-            Name = "__TableRecord__",
-            Parent = "",
-            Alias = "",
-            IsValueType = false,
-            Sep = "",
-            Fields = fields,
-        })
-        {
-            Assembly = new DefAssembly(new RawAssembly()
+        var defTableRecordType = new DefBean(
+            new RawBean()
             {
-                Targets = new List<RawTarget> { new() { Name = "default", Manager = "Tables" } },
-            }, "default", new List<string>(), null, null),
+                Namespace = "__intern__",
+                Name = "__TableRecord__",
+                Parent = "",
+                Alias = "",
+                IsValueType = false,
+                Sep = "",
+                Fields = fields,
+            }
+        )
+        {
+            Assembly = new DefAssembly(
+                new RawAssembly()
+                {
+                    Targets = new List<RawTarget>
+                    {
+                        new() { Name = "default", Manager = "Tables" },
+                    },
+                },
+                "default",
+                new List<string>(),
+                null,
+                null
+            ),
         };
         defTableRecordType.PreCompile();
         defTableRecordType.Compile();
         defTableRecordType.PostCompile();
         var tableRecordType = TBean.Create(false, defTableRecordType, null);
 
-        var records = DataLoaderManager.Ins.LoadTableFile(tableRecordType, actualFile, sheetName, new Dictionary<string, string>());
+        var records = DataLoaderManager.Ins.LoadTableFile(
+            tableRecordType,
+            actualFile,
+            sheetName,
+            new Dictionary<string, string>()
+        );
         foreach (var r in records)
         {
             DBean data = r.Data;
@@ -127,8 +142,22 @@ public class ExcelSchemaLoader : SchemaLoaderBase
             string tags = (data.GetField("tags") as DString).Value.Trim();
             string outputFile = (data.GetField("output") as DString).Value.Trim();
             string variant = hasVariantColumn ? ((data.GetField("variant") as DString)?.Value?.Trim() ?? "") : "";
-            // string options = (data.GetField("options") as DString).Value.Trim(); 
-            var table = SchemaLoaderUtil.CreateTable(fileName, name, module, valueType, index, mode, group, comment, readSchemaFromFile, inputFile, tags, outputFile, variant);
+            // string options = (data.GetField("options") as DString).Value.Trim();
+            var table = SchemaLoaderUtil.CreateTable(
+                fileName,
+                name,
+                module,
+                valueType,
+                index,
+                mode,
+                group,
+                comment,
+                readSchemaFromFile,
+                inputFile,
+                tags,
+                outputFile,
+                variant
+            );
             Collector.Add(table);
         }
         ;
@@ -146,28 +175,39 @@ public class ExcelSchemaLoader : SchemaLoaderBase
 
     private void LoadEnumListFromFile(string fileName)
     {
-        var ass = new DefAssembly(new RawAssembly()
-        {
-            Targets = new List<RawTarget> { new() { Name = "default", Manager = "Tables" } },
-        }, "default", new List<string>(), null, null);
-
-        var enumItemType = new DefBean(new RawBean()
-        {
-            Namespace = "__intern__",
-            Name = "__EnumItem__",
-            Parent = "",
-            Alias = "",
-            IsValueType = false,
-            Sep = "",
-            Fields = new List<RawField>
+        var ass = new DefAssembly(
+            new RawAssembly()
             {
-                new() { Name = "name", Type = "string" },
-                new() { Name = "alias", Type = "string" },
-                new() { Name = "value", Type = "string" },
-                new() { Name = "comment", Type = "string" },
-                new() { Name = "tags", Type = "string" },
+                Targets = new List<RawTarget>
+                {
+                    new() { Name = "default", Manager = "Tables" },
+                },
+            },
+            "default",
+            new List<string>(),
+            null,
+            null
+        );
+
+        var enumItemType = new DefBean(
+            new RawBean()
+            {
+                Namespace = "__intern__",
+                Name = "__EnumItem__",
+                Parent = "",
+                Alias = "",
+                IsValueType = false,
+                Sep = "",
+                Fields = new List<RawField>
+                {
+                    new() { Name = "name", Type = "string" },
+                    new() { Name = "alias", Type = "string" },
+                    new() { Name = "value", Type = "string" },
+                    new() { Name = "comment", Type = "string" },
+                    new() { Name = "tags", Type = "string" },
+                },
             }
-        })
+        )
         {
             Assembly = ass,
         };
@@ -176,25 +216,27 @@ public class ExcelSchemaLoader : SchemaLoaderBase
         enumItemType.Compile();
         enumItemType.PostCompile();
 
-        var defTableRecordType = new DefBean(new RawBean()
-        {
-            Namespace = "__intern__",
-            Name = "__EnumInfo__",
-            Parent = "",
-            Alias = "",
-            IsValueType = false,
-            Sep = "",
-            Fields = new List<RawField>
+        var defTableRecordType = new DefBean(
+            new RawBean()
             {
-                new() { Name = "full_name", Type = "string" },
-                new() { Name = "comment", Type = "string" },
-                new() { Name = "flags", Type = "bool" },
-                new() { Name = "group", Type = "string" },
-                new() { Name = "tags", Type = "string" },
-                new() { Name = "unique", Type = "bool" },
-                new() { Name = "items", Type = "list,__EnumItem__" },
+                Namespace = "__intern__",
+                Name = "__EnumInfo__",
+                Parent = "",
+                Alias = "",
+                IsValueType = false,
+                Sep = "",
+                Fields = new List<RawField>
+                {
+                    new() { Name = "full_name", Type = "string" },
+                    new() { Name = "comment", Type = "string" },
+                    new() { Name = "flags", Type = "bool" },
+                    new() { Name = "group", Type = "string" },
+                    new() { Name = "tags", Type = "string" },
+                    new() { Name = "unique", Type = "bool" },
+                    new() { Name = "items", Type = "list,__EnumItem__" },
+                },
             }
-        })
+        )
         {
             Assembly = ass,
         };
@@ -205,7 +247,12 @@ public class ExcelSchemaLoader : SchemaLoaderBase
         var tableRecordType = TBean.Create(false, defTableRecordType, null);
 
         (var actualFile, var sheetName) = FileUtil.SplitFileAndSheetName(FileUtil.Standardize(fileName));
-        var records = DataLoaderManager.Ins.LoadTableFile(tableRecordType, actualFile, sheetName, new Dictionary<string, string>());
+        var records = DataLoaderManager.Ins.LoadTableFile(
+            tableRecordType,
+            actualFile,
+            sheetName,
+            new Dictionary<string, string>()
+        );
 
         foreach (var r in records)
         {
@@ -231,14 +278,17 @@ public class ExcelSchemaLoader : SchemaLoaderBase
                 Comment = (data.GetField("comment") as DString).Value,
                 IsUniqueItemId = (data.GetField("unique") as DBool).Value,
                 Groups = SchemaLoaderUtil.CreateGroups((data.GetField("group") as DString).Value.Trim()),
-                Items = items.Datas.Cast<DBean>().Select(d => new EnumItem()
-                {
-                    Name = (d.GetField("name") as DString).Value.Trim(),
-                    Alias = (d.GetField("alias") as DString).Value,
-                    Value = (d.GetField("value") as DString).Value,
-                    Comment = (d.GetField("comment") as DString).Value,
-                    Tags = DefUtil.ParseAttrs((d.GetField("tags") as DString).Value),
-                }).ToList(),
+                Items = items
+                    .Datas.Cast<DBean>()
+                    .Select(d => new EnumItem()
+                    {
+                        Name = (d.GetField("name") as DString).Value.Trim(),
+                        Alias = (d.GetField("alias") as DString).Value,
+                        Value = (d.GetField("value") as DString).Value,
+                        Comment = (d.GetField("comment") as DString).Value,
+                        Tags = DefUtil.ParseAttrs((d.GetField("tags") as DString).Value),
+                    })
+                    .ToList(),
             };
             Collector.Add(curEnum);
         }
@@ -247,30 +297,41 @@ public class ExcelSchemaLoader : SchemaLoaderBase
 
     private void LoadBeanListFromFile(string fileName)
     {
-        var ass = new DefAssembly(new RawAssembly()
-        {
-            Targets = new List<RawTarget> { new() { Name = "default", Manager = "Tables" } },
-        }, "default", new List<string>(), null, null);
-
-        var defBeanFieldType = new DefBean(new RawBean()
-        {
-            Namespace = "__intern__",
-            Name = "__FieldInfo__",
-            Parent = "",
-            Alias = "",
-            IsValueType = false,
-            Sep = "",
-            Fields = new List<RawField>
+        var ass = new DefAssembly(
+            new RawAssembly()
             {
-                new() { Name = "name", Type = "string" },
-                new() { Name = "alias", Type = "string" },
-                new() { Name = "type", Type = "string" },
-                new() { Name = "group", Type = "string" },
-                new() { Name = "comment", Type = "string" },
-                new() { Name = "tags", Type = "string" },
-                new() { Name = "variants", Type = "string" },
+                Targets = new List<RawTarget>
+                {
+                    new() { Name = "default", Manager = "Tables" },
+                },
+            },
+            "default",
+            new List<string>(),
+            null,
+            null
+        );
+
+        var defBeanFieldType = new DefBean(
+            new RawBean()
+            {
+                Namespace = "__intern__",
+                Name = "__FieldInfo__",
+                Parent = "",
+                Alias = "",
+                IsValueType = false,
+                Sep = "",
+                Fields = new List<RawField>
+                {
+                    new() { Name = "name", Type = "string" },
+                    new() { Name = "alias", Type = "string" },
+                    new() { Name = "type", Type = "string" },
+                    new() { Name = "group", Type = "string" },
+                    new() { Name = "comment", Type = "string" },
+                    new() { Name = "tags", Type = "string" },
+                    new() { Name = "variants", Type = "string" },
+                },
             }
-        })
+        )
         {
             Assembly = ass,
         };
@@ -281,27 +342,29 @@ public class ExcelSchemaLoader : SchemaLoaderBase
 
         ass.AddType(defBeanFieldType);
 
-        var defTableRecordType = new DefBean(new RawBean()
-        {
-            Namespace = "__intern__",
-            Name = "__BeanInfo__",
-            Parent = "",
-            Alias = "",
-            IsValueType = false,
-            Sep = "",
-            Fields = new List<RawField>
+        var defTableRecordType = new DefBean(
+            new RawBean()
             {
-                new() { Name = "full_name", Type = "string" },
-                new() {Name =  "parent", Type = "string" },
-                new() { Name = "valueType", Type = "bool" },
-                new() { Name = "sep", Type = "string" },
-                new() { Name = "alias", Type = "string" },
-                new() { Name = "comment", Type = "string" },
-                new() { Name = "tags", Type = "string" },
-                new() { Name = "group", Type = "string" },
-                new() { Name = "fields", Type = "list,__FieldInfo__" },
+                Namespace = "__intern__",
+                Name = "__BeanInfo__",
+                Parent = "",
+                Alias = "",
+                IsValueType = false,
+                Sep = "",
+                Fields = new List<RawField>
+                {
+                    new() { Name = "full_name", Type = "string" },
+                    new() { Name = "parent", Type = "string" },
+                    new() { Name = "valueType", Type = "bool" },
+                    new() { Name = "sep", Type = "string" },
+                    new() { Name = "alias", Type = "string" },
+                    new() { Name = "comment", Type = "string" },
+                    new() { Name = "tags", Type = "string" },
+                    new() { Name = "group", Type = "string" },
+                    new() { Name = "fields", Type = "list,__FieldInfo__" },
+                },
             }
-        })
+        )
         {
             Assembly = ass,
         };
@@ -311,7 +374,12 @@ public class ExcelSchemaLoader : SchemaLoaderBase
         defTableRecordType.PostCompile();
         var tableRecordType = TBean.Create(false, defTableRecordType, null);
         (var actualFile, var sheetName) = FileUtil.SplitFileAndSheetName(FileUtil.Standardize(fileName));
-        var records = DataLoaderManager.Ins.LoadTableFile(tableRecordType, actualFile, sheetName, new Dictionary<string, string>());
+        var records = DataLoaderManager.Ins.LoadTableFile(
+            tableRecordType,
+            actualFile,
+            sheetName,
+            new Dictionary<string, string>()
+        );
 
         foreach (var r in records)
         {
@@ -344,17 +412,22 @@ public class ExcelSchemaLoader : SchemaLoaderBase
                 Tags = DefUtil.ParseAttrs(tags),
                 Groups = SchemaLoaderUtil.CreateGroups(group),
                 Parent = parent,
-                Fields = fields.Datas.Select(d => (DBean)d).Select(b => SchemaLoaderUtil.CreateField(
-                    fileName,
-                    (b.GetField("name") as DString).Value.Trim(),
-                    (b.GetField("alias") as DString).Value.Trim(),
-                    (b.GetField("type") as DString).Value.Trim(),
-                    (b.GetField("group") as DString).Value,
-                    (b.GetField("comment") as DString).Value.Trim(),
-                    (b.GetField("tags") as DString).Value.Trim(),
-                    (b.GetField("variants") as DString).Value.Trim(),
-                    false
-                )).ToList(),
+                Fields = fields
+                    .Datas.Select(d => (DBean)d)
+                    .Select(b =>
+                        SchemaLoaderUtil.CreateField(
+                            fileName,
+                            (b.GetField("name") as DString).Value.Trim(),
+                            (b.GetField("alias") as DString).Value.Trim(),
+                            (b.GetField("type") as DString).Value.Trim(),
+                            (b.GetField("group") as DString).Value,
+                            (b.GetField("comment") as DString).Value.Trim(),
+                            (b.GetField("tags") as DString).Value.Trim(),
+                            (b.GetField("variants") as DString).Value.Trim(),
+                            false
+                        )
+                    )
+                    .ToList(),
             };
             Collector.Add(curBean);
         }

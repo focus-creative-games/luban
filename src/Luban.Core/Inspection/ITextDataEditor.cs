@@ -7,7 +7,8 @@ namespace Luban.Inspection;
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = true)]
 public sealed class TextDataEditorAttribute : BehaviourBaseAttribute
 {
-    public TextDataEditorAttribute(string name) : base(name) { }
+    public TextDataEditorAttribute(string name)
+        : base(name) { }
 }
 
 public sealed class TextRecordMutation

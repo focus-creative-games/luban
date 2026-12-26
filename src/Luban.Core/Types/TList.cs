@@ -18,8 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Diagnostics;
 using Luban.Defs;
+using Luban.Diagnostics;
 using Luban.TypeVisitors;
 
 namespace Luban.Types;
@@ -37,7 +37,8 @@ public class TList : TType
 
     public bool IsArrayList { get; }
 
-    private TList(bool isNullable, Dictionary<string, string> tags, TType elementType, bool isArrayList) : base(isNullable, tags)
+    private TList(bool isNullable, Dictionary<string, string> tags, TType elementType, bool isArrayList)
+        : base(isNullable, tags)
     {
         ElementType = elementType;
         IsArrayList = isArrayList;

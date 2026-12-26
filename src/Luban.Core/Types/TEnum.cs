@@ -37,7 +37,8 @@ public class TEnum : TType
 
     public DefEnum DefEnum { get; }
 
-    private TEnum(bool isNullable, Dictionary<string, string> tags, DefEnum defEnum) : base(isNullable, tags)
+    private TEnum(bool isNullable, Dictionary<string, string> tags, DefEnum defEnum)
+        : base(isNullable, tags)
     {
         this.DefEnum = defEnum;
     }

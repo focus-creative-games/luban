@@ -34,9 +34,8 @@ public class DShort : DType<short>
 
     public override string TypeName => "short";
 
-    private DShort(short x) : base(x)
-    {
-    }
+    private DShort(short x)
+        : base(x) { }
 
     public override void Apply<T>(IDataActionVisitor<T> visitor, T x)
     {

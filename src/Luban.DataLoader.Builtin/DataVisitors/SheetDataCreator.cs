@@ -21,9 +21,9 @@
 using Luban.DataLoader.Builtin.Excel;
 using Luban.DataLoader.Builtin.Excel.DataParser;
 using Luban.DataLoader.Builtin.Utils;
-using Luban.Diagnostics;
 using Luban.Datas;
 using Luban.Defs;
+using Luban.Diagnostics;
 using Luban.Types;
 using Luban.TypeVisitors;
 using Luban.Utils;
@@ -107,6 +107,7 @@ class SheetDataCreator : ITypeFuncVisitor<RowColumnSheet, TitleRow, DType>
         }
         return DShort.ValueOf(v);
     }
+
     public DType Accept(TInt type, RowColumnSheet sheet, TitleRow row)
     {
         object x = row.Current;
@@ -255,7 +256,6 @@ class SheetDataCreator : ITypeFuncVisitor<RowColumnSheet, TitleRow, DType>
         throw new LubanException("error.internal.unexpected");
     }
 
-
     public static string ParseString(object d, bool nullable)
     {
         if (d == null)
@@ -332,7 +332,6 @@ class SheetDataCreator : ITypeFuncVisitor<RowColumnSheet, TitleRow, DType>
     {
         var list = new List<DType>();
         foreach (DefField f in bean.HierarchyFields)
-
         {
             string fname = f.Name;
             if (!TryGetBeanField(row, f, out var field))
@@ -361,7 +360,7 @@ class SheetDataCreator : ITypeFuncVisitor<RowColumnSheet, TitleRow, DType>
     public DType Accept(TBean type, RowColumnSheet sheet, TitleRow row)
     {
         IDataParser dataParser = row.GetDataParser();
-        string sep = row.SelfTitle.Sep;// type.GetBeanAs<DefBean>().Sep;
+        string sep = row.SelfTitle.Sep; // type.GetBeanAs<DefBean>().Sep;
         if (row.Row != null)
         {
             return dataParser.ParseBean(type, row.Row, row);
@@ -383,10 +382,15 @@ class SheetDataCreator : ITypeFuncVisitor<RowColumnSheet, TitleRow, DType>
             var originBean = type.DefBean;
             if (originBean.IsAbstractType)
             {
-                TitleRow typeTitle = row.GetSubTitleNamedRow(FieldNames.ExcelTypeNameKey) ?? row.GetSubTitleNamedRow(FieldNames.FallbackTypeNameKey);
+                TitleRow typeTitle = row.GetSubTitleNamedRow(FieldNames.ExcelTypeNameKey)
+                    ?? row.GetSubTitleNamedRow(FieldNames.FallbackTypeNameKey);
                 if (typeTitle == null)
                 {
-                    throw new LubanException("error.excel.polymorphic_need_type_column", originBean.FullName, FieldNames.ExcelTypeNameKey);
+                    throw new LubanException(
+                        "error.excel.polymorphic_need_type_column",
+                        originBean.FullName,
+                        FieldNames.ExcelTypeNameKey
+                    );
                 }
                 TitleRow valueTitle = row.GetSubTitleNamedRow(FieldNames.ExcelValueNameKey);
                 sep += type.GetTag("sep");
@@ -395,7 +399,11 @@ class SheetDataCreator : ITypeFuncVisitor<RowColumnSheet, TitleRow, DType>
                 {
                     if (!type.IsNullable)
                     {
-                        throw new LubanException("error.excel.not_nullable_bean", originBean.FullName, type.DefBean.FullName);
+                        throw new LubanException(
+                            "error.excel.not_nullable_bean",
+                            originBean.FullName,
+                            type.DefBean.FullName
+                        );
                     }
                     return null;
                 }
@@ -422,10 +430,15 @@ class SheetDataCreator : ITypeFuncVisitor<RowColumnSheet, TitleRow, DType>
 
             if (type.IsNullable)
             {
-                TitleRow typeTitle = row.GetSubTitleNamedRow(FieldNames.ExcelTypeNameKey) ?? row.GetSubTitleNamedRow(FieldNames.FallbackTypeNameKey);
+                TitleRow typeTitle = row.GetSubTitleNamedRow(FieldNames.ExcelTypeNameKey)
+                    ?? row.GetSubTitleNamedRow(FieldNames.FallbackTypeNameKey);
                 if (typeTitle == null)
                 {
-                    throw new LubanException("error.excel.nullable_need_type_column", originBean.FullName, FieldNames.ExcelTypeNameKey);
+                    throw new LubanException(
+                        "error.excel.nullable_need_type_column",
+                        originBean.FullName,
+                        FieldNames.ExcelTypeNameKey
+                    );
                 }
                 string subType = typeTitle.Current?.ToString()?.Trim();
                 if (subType == null || subType == FieldNames.BeanNullType)
@@ -435,7 +448,14 @@ class SheetDataCreator : ITypeFuncVisitor<RowColumnSheet, TitleRow, DType>
 
                 if (subType != FieldNames.BeanNotNullType && subType != originBean.Name)
                 {
-                    throw new LubanException("error.excel.invalid_null_flag", originBean.FullName, subType, FieldNames.BeanNullType, FieldNames.BeanNotNullType, originBean.Name);
+                    throw new LubanException(
+                        "error.excel.invalid_null_flag",
+                        originBean.FullName,
+                        subType,
+                        FieldNames.BeanNullType,
+                        FieldNames.BeanNotNullType,
+                        originBean.Name
+                    );
                 }
             }
 
@@ -464,7 +484,12 @@ class SheetDataCreator : ITypeFuncVisitor<RowColumnSheet, TitleRow, DType>
             // 带子列名的多行格式：单 bean 只能对应一行子字段数据
             if (elements.Count > 1)
             {
-                throw new LubanException("error.excel.bean_multirow_as_list", row.SelfTitle.Name, type.DefBean.FullName, elements.Count);
+                throw new LubanException(
+                    "error.excel.bean_multirow_as_list",
+                    row.SelfTitle.Name,
+                    type.DefBean.FullName,
+                    elements.Count
+                );
             }
             return Accept(type, sheet, elements[0]);
         }

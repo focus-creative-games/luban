@@ -18,11 +18,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Collections.Concurrent;
+using System.Text;
 using Luban.Diagnostics;
 using Luban.Pipeline;
 using Scriban;
-using System.Collections.Concurrent;
-using System.Text;
 
 namespace Luban.Tmpl;
 
@@ -31,7 +31,6 @@ public class TemplateManager
     private static readonly NLog.Logger s_logger = NLog.LogManager.GetCurrentClassLogger();
 
     public static TemplateManager Ins => PipelineScope.Current.Templates;
-
 
     private readonly List<string> _templateSearchPaths = new();
 
@@ -94,7 +93,9 @@ public class TemplateManager
         {
             return strTpl;
         }
-        throw new FileNotFoundException($"can't find {templateName}.sbn in paths:{string.Join(';', _templateSearchPaths)}");
+        throw new FileNotFoundException(
+            $"can't find {templateName}.sbn in paths:{string.Join(';', _templateSearchPaths)}"
+        );
     }
 
     public Scriban.Template GetTemplate(string templateName)

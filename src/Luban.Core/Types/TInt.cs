@@ -31,9 +31,8 @@ public class TInt : TType
 
     public override string TypeName => "int";
 
-    private TInt(bool isNullable, Dictionary<string, string> tags) : base(isNullable, tags)
-    {
-    }
+    private TInt(bool isNullable, Dictionary<string, string> tags)
+        : base(isNullable, tags) { }
 
     public override bool TryParseFrom(string s)
     {

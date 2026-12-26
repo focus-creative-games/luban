@@ -18,13 +18,13 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Diagnostics;
+using System.Text.Json;
 using Luban.Datas;
 using Luban.Defs;
+using Luban.Diagnostics;
 using Luban.Types;
 using Luban.TypeVisitors;
 using Luban.Utils;
-using System.Text.Json;
 
 namespace Luban.DataLoader.Builtin.DataVisitors;
 
@@ -104,7 +104,10 @@ public class JsonDataCreator : ITypeFuncVisitor<JsonElement, DefAssembly, DType>
         DefBean implBean;
         if (bean.IsAbstractType)
         {
-            if (!x.TryGetProperty(FieldNames.JsonTypeNameKey, out var typeNameProp) && !x.TryGetProperty(FieldNames.FallbackTypeNameKey, out typeNameProp))
+            if (
+                !x.TryGetProperty(FieldNames.JsonTypeNameKey, out var typeNameProp)
+                && !x.TryGetProperty(FieldNames.FallbackTypeNameKey, out typeNameProp)
+            )
             {
                 throw new LubanException("error.data.polymorphic_need_type", bean.FullName, FieldNames.JsonTypeNameKey);
             }
@@ -157,7 +160,11 @@ public class JsonDataCreator : ITypeFuncVisitor<JsonElement, DefAssembly, DType>
             }
             else
             {
-                throw new LubanException("error.data.missing_field", implBean.FullName, f.CurrentVariantNameWithFieldNameOrOrigin);
+                throw new LubanException(
+                    "error.data.missing_field",
+                    implBean.FullName,
+                    f.CurrentVariantNameWithFieldNameOrOrigin
+                );
             }
         }
         return new DBean(type, implBean, fields);
@@ -198,7 +205,10 @@ public class JsonDataCreator : ITypeFuncVisitor<JsonElement, DefAssembly, DType>
                 throw new ArgumentException($"json map 类型的 成员数据项:{e} 必须是 [key,value] 形式的列表");
             }
             DType key = type.KeyType.Apply(this, e[0], ass);
-            DType value = e[1].ValueKind == JsonValueKind.Null && type.ValueType.IsNullable ? null : type.ValueType.Apply(this, e[1], ass);
+            DType value =
+                e[1].ValueKind == JsonValueKind.Null && type.ValueType.IsNullable
+                    ? null
+                    : type.ValueType.Apply(this, e[1], ass);
             if (!map.TryAdd(key, value))
             {
                 throw new LubanException("error.data.map_duplicate_key", key);

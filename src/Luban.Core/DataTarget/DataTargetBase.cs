@@ -18,10 +18,10 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Defs;
-using Luban.Utils;
 using System.Reflection;
 using System.Text;
+using Luban.Defs;
+using Luban.Utils;
 
 namespace Luban.DataTarget;
 
@@ -82,18 +82,30 @@ public abstract class DataTargetBase : IDataTarget
 
     private static string GetLineEnding()
     {
-        string endings = EnvManager.Current.GetOptionOrDefault("data", BuiltinOptionNames.LineEnding, true, "").ToLowerInvariant();
+        string endings = EnvManager
+            .Current.GetOptionOrDefault("data", BuiltinOptionNames.LineEnding, true, "")
+            .ToLowerInvariant();
         return StringUtil.GetLineEnding(endings);
     }
 
     protected OutputFile CreateOutputFile(string path, string content)
     {
         string finalContent = content.ReplaceLineEndings(GetLineEnding());
-        return new OutputFile() { File = path, Content = finalContent, Encoding = FileEncoding };
+        return new OutputFile()
+        {
+            File = path,
+            Content = finalContent,
+            Encoding = FileEncoding,
+        };
     }
 
     protected OutputFile CreateOutputFile(string path, byte[] content)
     {
-        return new OutputFile() { File = path, Content = content, Encoding = FileEncoding };
+        return new OutputFile()
+        {
+            File = path,
+            Content = content,
+            Encoding = FileEncoding,
+        };
     }
 }

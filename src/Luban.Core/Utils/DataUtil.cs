@@ -18,11 +18,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Diagnostics;
+using System.Text;
 using Luban.Datas;
 using Luban.Defs;
+using Luban.Diagnostics;
 using Luban.Types;
-using System.Text;
 
 namespace Luban.Utils;
 
@@ -44,13 +44,23 @@ public static class DataUtil
         }
     }
 
-    private static readonly string[] dateTimeFormats = new string[] {
-        "yyyy-M-d HH:mm:ss", "yyyy-M-d HH:mm", "yyyy-M-d HH", "yyyy-M-d",
+    private static readonly string[] dateTimeFormats = new string[]
+    {
+        "yyyy-M-d HH:mm:ss",
+        "yyyy-M-d HH:mm",
+        "yyyy-M-d HH",
+        "yyyy-M-d",
         //"yyyy/MM/dd HH:mm:ss", "yyyy/MM/dd HH:mm", "yyyy/MM/dd HH", "yyyy/MM/dd",
     };
+
     public static DDateTime CreateDateTime(string x)
     {
-        DateTime dateTime = DateTime.ParseExact(x, dateTimeFormats, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None);
+        DateTime dateTime = DateTime.ParseExact(
+            x,
+            dateTimeFormats,
+            System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None
+        );
         //return new DDateTime(TimeZoneInfo.ConvertTime(dateTime, TimeZoneUtil.DefaultTimeZone, TimeZoneInfo.Utc));
         return new DDateTime(dateTime);
     }
@@ -110,6 +120,7 @@ public static class DataUtil
     {
         return s.Replace("\\", "\\\\").Replace("\"", "\\\"");
     }
+
     public static string UnEscapeString(string s)
     {
         return s.Replace("\\\"", "\"").Replace("\\\"", "\"");
@@ -164,7 +175,9 @@ public static class DataUtil
         {
             return null;
         }
-        var tags = new List<string>(rawTagStr.Split(',').Select(t => t.Trim().ToLower()).Where(t => !string.IsNullOrEmpty(t)));
+        var tags = new List<string>(
+            rawTagStr.Split(',').Select(t => t.Trim().ToLower()).Where(t => !string.IsNullOrEmpty(t))
+        );
         return tags.Count > 0 ? tags : null;
     }
 
@@ -218,7 +231,8 @@ public static class DataUtil
         {
             throw new LubanException("error.data.polymorphic_type_empty", bean.Namespace);
         }
-        DefBean defType = bean.GetHierarchyChildren().FirstOrDefault(c => c.Alias == subType || c.Name == subType || c.FullName == subType);
+        DefBean defType = bean.GetHierarchyChildren()
+            .FirstOrDefault(c => c.Alias == subType || c.Name == subType || c.FullName == subType);
         if (defType == null)
         {
             throw new LubanException("error.data.polymorphic_type_invalid", bean.Namespace, subType);

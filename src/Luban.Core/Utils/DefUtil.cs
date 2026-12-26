@@ -18,8 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Diagnostics;
 using System.Text;
+using Luban.Diagnostics;
 
 namespace Luban.Utils;
 
@@ -106,7 +106,7 @@ public static class DefUtil
     public static int IndexOfBaseTypeEnd(string s)
     {
         int braceDepth = 0;
-        int firstSharpIndex = -1;// '#'
+        int firstSharpIndex = -1; // '#'
         for (int i = 0; i < s.Length; i++)
         {
             var c = s[i];
@@ -126,9 +126,18 @@ public static class DefUtil
             if (braceDepth == 0 && (c == ',' || c == ';'))
             {
                 var strContainBaseType = firstSharpIndex > 0 ? s.Substring(0, firstSharpIndex) : s.Substring(0, i);
-                strContainBaseType = strContainBaseType.Replace("(", "").Replace(")", "").Replace("[", "").Replace("]", "");
+                strContainBaseType = strContainBaseType
+                    .Replace("(", "")
+                    .Replace(")", "")
+                    .Replace("[", "")
+                    .Replace("]", "");
 
-                if (strContainBaseType == "array" || strContainBaseType == "list" || strContainBaseType == "set" || strContainBaseType == "map")
+                if (
+                    strContainBaseType == "array"
+                    || strContainBaseType == "list"
+                    || strContainBaseType == "set"
+                    || strContainBaseType == "map"
+                )
                 {
                     return i;
                 }
@@ -144,7 +153,7 @@ public static class DefUtil
     public static int IndexOfElementTypeSep(string s)
     {
         int braceDepth = 0;
-        int firstSharpIndex = -1;// '#'
+        int firstSharpIndex = -1; // '#'
         for (int i = 0; i < s.Length; i++)
         {
             var c = s[i];
@@ -208,6 +217,7 @@ public static class DefUtil
         }
         return rawType;
     }
+
     public static string TrimBracePairs2(string rawType, bool soft = false)
     {
         while (rawType.Length > 0 && rawType[0] == '(')
@@ -302,7 +312,10 @@ public static class DefUtil
         return !name.StartsWith("__") && !name.StartsWith("#") && !name.StartsWith("$");
     }
 
-    public static Dictionary<string, string> MergeTags(Dictionary<string, string> tags1, Dictionary<string, string> tags2)
+    public static Dictionary<string, string> MergeTags(
+        Dictionary<string, string> tags1,
+        Dictionary<string, string> tags2
+    )
     {
         if (tags2 != null && tags2.Count > 0)
         {

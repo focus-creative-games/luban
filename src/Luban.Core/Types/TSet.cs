@@ -18,8 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Diagnostics;
 using Luban.Defs;
+using Luban.Diagnostics;
 using Luban.TypeVisitors;
 
 namespace Luban.Types;
@@ -37,7 +37,8 @@ public class TSet : TType
 
     public bool IsOrderSet { get; }
 
-    private TSet(bool isNullable, Dictionary<string, string> tags, TType elementType, bool isOrderSet) : base(isNullable, tags)
+    private TSet(bool isNullable, Dictionary<string, string> tags, TType elementType, bool isOrderSet)
+        : base(isNullable, tags)
     {
         ElementType = elementType;
         IsOrderSet = isOrderSet;
@@ -56,7 +57,12 @@ public class TSet : TType
 
         if (ElementType is TBean beanType)
         {
-            throw new LubanException("error.def.set.bean_element", field.HostType.FullName, field.Name, beanType.DefBean.FullName);
+            throw new LubanException(
+                "error.def.set.bean_element",
+                field.HostType.FullName,
+                field.Name,
+                beanType.DefBean.FullName
+            );
         }
     }
 

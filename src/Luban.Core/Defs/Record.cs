@@ -44,15 +44,24 @@ public class Record
         var path = fieldPath ?? "";
         while (true)
         {
-            if (Locations.TryGetValue(path, out var source)) return source;
+            if (Locations.TryGetValue(path, out var source))
+            {
+                return source;
+            }
+
             var index = Math.Max(path.LastIndexOf('.'), path.LastIndexOf('['));
-            if (index < 0) break;
+            if (index < 0)
+            {
+                break;
+            }
+
             path = path[..index];
         }
         return new Luban.Diagnostics.DiagnosticSource
         {
-            File = SourceFile ?? Source, Sheet = SourceSheet,
-            Path = SourcePath == null ? null : SourcePath + (string.IsNullOrEmpty(fieldPath) ? "" : "." + fieldPath)
+            File = SourceFile ?? Source,
+            Sheet = SourceSheet,
+            Path = SourcePath == null ? null : SourcePath + (string.IsNullOrEmpty(fieldPath) ? "" : "." + fieldPath),
         };
     }
 

@@ -92,7 +92,10 @@ public class TypeTemplateExtension : ScriptObject
 
     public static DefTable GetRefTable(DefField field)
     {
-        if (field.CType.GetTag("ref") is { } value && GenerationContext.Current.Assembly.GetCfgTable(value.Replace("?", "")) is { } cfgTable)
+        if (
+            field.CType.GetTag("ref") is { } value
+            && GenerationContext.Current.Assembly.GetCfgTable(value.Replace("?", "")) is { } cfgTable
+        )
         {
             return cfgTable;
         }
@@ -116,12 +119,17 @@ public class TypeTemplateExtension : ScriptObject
 
     public static bool IsFieldArrayLikeNeedResolveRef(DefField field)
     {
-        return field.CType.ElementType is TBean bean && bean.DefBean.TypeMappers == null && !bean.DefBean.IsValueType && field.CType is not TMap;
+        return field.CType.ElementType is TBean bean
+            && bean.DefBean.TypeMappers == null
+            && !bean.DefBean.IsValueType
+            && field.CType is not TMap;
     }
 
     public static bool IsFieldMapNeedResolveRef(DefField field)
     {
-        return field.CType is TMap { ValueType: TBean bean } && bean.DefBean.TypeMappers == null && !bean.DefBean.IsValueType;
+        return field.CType is TMap { ValueType: TBean bean }
+            && bean.DefBean.TypeMappers == null
+            && !bean.DefBean.IsValueType;
     }
 
     public static bool HasIndex(DefField field)

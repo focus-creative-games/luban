@@ -31,9 +31,8 @@ public class TLong : TType
 
     public override string TypeName => "long";
 
-    private TLong(bool isNullable, Dictionary<string, string> tags) : base(isNullable, tags)
-    {
-    }
+    private TLong(bool isNullable, Dictionary<string, string> tags)
+        : base(isNullable, tags) { }
 
     public override bool TryParseFrom(string s)
     {

@@ -57,7 +57,11 @@ public class StreamParser : DataParserBase
 
     public override List<DType> ParseCollectionElements(TType collectionType, List<Cell> cells, TitleRow title)
     {
-        return ExcelStreamDataCreator.Ins.ReadList(collectionType, collectionType.ElementType, AsStream(title, cells, title.SelfTitle.Sep));
+        return ExcelStreamDataCreator.Ins.ReadList(
+            collectionType,
+            collectionType.ElementType,
+            AsStream(title, cells, title.SelfTitle.Sep)
+        );
     }
 
     public override DMap ParseMap(TMap type, List<Cell> cells, TitleRow title)

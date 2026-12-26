@@ -27,10 +27,7 @@ public class PostProcessManager
 {
     public static PostProcessManager Ins => PipelineScope.Current.PostProcesses;
 
-    public void Init()
-    {
-
-    }
+    public void Init() { }
 
     public IPostProcess GetPostProcess(string name)
     {

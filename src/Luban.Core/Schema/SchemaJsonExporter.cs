@@ -18,13 +18,13 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Defs;
-using Luban.Types;
-using Luban.Validator;
-using Luban.Diagnostics;
-using Luban.Utils;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Luban.Defs;
+using Luban.Diagnostics;
+using Luban.Types;
+using Luban.Utils;
+using Luban.Validator;
 
 namespace Luban.Schema;
 
@@ -59,9 +59,18 @@ public static class SchemaJsonExporter
             TopModule = ctx.Target.TopModule,
             Groups = ctx.Target.Groups?.ToList() ?? new List<string>(),
             IncludesNonExported = includeNonExported,
-            Tables = (includeNonExported ? ctx.Tables : ctx.ExportTables).OrderBy(t => t.FullName, StringComparer.Ordinal).Select(ToTable).ToList(),
-            Beans = (includeNonExported ? ctx.Assembly.TypeList.OfType<DefBean>() : ctx.ExportBeans).OrderBy(t => t.FullName, StringComparer.Ordinal).Select(ToBean).ToList(),
-            Enums = (includeNonExported ? ctx.Assembly.TypeList.OfType<DefEnum>() : ctx.ExportEnums).OrderBy(t => t.FullName, StringComparer.Ordinal).Select(ToEnum).ToList(),
+            Tables = (includeNonExported ? ctx.Tables : ctx.ExportTables)
+                .OrderBy(t => t.FullName, StringComparer.Ordinal)
+                .Select(ToTable)
+                .ToList(),
+            Beans = (includeNonExported ? ctx.Assembly.TypeList.OfType<DefBean>() : ctx.ExportBeans)
+                .OrderBy(t => t.FullName, StringComparer.Ordinal)
+                .Select(ToBean)
+                .ToList(),
+            Enums = (includeNonExported ? ctx.Assembly.TypeList.OfType<DefEnum>() : ctx.ExportEnums)
+                .OrderBy(t => t.FullName, StringComparer.Ordinal)
+                .Select(ToEnum)
+                .ToList(),
         };
     }
 
@@ -128,20 +137,30 @@ public static class SchemaJsonExporter
         };
     }
 
-    public static SchemaJsonType ResolveType(TType type) => new()
-    {
-        Kind = type.TypeName, Nullable = type.IsNullable,
-        Definition = type switch { TBean b => b.DefBean.FullName, TEnum e => e.DefEnum.FullName, _ => null },
-        Tags = TagsOrNull(type.Tags),
-        Validators = type.Validators.Select(v => new SchemaJsonValidator
+    public static SchemaJsonType ResolveType(TType type) =>
+        new()
         {
-            Name = ValidationSession.RuleName(v), Args = v.Args,
-            References = v is IReferenceValidator r ? r.Targets.ToList() : null
-        }).ToList(),
-        Key = type is TMap map ? ResolveType(map.KeyType) : null,
-        Element = type.ElementType != null ? ResolveType(type.ElementType) : null,
-        Ordered = type is TMap m ? m.IsOrderedMap : null,
-    };
+            Kind = type.TypeName,
+            Nullable = type.IsNullable,
+            Definition = type switch
+            {
+                TBean b => b.DefBean.FullName,
+                TEnum e => e.DefEnum.FullName,
+                _ => null,
+            },
+            Tags = TagsOrNull(type.Tags),
+            Validators = type
+                .Validators.Select(v => new SchemaJsonValidator
+                {
+                    Name = ValidationSession.RuleName(v),
+                    Args = v.Args,
+                    References = v is IReferenceValidator r ? r.Targets.ToList() : null,
+                })
+                .ToList(),
+            Key = type is TMap map ? ResolveType(map.KeyType) : null,
+            Element = type.ElementType != null ? ResolveType(type.ElementType) : null,
+            Ordered = type is TMap m ? m.IsOrderedMap : null,
+        };
 
     private static SchemaJsonEnum ToEnum(DefEnum e)
     {
@@ -154,14 +173,16 @@ public static class SchemaJsonExporter
             Comment = EmptyToNull(e.Comment),
             Groups = e.Groups?.ToList() ?? new List<string>(),
             Tags = TagsOrNull(e.Tags),
-            Items = e.Items.Select(i => new SchemaJsonEnumItem
-            {
-                Name = i.Name,
-                Value = i.IntValue,
-                Alias = EmptyToNull(i.Alias),
-                Comment = EmptyToNull(i.Comment),
-                Tags = TagsOrNull(i.Tags),
-            }).ToList(),
+            Items = e
+                .Items.Select(i => new SchemaJsonEnumItem
+                {
+                    Name = i.Name,
+                    Value = i.IntValue,
+                    Alias = EmptyToNull(i.Alias),
+                    Comment = EmptyToNull(i.Comment),
+                    Tags = TagsOrNull(i.Tags),
+                })
+                .ToList(),
             Source = ToSource(e.Source),
         };
     }
@@ -172,17 +193,13 @@ public static class SchemaJsonExporter
         {
             return null;
         }
-        return new SchemaJsonSource
-        {
-            File = source.File,
-            Sheet = EmptyToNull(source.Sheet),
-        };
+        return new SchemaJsonSource { File = source.File, Sheet = EmptyToNull(source.Sheet) };
     }
 
     private static string EmptyToNull(string s) => string.IsNullOrWhiteSpace(s) ? null : s;
 
-    private static Dictionary<string, string> TagsOrNull(Dictionary<string, string> tags)
-        => tags == null || tags.Count == 0 ? null : new Dictionary<string, string>(tags);
+    private static Dictionary<string, string> TagsOrNull(Dictionary<string, string> tags) =>
+        tags == null || tags.Count == 0 ? null : new Dictionary<string, string>(tags);
 }
 
 public sealed class SchemaJsonDocument

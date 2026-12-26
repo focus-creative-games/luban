@@ -18,9 +18,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.DataLoader;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Luban.DataLoader;
 
 namespace Luban.Diagnostics;
 
@@ -53,19 +53,11 @@ public sealed class DiagnosticReport
 
     public static DiagnosticReport FromException(Exception e, int exitCode = 1)
     {
-        var report = new DiagnosticReport
-        {
-            Ok = false,
-            ExitCode = exitCode,
-        };
+        var report = new DiagnosticReport { Ok = false, ExitCode = exitCode };
         Collect(e, report.Errors);
         if (report.Errors.Count == 0)
         {
-            report.Errors.Add(new DiagnosticItem
-            {
-                Category = "unknown",
-                Message = e.Message,
-            });
+            report.Errors.Add(new DiagnosticItem { Category = "unknown", Message = e.Message });
         }
         return report;
     }
@@ -99,23 +91,29 @@ public sealed class DiagnosticReport
 
         if (e is AggregateException aggregate)
         {
-            foreach (var inner in aggregate.Flatten().InnerExceptions) Collect(inner, items);
+            foreach (var inner in aggregate.Flatten().InnerExceptions)
+            {
+                Collect(inner, items);
+            }
+
             return;
         }
 
         if (e is DataCreateException dce)
         {
-            items.Add(new DiagnosticItem
-            {
-                Category = "data",
-                Rule = "type",
-                Code = "error.data.parse_failed",
-                Message = dce.OriginErrorMsg,
-                File = dce.OriginDataLocation,
-                Location = dce.DataLocationInFile,
-                FieldPath = dce.VariableFullPathStr,
-                Source = new DiagnosticSource { File = dce.OriginDataLocation, Path = dce.DataLocationInFile },
-            });
+            items.Add(
+                new DiagnosticItem
+                {
+                    Category = "data",
+                    Rule = "type",
+                    Code = "error.data.parse_failed",
+                    Message = dce.OriginErrorMsg,
+                    File = dce.OriginDataLocation,
+                    Location = dce.DataLocationInFile,
+                    FieldPath = dce.VariableFullPathStr,
+                    Source = new DiagnosticSource { File = dce.OriginDataLocation, Path = dce.DataLocationInFile },
+                }
+            );
             return;
         }
 
@@ -126,19 +124,21 @@ public sealed class DiagnosticReport
                 items.Add(le.Diagnostic);
                 return;
             }
-            items.Add(new DiagnosticItem
-            {
-                Category = GuessCategory(le.MessageKey),
-                Rule = le.MessageKey?.StartsWith("error.l10n.", StringComparison.Ordinal) == true ? "text" :
-                    GuessCategory(le.MessageKey) == "schema" ? "schema" : null,
-                Code = le.MessageKey,
-                Message = le.Message,
-                File = le.SchemaOrigin?.File,
-                Location = le.SchemaOrigin?.Sheet,
-                Args = le.Args is { Length: > 0 }
-                    ? le.Args.Select(a => a?.ToString()).ToList()
-                    : null,
-            });
+            items.Add(
+                new DiagnosticItem
+                {
+                    Category = GuessCategory(le.MessageKey),
+                    Rule =
+                        le.MessageKey?.StartsWith("error.l10n.", StringComparison.Ordinal) == true ? "text"
+                        : GuessCategory(le.MessageKey) == "schema" ? "schema"
+                        : null,
+                    Code = le.MessageKey,
+                    Message = le.Message,
+                    File = le.SchemaOrigin?.File,
+                    Location = le.SchemaOrigin?.Sheet,
+                    Args = le.Args is { Length: > 0 } ? le.Args.Select(a => a?.ToString()).ToList() : null,
+                }
+            );
             if (e.InnerException != null)
             {
                 Collect(e.InnerException, items);
@@ -155,11 +155,7 @@ public sealed class DiagnosticReport
             }
         }
 
-        items.Add(new DiagnosticItem
-        {
-            Category = "runtime",
-            Message = e.Message,
-        });
+        items.Add(new DiagnosticItem { Category = "runtime", Message = e.Message });
     }
 
     private static string GuessCategory(string messageKey)
@@ -172,8 +168,10 @@ public sealed class DiagnosticReport
         {
             return "data";
         }
-        if (messageKey.StartsWith("error.def.", StringComparison.Ordinal) ||
-            messageKey.StartsWith("error.schema.", StringComparison.Ordinal))
+        if (
+            messageKey.StartsWith("error.def.", StringComparison.Ordinal)
+            || messageKey.StartsWith("error.schema.", StringComparison.Ordinal)
+        )
         {
             return "schema";
         }
@@ -185,7 +183,11 @@ public sealed class DiagnosticReport
         {
             return "cli";
         }
-        if (messageKey.StartsWith("error.l10n.", StringComparison.Ordinal)) return "validation";
+        if (messageKey.StartsWith("error.l10n.", StringComparison.Ordinal))
+        {
+            return "validation";
+        }
+
         if (messageKey.Contains("valid", StringComparison.OrdinalIgnoreCase))
         {
             return "validation";
@@ -205,6 +207,7 @@ public sealed class DiagnosticItem
     public object Expected { get; set; }
     public DiagnosticSource Source { get; set; }
     public List<DiagnosticSource> RelatedLocations { get; set; }
+
     /// <summary>schema | data | validation | codegen | cli | runtime | other | unknown</summary>
     public string Category { get; set; }
 

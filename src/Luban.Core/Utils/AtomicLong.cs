@@ -23,6 +23,7 @@ namespace Luban.Utils;
 public class AtomicLong
 {
     private long _value;
+
     public AtomicLong(long initValue = 0)
     {
         _value = initValue;
@@ -43,8 +44,11 @@ public class AtomicLong
         return Interlocked.Add(ref _value, step);
     }
 
-    public long Value { get => Interlocked.Read(ref _value); set => Interlocked.Exchange(ref _value, value); }
-
+    public long Value
+    {
+        get => Interlocked.Read(ref _value);
+        set => Interlocked.Exchange(ref _value, value);
+    }
 
     public override string ToString()
     {

@@ -18,11 +18,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Text.RegularExpressions;
 using Luban.Defs;
 using Luban.RawDefs;
 using Luban.Schema;
 using Luban.Utils;
-using System.Text.RegularExpressions;
 
 namespace Luban.Schema.Builtin;
 
@@ -35,10 +35,30 @@ public class DefaultTableImporter : ITableImporter
     {
         string dataDir = GenerationContext.GlobalConf.InputDataDir;
 
-        string fileNamePatternStr = EnvManager.Current.GetOptionOrDefault("tableImporter", "filePattern", false, "#([a-zA-Z0-9-._]+)(-.*)?$");
-        string tableNamespaceFormatStr = EnvManager.Current.GetOptionOrDefault("tableImporter", "tableNamespaceFormat", false, "{0}");
-        string tableNameFormatStr = EnvManager.Current.GetOptionOrDefault("tableImporter", "tableNameFormat", false, "Tb{0}");
-        string valueTypeNameFormatStr = EnvManager.Current.GetOptionOrDefault("tableImporter", "valueTypeNameFormat", false, "{0}");
+        string fileNamePatternStr = EnvManager.Current.GetOptionOrDefault(
+            "tableImporter",
+            "filePattern",
+            false,
+            "#([a-zA-Z0-9-._]+)(-.*)?$"
+        );
+        string tableNamespaceFormatStr = EnvManager.Current.GetOptionOrDefault(
+            "tableImporter",
+            "tableNamespaceFormat",
+            false,
+            "{0}"
+        );
+        string tableNameFormatStr = EnvManager.Current.GetOptionOrDefault(
+            "tableImporter",
+            "tableNameFormat",
+            false,
+            "Tb{0}"
+        );
+        string valueTypeNameFormatStr = EnvManager.Current.GetOptionOrDefault(
+            "tableImporter",
+            "valueTypeNameFormat",
+            false,
+            "{0}"
+        );
         var fileNamePattern = new Regex(fileNamePatternStr);
         var excelExts = new HashSet<string> { "xlsx", "xls", "xlsm", "csv", "tsv" };
 
@@ -68,9 +88,15 @@ public class DefaultTableImporter : ITableImporter
             string rawTableFullName = match.Groups[1].Value;
             string rawTableNamespace = TypeUtil.GetNamespace(rawTableFullName);
             string rawTableName = TypeUtil.GetName(rawTableFullName);
-            string tableNamespace = TypeUtil.MakeFullName(namespaceFromRelativePath, string.Format(tableNamespaceFormatStr, rawTableNamespace));
+            string tableNamespace = TypeUtil.MakeFullName(
+                namespaceFromRelativePath,
+                string.Format(tableNamespaceFormatStr, rawTableNamespace)
+            );
             string tableName = string.Format(tableNameFormatStr, rawTableName);
-            string valueTypeFullName = TypeUtil.MakeFullName(tableNamespace, string.Format(valueTypeNameFormatStr, rawTableName));
+            string valueTypeFullName = TypeUtil.MakeFullName(
+                tableNamespace,
+                string.Format(valueTypeNameFormatStr, rawTableName)
+            );
             string comment = match.Groups.Count >= 3 ? match.Groups[2].Value : null;
             comment = comment != null && comment.Length >= 1 ? comment.TrimStart('-').Trim() : "";
             var table = new RawTable()
@@ -92,7 +118,6 @@ public class DefaultTableImporter : ITableImporter
             s_logger.Debug("import table file:{@}", table);
             tables.Add(table);
         }
-
 
         return tables;
     }

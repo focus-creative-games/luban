@@ -49,9 +49,8 @@ public class DInt : DType<int>
 
     public override string TypeName => "int";
 
-    private DInt(int x) : base(x)
-    {
-    }
+    private DInt(int x)
+        : base(x) { }
 
     public override void Apply<T>(IDataActionVisitor<T> visitor, T x)
     {

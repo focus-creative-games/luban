@@ -29,10 +29,7 @@ public class ValidatorManager
 {
     public static ValidatorManager Ins => PipelineScope.Current.Validators;
 
-    public void Init()
-    {
-
-    }
+    public void Init() { }
 
     public void InitValidatorsRecursive(TType type)
     {

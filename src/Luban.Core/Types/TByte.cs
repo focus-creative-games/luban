@@ -31,9 +31,8 @@ public class TByte : TType
 
     public override string TypeName => "byte";
 
-    private TByte(bool isNullable, Dictionary<string, string> tags) : base(isNullable, tags)
-    {
-    }
+    private TByte(bool isNullable, Dictionary<string, string> tags)
+        : base(isNullable, tags) { }
 
     public override bool TryParseFrom(string s)
     {

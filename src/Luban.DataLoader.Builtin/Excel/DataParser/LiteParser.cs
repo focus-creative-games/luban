@@ -25,7 +25,6 @@ using Luban.Types;
 
 namespace Luban.DataLoader.Builtin.Excel.DataParser;
 
-
 public class LiteParser : TextParserBase<LiteStream>
 {
     protected override LiteStream CreateRawData(string dataStr)

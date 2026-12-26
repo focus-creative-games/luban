@@ -18,8 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Diagnostics;
 using Luban.Datas;
+using Luban.Diagnostics;
 using Luban.Utils;
 
 namespace Luban.Defs;
@@ -122,7 +122,12 @@ public class TableDataInfo
                         {
                             if (overrideRecords.Contains(old))
                             {
-                                throw new LubanException("error.data.patch_override_multiple", table.FullName, table.Index, key);
+                                throw new LubanException(
+                                    "error.data.patch_override_multiple",
+                                    table.FullName,
+                                    table.Index,
+                                    key
+                                );
                             }
                             s_logger.Debug("配置表 {} 分支文件 主键:{} 覆盖 主文件记录", table.FullName, key);
                             mainRecords[recordIndex[old]] = r;
@@ -154,7 +159,12 @@ public class TableDataInfo
                         var unionKeys = table.IndexList.Select(idx => r.Data.Fields[idx.IndexFieldIdIndex]).ToList();
                         if (!unionRecordMap.TryAdd(unionKeys, r))
                         {
-                            throw DuplicateKey(table.Index, StringUtil.CollectionToString(unionKeys), r, unionRecordMap[unionKeys]);
+                            throw DuplicateKey(
+                                table.Index,
+                                StringUtil.CollectionToString(unionKeys),
+                                r,
+                                unionRecordMap[unionKeys]
+                            );
                         }
                     }
 
@@ -197,19 +207,53 @@ public class TableDataInfo
 
     private LubanException DuplicateKey(string index, object key, Record record, Record previous)
     {
-        var error = new LubanException("error.data.duplicate_key", Table.FullName, index, key, record.Source, previous.Source);
-        var fields = Table.IndexList.Where(i => index.Split('+', ',').Contains(i.IndexField.Name)).Select(i => i.IndexField.Name).ToList();
-        if (fields.Count == 0) fields.Add(index);
+        var error = new LubanException(
+            "error.data.duplicate_key",
+            Table.FullName,
+            index,
+            key,
+            record.Source,
+            previous.Source
+        );
+        var fields = Table
+            .IndexList.Where(i => index.Split('+', ',').Contains(i.IndexField.Name))
+            .Select(i => i.IndexField.Name)
+            .ToList();
+        if (fields.Count == 0)
+        {
+            fields.Add(index);
+        }
+
         var source = record.GetSource(fields[0]);
         error.Diagnostic = new DiagnosticItem
         {
-            Category = "validation", Rule = "index", Code = error.MessageKey, Message = error.Message,
-            Table = Table.FullName, FieldPath = index,
-            RecordKey = Table.IndexList.ToDictionary(i => i.IndexField.Name, i => ValidationSession.Value(record.Data.Fields[i.IndexFieldIdIndex])),
-            ActualValue = key is DType data ? ValidationSession.Value(data) : fields.ToDictionary(f => f, f => ValidationSession.Value(record.Data.GetField(f))),
-            Expected = new { unique = true, index, fields }, Source = source, File = source.File,
+            Category = "validation",
+            Rule = "index",
+            Code = error.MessageKey,
+            Message = error.Message,
+            Table = Table.FullName,
+            FieldPath = index,
+            RecordKey = Table.IndexList.ToDictionary(
+                i => i.IndexField.Name,
+                i => ValidationSession.Value(record.Data.Fields[i.IndexFieldIdIndex])
+            ),
+            ActualValue = key is DType data
+                ? ValidationSession.Value(data)
+                : fields.ToDictionary(f => f, f => ValidationSession.Value(record.Data.GetField(f))),
+            Expected = new
+            {
+                unique = true,
+                index,
+                fields,
+            },
+            Source = source,
+            File = source.File,
             Location = source.Cell ?? source.Path ?? source.Sheet,
-            RelatedLocations = fields.Skip(1).Select(record.GetSource).Concat(fields.Select(previous.GetSource)).ToList()
+            RelatedLocations = fields
+                .Skip(1)
+                .Select(record.GetSource)
+                .Concat(fields.Select(previous.GetSource))
+                .ToList(),
         };
         return error;
     }

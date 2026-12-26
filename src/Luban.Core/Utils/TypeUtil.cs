@@ -24,7 +24,6 @@ namespace Luban.Utils;
 
 public static class TypeUtil
 {
-
     public static (string, string) SplitFullName(string fullName)
     {
         int index = fullName.LastIndexOf('.');
@@ -126,7 +125,10 @@ public static class TypeUtil
         {
             return "";
         }
-        return string.Join("", module.Split('.').Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => UpperCaseFirstChar(s)));
+        return string.Join(
+            "",
+            module.Split('.').Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => UpperCaseFirstChar(s))
+        );
     }
 
     public static string MakeGoFullName(string module, string name)
@@ -178,7 +180,7 @@ public static class TypeUtil
     }
 
     /// <summary>
-    ///  the return value in range [offset, 2^14) 
+    ///  the return value in range [offset, 2^14)
     /// </summary>
     /// <param name="name"></param>
     /// <returns></returns>
@@ -260,7 +262,10 @@ public static class TypeUtil
 
     public static string ToPascalCase(string name)
     {
-        return string.Join("", name.Split('_').Where(s => !string.IsNullOrWhiteSpace(s)).Select(c => UpperCaseFirstChar(c)));
+        return string.Join(
+            "",
+            name.Split('_').Where(s => !string.IsNullOrWhiteSpace(s)).Select(c => UpperCaseFirstChar(c))
+        );
     }
 
     public static string ToUnderScores(string name)
@@ -270,7 +275,10 @@ public static class TypeUtil
 
     public static string ToCsStyleName(string orginName)
     {
-        return string.Join("", orginName.Split('_').Where(s => !string.IsNullOrWhiteSpace(s)).Select(c => UpperCaseFirstChar(c)));
+        return string.Join(
+            "",
+            orginName.Split('_').Where(s => !string.IsNullOrWhiteSpace(s)).Select(c => UpperCaseFirstChar(c))
+        );
     }
 
     public static string ToJavaStyleName(string orginName)
@@ -312,7 +320,6 @@ public static class TypeUtil
         var index = fullName.LastIndexOf('.');
         return index >= 0 ? fullName.Substring(0, index) : "";
     }
-
 
     public static string GetName(string fullName)
     {

@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Reflection;
 using Luban.CodeFormat;
 using Luban.CodeTarget;
 using Luban.CustomBehaviour;
@@ -29,7 +30,6 @@ using Luban.PostProcess;
 using Luban.Schema;
 using Luban.Tmpl;
 using Luban.Validator;
-using System.Reflection;
 
 namespace Luban.Pipeline;
 
@@ -52,8 +52,10 @@ public sealed class PipelineScope : IDisposable
     private int _enterCount;
 
     public static PipelineScope Current =>
-        s_current.Value ?? throw new InvalidOperationException(
-            "No active PipelineScope. Wrap the run with PipelineScope.Create() and Enter().");
+        s_current.Value
+        ?? throw new InvalidOperationException(
+            "No active PipelineScope. Wrap the run with PipelineScope.Create() and Enter()."
+        );
 
     public static bool HasCurrent => s_current.Value != null;
 
@@ -230,7 +232,10 @@ public sealed class PipelineScope : IDisposable
         foreach (var dllFile in Directory.GetFiles(dllDir, "*.dll", SearchOption.TopDirectoryOnly))
         {
             string dllName = Path.GetFileNameWithoutExtension(dllFile);
-            if (dllName.Contains("Luban") && AppDomain.CurrentDomain.GetAssemblies().All(a => a.GetName().Name != dllName))
+            if (
+                dllName.Contains("Luban")
+                && AppDomain.CurrentDomain.GetAssemblies().All(a => a.GetName().Name != dllName)
+            )
             {
                 s_logger.Trace("load dll:{dll}", dllFile);
                 Assembly.Load(dllName);

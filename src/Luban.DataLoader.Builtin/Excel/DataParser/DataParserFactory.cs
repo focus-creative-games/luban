@@ -24,10 +24,10 @@ public static class DataParserFactory
 {
     public const string FORMAT_TAG_NAME = "format";
 
-    private readonly static IDataParser s_streamParser = new StreamParser();
-    private readonly static IDataParser s_liteParser = new LiteParser();
-    private readonly static IDataParser s_jsonParser = new JsonParser();
-    private readonly static IDataParser s_luaParser = new LuaParser();
+    private static readonly IDataParser s_streamParser = new StreamParser();
+    private static readonly IDataParser s_liteParser = new LiteParser();
+    private static readonly IDataParser s_jsonParser = new JsonParser();
+    private static readonly IDataParser s_luaParser = new LuaParser();
 
     public static IDataParser GetDefaultDataParser()
     {
@@ -47,7 +47,7 @@ public static class DataParserFactory
             "lite" => s_liteParser,
             "json" => s_jsonParser,
             "lua" => s_luaParser,
-            _ => throw new NotSupportedException($"Unsupported data parser type: {parserType}")
+            _ => throw new NotSupportedException($"Unsupported data parser type: {parserType}"),
         };
     }
 }

@@ -18,8 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Diagnostics;
 using Luban.Defs;
+using Luban.Diagnostics;
 
 namespace Luban.Utils;
 
@@ -52,7 +52,6 @@ public static class DefExtensions
         return table.Assembly.NeedExport(table.Groups, GenerationContext.GlobalConf.Groups);
     }
 
-
     public static string TypeNameWithTypeMapper(this DefTypeBase type)
     {
         if (type.TypeMappers != null)
@@ -63,7 +62,15 @@ public static class DefExtensions
             {
                 if (typeMapper.Targets.Contains(targetName) && typeMapper.CodeTargets.Contains(codeTargetName))
                 {
-                    return typeMapper.Options.TryGetValue(BuiltinOptionNames.TypeMapperType, out var typeName) ? typeName : throw new LubanException("error.codegen.type_mapper_option", BuiltinOptionNames.TypeMapperType, type.FullName, targetName, codeTargetName);
+                    return typeMapper.Options.TryGetValue(BuiltinOptionNames.TypeMapperType, out var typeName)
+                        ? typeName
+                        : throw new LubanException(
+                            "error.codegen.type_mapper_option",
+                            BuiltinOptionNames.TypeMapperType,
+                            type.FullName,
+                            targetName,
+                            codeTargetName
+                        );
                 }
             }
         }
@@ -80,7 +87,15 @@ public static class DefExtensions
             {
                 if (typeMapper.Targets.Contains(targetName) && typeMapper.CodeTargets.Contains(codeTargetName))
                 {
-                    return typeMapper.Options.TryGetValue(BuiltinOptionNames.TypeMapperConstructor, out var typeName) ? typeName : throw new LubanException("error.codegen.type_mapper_option", BuiltinOptionNames.TypeMapperConstructor, type.FullName, targetName, codeTargetName);
+                    return typeMapper.Options.TryGetValue(BuiltinOptionNames.TypeMapperConstructor, out var typeName)
+                        ? typeName
+                        : throw new LubanException(
+                            "error.codegen.type_mapper_option",
+                            BuiltinOptionNames.TypeMapperConstructor,
+                            type.FullName,
+                            targetName,
+                            codeTargetName
+                        );
                 }
             }
         }
@@ -97,7 +112,15 @@ public static class DefExtensions
             {
                 if (typeMapper.Targets.Contains(targetName) && typeMapper.CodeTargets.Contains(codeTargetName))
                 {
-                    return typeMapper.Options.TryGetValue(option, out var typeName) ? typeName : throw new LubanException("error.codegen.type_mapper_option", option, type.FullName, targetName, codeTargetName);
+                    return typeMapper.Options.TryGetValue(option, out var typeName)
+                        ? typeName
+                        : throw new LubanException(
+                            "error.codegen.type_mapper_option",
+                            option,
+                            type.FullName,
+                            targetName,
+                            codeTargetName
+                        );
                 }
             }
         }

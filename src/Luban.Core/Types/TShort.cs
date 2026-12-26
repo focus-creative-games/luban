@@ -31,9 +31,8 @@ public class TShort : TType
 
     public override string TypeName => "short";
 
-    private TShort(bool isNullable, Dictionary<string, string> tags) : base(isNullable, tags)
-    {
-    }
+    private TShort(bool isNullable, Dictionary<string, string> tags)
+        : base(isNullable, tags) { }
 
     public override bool TryParseFrom(string s)
     {

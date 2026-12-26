@@ -18,12 +18,14 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Diagnostics;
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using Luban.CodeFormat;
 using Luban.CodeTarget;
 using Luban.DataLoader;
 using Luban.Datas;
 using Luban.Defs;
+using Luban.Diagnostics;
 using Luban.L10N;
 using Luban.Pipeline;
 using Luban.RawDefs;
@@ -32,8 +34,6 @@ using Luban.Types;
 using Luban.TypeVisitors;
 using Luban.Utils;
 using Luban.Validator;
-using System.Collections.Concurrent;
-using System.Diagnostics;
 
 namespace Luban;
 
@@ -101,7 +101,10 @@ public class GenerationContext
     public void LoadDatas()
     {
         s_logger.Info("load datas begin");
-        try { TextProvider?.Load(); }
+        try
+        {
+            TextProvider?.Load();
+        }
         catch
         {
             PipelineScope.Current.Validation.Stage("text", "error", "text_provider_load_failed");
@@ -126,10 +129,18 @@ public class GenerationContext
             throw new LubanException("error.cli.include_exclude_tag_conflict");
         }
         TimeZone = TimeZoneUtil.GetTimeZone(builder.TimeZone);
-        _exportEmptyGroupsTypes = builder.Assembly.Target.Groups.Any(g => GlobalConf.Groups.FirstOrDefault(gd => gd.Names.Contains(g))?.IsDefault == true);
+        _exportEmptyGroupsTypes = builder.Assembly.Target.Groups.Any(g =>
+            GlobalConf.Groups.FirstOrDefault(gd => gd.Names.Contains(g))?.IsDefault == true
+        );
 
-        TextProvider = EnvManager.Current.TryGetOption(BuiltinOptionNames.L10NFamily, BuiltinOptionNames.L10NProviderName, false, out string providerName) ?
-            L10NManager.Ins.CreateTextProvider(providerName) : null;
+        TextProvider = EnvManager.Current.TryGetOption(
+            BuiltinOptionNames.L10NFamily,
+            BuiltinOptionNames.L10NProviderName,
+            false,
+            out string providerName
+        )
+            ? L10NManager.Ins.CreateTextProvider(providerName)
+            : null;
 
         ExportTables = Assembly.ExportTables;
         ExportTypes = CalculateExportTypes();
@@ -216,9 +227,11 @@ public class GenerationContext
     public void AddDataTable(DefTable table, List<Record> mainRecords, List<Record> patchRecords)
     {
         s_logger.Debug("AddDataTable name:{} record count:{}", table.FullName, mainRecords.Count);
-        _recordsByTables[table.FullName] = new TableDataInfo(table,
+        _recordsByTables[table.FullName] = new TableDataInfo(
+            table,
             mainRecords.Where(r => r.IsNotFiltered(IncludeTags, ExcludeTags)).ToList(),
-            patchRecords != null ? patchRecords.Where(r => r.IsNotFiltered(IncludeTags, ExcludeTags)).ToList() : null);
+            patchRecords != null ? patchRecords.Where(r => r.IsNotFiltered(IncludeTags, ExcludeTags)).ToList() : null
+        );
     }
 
     public List<Record> GetTableAllDataList(DefTable table)
@@ -239,20 +252,22 @@ public class GenerationContext
         if (keyField != null && (keyField.CType is TInt || keyField.CType is TLong))
         {
             string keyFieldName = keyField.Name;
-            sortedRecords.Sort((a, b) =>
-            {
-                DType keya = a.Data.GetField(keyFieldName);
-                DType keyb = b.Data.GetField(keyFieldName);
-                switch (keya)
+            sortedRecords.Sort(
+                (a, b) =>
                 {
-                    case DInt ai:
-                        return ai.Value.CompareTo((keyb as DInt).Value);
-                    case DLong al:
-                        return al.Value.CompareTo((keyb as DLong).Value);
-                    default:
-                        throw new NotSupportedException();
+                    DType keya = a.Data.GetField(keyFieldName);
+                    DType keyb = b.Data.GetField(keyFieldName);
+                    switch (keya)
+                    {
+                        case DInt ai:
+                            return ai.Value.CompareTo((keyb as DInt).Value);
+                        case DLong al:
+                            return al.Value.CompareTo((keyb as DLong).Value);
+                        default:
+                            throw new NotSupportedException();
+                    }
                 }
-            });
+            );
         }
         return sortedRecords;
     }
@@ -312,8 +327,16 @@ public class GenerationContext
             _failedValidatorTypes.Add(validator.GetType());
             var visitor = DataValidatorContext.CurrentVisitor;
             if (visitor != null)
-                PipelineScope.Current.Validation.Add(visitor.Ctx.CreateDiagnostic(validator, null,
-                    "error.validation.custom_rule_failed", $"Validator '{Luban.Diagnostics.ValidationSession.RuleName(validator)}' reported failure."));
+            {
+                PipelineScope.Current.Validation.Add(
+                    visitor.Ctx.CreateDiagnostic(
+                        validator,
+                        null,
+                        "error.validation.custom_rule_failed",
+                        $"Validator '{Luban.Diagnostics.ValidationSession.RuleName(validator)}' reported failure."
+                    )
+                );
+            }
         }
     }
 

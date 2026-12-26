@@ -18,8 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Diagnostics;
 using Luban.DataVisitors;
+using Luban.Diagnostics;
 using Luban.Types;
 
 namespace Luban.Datas;

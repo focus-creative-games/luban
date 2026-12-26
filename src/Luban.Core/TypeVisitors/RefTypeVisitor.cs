@@ -27,55 +27,28 @@ class RefTypeVisitor : ITypeActionVisitor<Dictionary<string, DefTypeBase>>
 {
     public static RefTypeVisitor Ins { get; } = new();
 
-    public void Accept(TBool type, Dictionary<string, DefTypeBase> x)
-    {
+    public void Accept(TBool type, Dictionary<string, DefTypeBase> x) { }
 
-    }
+    public void Accept(TByte type, Dictionary<string, DefTypeBase> x) { }
 
-    public void Accept(TByte type, Dictionary<string, DefTypeBase> x)
-    {
+    public void Accept(TShort type, Dictionary<string, DefTypeBase> x) { }
 
-    }
+    public void Accept(TInt type, Dictionary<string, DefTypeBase> x) { }
 
-    public void Accept(TShort type, Dictionary<string, DefTypeBase> x)
-    {
+    public void Accept(TLong type, Dictionary<string, DefTypeBase> x) { }
 
-    }
+    public void Accept(TFloat type, Dictionary<string, DefTypeBase> x) { }
 
-    public void Accept(TInt type, Dictionary<string, DefTypeBase> x)
-    {
-
-    }
-
-    public void Accept(TLong type, Dictionary<string, DefTypeBase> x)
-    {
-
-    }
-
-    public void Accept(TFloat type, Dictionary<string, DefTypeBase> x)
-    {
-
-    }
-
-    public void Accept(TDouble type, Dictionary<string, DefTypeBase> x)
-    {
-
-    }
+    public void Accept(TDouble type, Dictionary<string, DefTypeBase> x) { }
 
     public void Accept(TEnum type, Dictionary<string, DefTypeBase> x)
     {
         x.TryAdd(type.DefEnum.FullName, type.DefEnum);
     }
 
-    public void Accept(TString type, Dictionary<string, DefTypeBase> x)
-    {
+    public void Accept(TString type, Dictionary<string, DefTypeBase> x) { }
 
-    }
-
-    public void Accept(TDateTime type, Dictionary<string, DefTypeBase> x)
-    {
-
-    }
+    public void Accept(TDateTime type, Dictionary<string, DefTypeBase> x) { }
 
     void Walk(DefBean type, Dictionary<string, DefTypeBase> types)
     {

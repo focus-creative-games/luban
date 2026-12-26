@@ -28,7 +28,6 @@ public class FileCleaner
     private readonly HashSet<string> _savedFileOrDirs = new();
     private readonly HashSet<string> _ignoreFileExtensions = new();
 
-
     public void AddIgnoreExtension(string ext)
     {
         _ignoreFileExtensions.Add(ext);
@@ -56,7 +55,6 @@ public class FileCleaner
             file = file[..sepIndex];
         }
     }
-
 
     public void RemoveUnusedFiles()
     {

@@ -54,9 +54,8 @@ public class DLong : DType<long>
 
     public override string TypeName => "long";
 
-    private DLong(long x) : base(x)
-    {
-    }
+    private DLong(long x)
+        : base(x) { }
 
     public override void Apply<T>(IDataActionVisitor<T> visitor, T x)
     {

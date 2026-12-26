@@ -31,9 +31,8 @@ public class TDateTime : TType
 
     public override string TypeName => "datetime";
 
-    private TDateTime(bool isNullable, Dictionary<string, string> tags) : base(isNullable, tags)
-    {
-    }
+    private TDateTime(bool isNullable, Dictionary<string, string> tags)
+        : base(isNullable, tags) { }
 
     public override bool TryParseFrom(string s)
     {

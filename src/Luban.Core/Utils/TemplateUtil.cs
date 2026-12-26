@@ -26,10 +26,6 @@ public static class TemplateUtil
 {
     public static TemplateContext CreateDefaultTemplateContext()
     {
-        return new TemplateContext()
-        {
-            LoopLimit = 0,
-            NewLine = "\n",
-        };
+        return new TemplateContext() { LoopLimit = 0, NewLine = "\n" };
     }
 }

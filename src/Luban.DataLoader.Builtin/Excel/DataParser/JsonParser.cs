@@ -18,12 +18,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.DataLoader.Builtin.DataVisitors;
-using Luban.Diagnostics;
-using Luban.Datas;
-using Luban.Types;
 using System.Text;
 using System.Text.Json;
+using Luban.DataLoader.Builtin.DataVisitors;
+using Luban.Datas;
+using Luban.Diagnostics;
+using Luban.Types;
 
 namespace Luban.DataLoader.Builtin.Excel.DataParser;
 
@@ -31,11 +31,12 @@ public class JsonParser : TextParserBase<JsonElement>
 {
     protected override JsonElement CreateRawData(string dataStr)
     {
-        return JsonDocument.Parse(new MemoryStream(Encoding.UTF8.GetBytes(dataStr)), new JsonDocumentOptions()
-        {
-            AllowTrailingCommas = true,
-            CommentHandling = JsonCommentHandling.Skip,
-        }).RootElement;
+        return JsonDocument
+            .Parse(
+                new MemoryStream(Encoding.UTF8.GetBytes(dataStr)),
+                new JsonDocumentOptions() { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }
+            )
+            .RootElement;
     }
 
     protected override DBean ParseBean(TBean type, JsonElement rawData, TitleRow title)

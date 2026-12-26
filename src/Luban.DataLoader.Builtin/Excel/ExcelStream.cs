@@ -18,15 +18,14 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Text;
 using Luban.DataLoader.Builtin.Utils;
 using Luban.Diagnostics;
-using System.Text;
 
 namespace Luban.DataLoader.Builtin.Excel;
 
 public class ExcelStream
 {
-
     private readonly List<Cell> _datas;
     private readonly int _toIndex;
     private int _curIndex;
@@ -64,7 +63,6 @@ public class ExcelStream
                 this._curIndex = 0;
                 this._toIndex = this._datas.Count - 1;
             }
-
         }
         else
         {
@@ -77,7 +75,9 @@ public class ExcelStream
                 {
                     if (d is string s)
                     {
-                        this._datas.AddRange(LoadDataUtil.SplitStringByAnySepChar(s, sep).Select(x => new Cell(cell.Row, cell.Column, x)));
+                        this._datas.AddRange(
+                            LoadDataUtil.SplitStringByAnySepChar(s, sep).Select(x => new Cell(cell.Row, cell.Column, x))
+                        );
                     }
                     else
                     {
@@ -110,7 +110,12 @@ public class ExcelStream
             {
                 if (d is string s)
                 {
-                    this._datas.AddRange(LoadDataUtil.SplitStringByAnySepChar(s, sep).Where(x => !IsSkip(x)).Select(x => new Cell(cell.Row, cell.Column, x)));
+                    this._datas.AddRange(
+                        LoadDataUtil
+                            .SplitStringByAnySepChar(s, sep)
+                            .Where(x => !IsSkip(x))
+                            .Select(x => new Cell(cell.Row, cell.Column, x))
+                    );
                 }
                 else
                 {
@@ -142,7 +147,6 @@ public class ExcelStream
             {
                 throw new NotSupportedException("concated multi rows don't support 'default' ");
             }
-
         }
         else
         {
@@ -156,7 +160,11 @@ public class ExcelStream
                     {
                         if (d is string s)
                         {
-                            this._datas.AddRange(LoadDataUtil.SplitStringByAnySepChar(s, sep).Select(x => new Cell(cell.Row, cell.Column, x)));
+                            this._datas.AddRange(
+                                LoadDataUtil
+                                    .SplitStringByAnySepChar(s, sep)
+                                    .Select(x => new Cell(cell.Row, cell.Column, x))
+                            );
                         }
                         else
                         {
@@ -276,9 +284,7 @@ public class ExcelStream
         throw new LubanException("error.excel.missing_cell_data", _datas[_curIndex - 1]);
     }
 
-
     public const string END_OF_LIST = "}";
-
 
     private bool IsSkip(object x)
     {
@@ -304,7 +310,6 @@ public class ExcelStream
                     return false;
                 }
             }
-
         }
         _curIndex = oldIndex;
         return true;

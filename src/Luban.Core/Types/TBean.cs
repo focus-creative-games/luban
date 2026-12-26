@@ -36,7 +36,8 @@ public class TBean : TType
 
     public override string TypeName => "bean";
 
-    private TBean(bool isNullable, Dictionary<string, string> attrs, DefBean defBean) : base(isNullable, attrs)
+    private TBean(bool isNullable, Dictionary<string, string> attrs, DefBean defBean)
+        : base(isNullable, attrs)
     {
         this.DefBean = defBean;
     }

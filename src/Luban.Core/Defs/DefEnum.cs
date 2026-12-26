@@ -119,15 +119,16 @@ public class DefEnum : DefTypeBase
         Source = e.Source;
         foreach (var item in e.Items)
         {
-            Items.Add(new Item
-            {
-                Name =
-                    item.Name,
-                Alias = item.Alias,
-                Value = item.Value,
-                Comment = string.IsNullOrWhiteSpace(item.Comment) ? item.Alias : item.Comment,
-                Tags = item.Tags,
-            });
+            Items.Add(
+                new Item
+                {
+                    Name = item.Name,
+                    Alias = item.Alias,
+                    Value = item.Value,
+                    Comment = string.IsNullOrWhiteSpace(item.Comment) ? item.Alias : item.Comment,
+                    Tags = item.Tags,
+                }
+            );
         }
     }
 
@@ -158,7 +159,6 @@ public class DefEnum : DefTypeBase
             }
             else if (value.StartsWith("0x"))
             {
-
                 if (int.TryParse(value.Substring(2), System.Globalization.NumberStyles.HexNumber, null, out var x))
                 {
                     item.IntValue = x;
@@ -166,7 +166,13 @@ public class DefEnum : DefTypeBase
                 }
                 else
                 {
-                    throw new LubanException(Source, "error.def.enum.invalid_item_value", fullName, item.Name, item.Value);
+                    throw new LubanException(
+                        Source,
+                        "error.def.enum.invalid_item_value",
+                        fullName,
+                        item.Name,
+                        item.Value
+                    );
                 }
             }
             else if (IsFlags)
@@ -178,7 +184,13 @@ public class DefEnum : DefTypeBase
                     var index = Items.FindIndex(i => i.Name == n);
                     if (index < 0)
                     {
-                        throw new LubanException(Source, "error.def.enum.invalid_item_value", fullName, item.Name, item.Value);
+                        throw new LubanException(
+                            Source,
+                            "error.def.enum.invalid_item_value",
+                            fullName,
+                            item.Name,
+                            item.Value
+                        );
                     }
                     item.IntValue |= Items[index].IntValue;
                 }
@@ -201,7 +213,14 @@ public class DefEnum : DefTypeBase
             {
                 if (IsUniqueItemId)
                 {
-                    throw new LubanException(Source, "error.def.enum.duplicate_value", fullName, item.IntValue, itemName, item.Name);
+                    throw new LubanException(
+                        Source,
+                        "error.def.enum.duplicate_value",
+                        fullName,
+                        item.IntValue,
+                        itemName,
+                        item.Name
+                    );
                 }
             }
             else
@@ -209,8 +228,5 @@ public class DefEnum : DefTypeBase
                 _vaule2Name.Add(item.IntValue, item.Name);
             }
         }
-
-
     }
-
 }

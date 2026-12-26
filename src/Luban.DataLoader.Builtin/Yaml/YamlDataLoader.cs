@@ -32,6 +32,7 @@ namespace Luban.DataLoader.Builtin.Yaml;
 public class YamlDataLoader : DataLoaderBase
 {
     private YamlNode _root;
+
     public override void Load(string rawUrl, string sheetOrFieldName, Stream stream)
     {
         RawUrl = rawUrl;
@@ -64,7 +65,11 @@ public class YamlDataLoader : DataLoaderBase
         foreach (var ele in (YamlSequenceNode)_root)
         {
             var rec = ReadRecord(ele, type);
-            if (rec != null) rec.SourceRecordIndex = index;
+            if (rec != null)
+            {
+                rec.SourceRecordIndex = index;
+            }
+
             index++;
             if (rec != null)
             {

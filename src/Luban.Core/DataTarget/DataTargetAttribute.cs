@@ -25,7 +25,6 @@ namespace Luban.DataTarget;
 [AttributeUsage(AttributeTargets.Class)]
 public class DataTargetAttribute : BehaviourBaseAttribute
 {
-    public DataTargetAttribute(string name) : base(name)
-    {
-    }
+    public DataTargetAttribute(string name)
+        : base(name) { }
 }

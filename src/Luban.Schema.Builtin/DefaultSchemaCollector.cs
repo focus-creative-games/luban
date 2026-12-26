@@ -60,20 +60,27 @@ public class DefaultSchemaCollector : SchemaCollectorBase
     private void LoadTableValueTypeSchemasFromFile()
     {
         var tasks = new List<Task>();
-        string beanSchemaLoaderName = EnvManager.Current.GetOptionOrDefault(BuiltinOptionNames.SchemaCollectorFamily, "beanSchemaLoader", true, "default");
+        string beanSchemaLoaderName = EnvManager.Current.GetOptionOrDefault(
+            BuiltinOptionNames.SchemaCollectorFamily,
+            "beanSchemaLoader",
+            true,
+            "default"
+        );
         foreach (var table in Tables.Where(t => t.ReadSchemaFromFile))
         {
-            tasks.Add(Task.Run(() =>
-            {
-                var (file, sheet) = FileUtil.SplitFileAndSheetName(FileUtil.Standardize(table.InputFiles[0]));
-                string path = FileUtil.Combine(GenerationContext.GetInputDataPath(), file);
-                // Keep the sheet prefix outside the path, even when the data directory contains '@'.
-                string fullPath = sheet == null ? path : $"{sheet}@{path}";
-                IBeanSchemaLoader schemaLoader = SchemaManager.Ins.CreateBeanSchemaLoader(beanSchemaLoaderName);
-                RawBean bean = schemaLoader.Load(fullPath, table.ValueType, table);
-                bean.Groups = new List<string>(table.Groups);
-                Add(bean);
-            }));
+            tasks.Add(
+                Task.Run(() =>
+                {
+                    var (file, sheet) = FileUtil.SplitFileAndSheetName(FileUtil.Standardize(table.InputFiles[0]));
+                    string path = FileUtil.Combine(GenerationContext.GetInputDataPath(), file);
+                    // Keep the sheet prefix outside the path, even when the data directory contains '@'.
+                    string fullPath = sheet == null ? path : $"{sheet}@{path}";
+                    IBeanSchemaLoader schemaLoader = SchemaManager.Ins.CreateBeanSchemaLoader(beanSchemaLoaderName);
+                    RawBean bean = schemaLoader.Load(fullPath, table.ValueType, table);
+                    bean.Groups = new List<string>(table.Groups);
+                    Add(bean);
+                })
+            );
         }
         Task.WaitAll(tasks.ToArray());
     }

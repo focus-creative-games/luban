@@ -27,10 +27,7 @@ public class CodeTargetManager
 {
     public static CodeTargetManager Ins => PipelineScope.Current.CodeTargets;
 
-    public void Init()
-    {
-
-    }
+    public void Init() { }
 
     public ICodeTarget CreateCodeTarget(string name)
     {

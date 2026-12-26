@@ -25,7 +25,7 @@ namespace Luban.DataVisitors;
 
 public class ToStringVisitor2 : ToStringVisitor
 {
-    public new static ToStringVisitor2 Ins { get; } = new();
+    public static new ToStringVisitor2 Ins { get; } = new();
 
     public override string Accept(DString type)
     {

@@ -27,10 +27,7 @@ public class L10NManager
 {
     public static L10NManager Ins => PipelineScope.Current.L10N;
 
-    public void Init()
-    {
-
-    }
+    public void Init() { }
 
     public ITextProvider CreateTextProvider(string name)
     {

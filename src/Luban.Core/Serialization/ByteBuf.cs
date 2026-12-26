@@ -66,7 +66,8 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         WriterIndex = writeIndex;
     }
 
-    public ByteBuf(int capacity, Action<ByteBuf> releaser) : this(capacity)
+    public ByteBuf(int capacity, Action<ByteBuf> releaser)
+        : this(capacity)
     {
         _releaser = releaser;
     }
@@ -98,12 +99,14 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
 
     public int Capacity => Bytes.Length;
 
-    public int Size { get { return WriterIndex - ReaderIndex; } }
+    public int Size
+    {
+        get { return WriterIndex - ReaderIndex; }
+    }
 
     public bool Empty => WriterIndex <= ReaderIndex;
 
     public bool NotEmpty => WriterIndex > ReaderIndex;
-
 
     public void AddWriteIndex(int add)
     {
@@ -134,7 +137,10 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         }
     }
 
-    public int Remaining { get { return WriterIndex - ReaderIndex; } }
+    public int Remaining
+    {
+        get { return WriterIndex - ReaderIndex; }
+    }
 
     public void DiscardReadBytes()
     {
@@ -143,7 +149,10 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         ReaderIndex = 0;
     }
 
-    public int NotCompactWritable { get { return Capacity - WriterIndex; } }
+    public int NotCompactWritable
+    {
+        get { return Capacity - WriterIndex; }
+    }
 
     public void WriteBytesWithoutSize(byte[] bs)
     {
@@ -249,7 +258,6 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         return Bytes[ReaderIndex++];
     }
 
-
     public void WriteShort(short x)
     {
         if (x >= 0)
@@ -310,13 +318,13 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         EnsureRead(2);
         short x;
 #if CPU_SUPPORT_MEMORY_NOT_ALIGN
-            unsafe
+        unsafe
+        {
+            fixed (byte* b = &Bytes[ReaderIndex])
             {
-                fixed (byte* b = &Bytes[ReaderIndex])
-                {
-                    x = *(short*)b;
-                }
+                x = *(short*)b;
             }
+        }
 #else
         x = (short)((Bytes[ReaderIndex + 1] << 8) | Bytes[ReaderIndex]);
 
@@ -329,13 +337,13 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
     {
         EnsureWrite(2);
 #if CPU_SUPPORT_MEMORY_NOT_ALIGN
-            unsafe
+        unsafe
+        {
+            fixed (byte* b = &Bytes[WriterIndex])
             {
-                fixed (byte* b = &Bytes[WriterIndex])
-                {
-                    *(short*)b = x;
-                }
+                *(short*)b = x;
             }
+        }
 #else
         Bytes[WriterIndex] = (byte)x;
         Bytes[WriterIndex + 1] = (byte)(x >> 8);
@@ -354,7 +362,6 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
     {
         return (int)ReadUint();
     }
-
 
     public void WriteUint(uint x)
     {
@@ -428,16 +435,23 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         }
         else if (h < 0xf0)
         {
-
             EnsureRead(4);
-            uint x = ((h & 0x0f) << 24) | ((uint)Bytes[ReaderIndex + 1] << 16) | ((uint)Bytes[ReaderIndex + 2] << 8) | Bytes[ReaderIndex + 3];
+            uint x =
+                ((h & 0x0f) << 24)
+                | ((uint)Bytes[ReaderIndex + 1] << 16)
+                | ((uint)Bytes[ReaderIndex + 2] << 8)
+                | Bytes[ReaderIndex + 3];
             ReaderIndex += 4;
             return x;
         }
         else
         {
             EnsureRead(5);
-            uint x = ((uint)Bytes[ReaderIndex + 1] << 24) | ((uint)(Bytes[ReaderIndex + 2] << 16)) | ((uint)Bytes[ReaderIndex + 3] << 8) | Bytes[ReaderIndex + 4];
+            uint x =
+                ((uint)Bytes[ReaderIndex + 1] << 24)
+                | ((uint)(Bytes[ReaderIndex + 2] << 16))
+                | ((uint)Bytes[ReaderIndex + 3] << 8)
+                | Bytes[ReaderIndex + 4];
             ReaderIndex += 5;
             return x;
         }
@@ -451,7 +465,7 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
             EnsureWrite(1);
             Bytes[WriterIndex++] = (byte)(x << 1);
         }
-        else if (x < 0x4000)// 10 11 1111, -
+        else if (x < 0x4000) // 10 11 1111, -
         {
             EnsureWrite(2);
 
@@ -546,33 +560,36 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         EnsureRead(4);
         int x;
 #if CPU_SUPPORT_MEMORY_NOT_ALIGN
-            unsafe
+        unsafe
+        {
+            fixed (byte* b = &Bytes[ReaderIndex])
             {
-                fixed (byte* b = &Bytes[ReaderIndex])
-                {
-                    x = *(int*)b;
-                }
+                x = *(int*)b;
             }
+        }
 #else
-        x = (Bytes[ReaderIndex + 3] << 24) | (Bytes[ReaderIndex + 2] << 16) | (Bytes[ReaderIndex + 1] << 8) | (Bytes[ReaderIndex]);
+        x =
+            (Bytes[ReaderIndex + 3] << 24)
+            | (Bytes[ReaderIndex + 2] << 16)
+            | (Bytes[ReaderIndex + 1] << 8)
+            | (Bytes[ReaderIndex]);
 
 #endif
         ReaderIndex += 4;
         return x;
     }
 
-
     public void WriteFint(int x)
     {
         EnsureWrite(4);
 #if CPU_SUPPORT_MEMORY_NOT_ALIGN
-            unsafe
+        unsafe
+        {
+            fixed (byte* b = &Bytes[WriterIndex])
             {
-                fixed (byte* b = &Bytes[WriterIndex])
-                {
-                    *(int*)b = x;
-                }
+                *(int*)b = x;
             }
+        }
 #else
         Bytes[WriterIndex] = (byte)x;
         Bytes[WriterIndex + 1] = (byte)(x >> 8);
@@ -587,12 +604,15 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         EnsureRead(4);
         int x;
 
-        x = (Bytes[ReaderIndex + 3] << 24) | (Bytes[ReaderIndex + 2] << 16) | (Bytes[ReaderIndex + 1] << 8) | (Bytes[ReaderIndex]);
+        x =
+            (Bytes[ReaderIndex + 3] << 24)
+            | (Bytes[ReaderIndex + 2] << 16)
+            | (Bytes[ReaderIndex + 1] << 8)
+            | (Bytes[ReaderIndex]);
 
         ReaderIndex += 4;
         return x;
     }
-
 
     public void WriteFint_Safe(int x)
     {
@@ -666,7 +686,7 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
             Bytes[WriterIndex] = (byte)((x >> 32) | 0xf0);
             WriterIndex += 5;
         }
-        else if (x < 0x400_0000_0000L) // 1111 10xx, 
+        else if (x < 0x400_0000_0000L) // 1111 10xx,
         {
             EnsureWrite(6);
             Bytes[WriterIndex + 5] = (byte)x;
@@ -744,14 +764,22 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         else if (h < 0xf0)
         {
             EnsureRead(4);
-            uint x = ((h & 0x0f) << 24) | ((uint)Bytes[ReaderIndex + 1] << 16) | ((uint)Bytes[ReaderIndex + 2] << 8) | Bytes[ReaderIndex + 3];
+            uint x =
+                ((h & 0x0f) << 24)
+                | ((uint)Bytes[ReaderIndex + 1] << 16)
+                | ((uint)Bytes[ReaderIndex + 2] << 8)
+                | Bytes[ReaderIndex + 3];
             ReaderIndex += 4;
             return x;
         }
         else if (h < 0xf8)
         {
             EnsureRead(5);
-            uint xl = ((uint)Bytes[ReaderIndex + 1] << 24) | ((uint)(Bytes[ReaderIndex + 2] << 16)) | ((uint)Bytes[ReaderIndex + 3] << 8) | (Bytes[ReaderIndex + 4]);
+            uint xl =
+                ((uint)Bytes[ReaderIndex + 1] << 24)
+                | ((uint)(Bytes[ReaderIndex + 2] << 16))
+                | ((uint)Bytes[ReaderIndex + 3] << 8)
+                | (Bytes[ReaderIndex + 4]);
             uint xh = h & 0x07;
             ReaderIndex += 5;
             return ((ulong)xh << 32) | xl;
@@ -759,7 +787,11 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         else if (h < 0xfc)
         {
             EnsureRead(6);
-            uint xl = ((uint)Bytes[ReaderIndex + 2] << 24) | ((uint)(Bytes[ReaderIndex + 3] << 16)) | ((uint)Bytes[ReaderIndex + 4] << 8) | (Bytes[ReaderIndex + 5]);
+            uint xl =
+                ((uint)Bytes[ReaderIndex + 2] << 24)
+                | ((uint)(Bytes[ReaderIndex + 3] << 16))
+                | ((uint)Bytes[ReaderIndex + 4] << 8)
+                | (Bytes[ReaderIndex + 5]);
             uint xh = ((h & 0x03) << 8) | Bytes[ReaderIndex + 1];
             ReaderIndex += 6;
             return ((ulong)xh << 32) | xl;
@@ -767,7 +799,11 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         else if (h < 0xfe)
         {
             EnsureRead(7);
-            uint xl = ((uint)Bytes[ReaderIndex + 3] << 24) | ((uint)(Bytes[ReaderIndex + 4] << 16)) | ((uint)Bytes[ReaderIndex + 5] << 8) | (Bytes[ReaderIndex + 6]);
+            uint xl =
+                ((uint)Bytes[ReaderIndex + 3] << 24)
+                | ((uint)(Bytes[ReaderIndex + 4] << 16))
+                | ((uint)Bytes[ReaderIndex + 5] << 8)
+                | (Bytes[ReaderIndex + 6]);
             uint xh = ((h & 0x01) << 16) | ((uint)Bytes[ReaderIndex + 1] << 8) | Bytes[ReaderIndex + 2];
             ReaderIndex += 7;
             return ((ulong)xh << 32) | xl;
@@ -775,33 +811,45 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         else if (h < 0xff)
         {
             EnsureRead(8);
-            uint xl = ((uint)Bytes[ReaderIndex + 4] << 24) | ((uint)(Bytes[ReaderIndex + 5] << 16)) | ((uint)Bytes[ReaderIndex + 6] << 8) | (Bytes[ReaderIndex + 7]);
-            uint xh = /*((h & 0x01) << 24) |*/ ((uint)Bytes[ReaderIndex + 1] << 16) | ((uint)Bytes[ReaderIndex + 2] << 8) | Bytes[ReaderIndex + 3];
+            uint xl =
+                ((uint)Bytes[ReaderIndex + 4] << 24)
+                | ((uint)(Bytes[ReaderIndex + 5] << 16))
+                | ((uint)Bytes[ReaderIndex + 6] << 8)
+                | (Bytes[ReaderIndex + 7]);
+            uint xh = /*((h & 0x01) << 24) |*/
+                ((uint)Bytes[ReaderIndex + 1] << 16) | ((uint)Bytes[ReaderIndex + 2] << 8) | Bytes[ReaderIndex + 3];
             ReaderIndex += 8;
             return ((ulong)xh << 32) | xl;
         }
         else
         {
             EnsureRead(9);
-            uint xl = ((uint)Bytes[ReaderIndex + 5] << 24) | ((uint)(Bytes[ReaderIndex + 6] << 16)) | ((uint)Bytes[ReaderIndex + 7] << 8) | (Bytes[ReaderIndex + 8]);
-            uint xh = ((uint)Bytes[ReaderIndex + 1] << 24) | ((uint)Bytes[ReaderIndex + 2] << 16) | ((uint)Bytes[ReaderIndex + 3] << 8) | Bytes[ReaderIndex + 4];
+            uint xl =
+                ((uint)Bytes[ReaderIndex + 5] << 24)
+                | ((uint)(Bytes[ReaderIndex + 6] << 16))
+                | ((uint)Bytes[ReaderIndex + 7] << 8)
+                | (Bytes[ReaderIndex + 8]);
+            uint xh =
+                ((uint)Bytes[ReaderIndex + 1] << 24)
+                | ((uint)Bytes[ReaderIndex + 2] << 16)
+                | ((uint)Bytes[ReaderIndex + 3] << 8)
+                | Bytes[ReaderIndex + 4];
             ReaderIndex += 9;
             return ((ulong)xh << 32) | xl;
         }
     }
 
-
     public void WriteFlong(long x)
     {
         EnsureWrite(8);
 #if CPU_SUPPORT_MEMORY_NOT_ALIGN
-            unsafe
+        unsafe
+        {
+            fixed (byte* b = &Bytes[WriterIndex])
             {
-                fixed (byte* b = &Bytes[WriterIndex])
-                {
-                    *(long*)b = x;
-                }
+                *(long*)b = x;
             }
+        }
 #else
 
         Bytes[WriterIndex] = (byte)x;
@@ -821,16 +869,24 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         EnsureRead(8);
         long x;
 #if CPU_SUPPORT_MEMORY_NOT_ALIGN
-            unsafe
+        unsafe
+        {
+            fixed (byte* b = &Bytes[ReaderIndex])
             {
-                fixed (byte* b = &Bytes[ReaderIndex])
-                {
-                    x = *(long*)b;
-                }
+                x = *(long*)b;
             }
+        }
 #else
-        int xl = (Bytes[ReaderIndex + 3] << 24) | ((Bytes[ReaderIndex + 2] << 16)) | (Bytes[ReaderIndex + 1] << 8) | (Bytes[ReaderIndex]);
-        int xh = (Bytes[ReaderIndex + 7] << 24) | (Bytes[ReaderIndex + 6] << 16) | (Bytes[ReaderIndex + 5] << 8) | Bytes[ReaderIndex + 4];
+        int xl =
+            (Bytes[ReaderIndex + 3] << 24)
+            | ((Bytes[ReaderIndex + 2] << 16))
+            | (Bytes[ReaderIndex + 1] << 8)
+            | (Bytes[ReaderIndex]);
+        int xh =
+            (Bytes[ReaderIndex + 7] << 24)
+            | (Bytes[ReaderIndex + 6] << 16)
+            | (Bytes[ReaderIndex + 5] << 8)
+            | Bytes[ReaderIndex + 4];
         x = ((long)xh << 32) | (long)xl;
 #endif
         ReaderIndex += 8;
@@ -857,7 +913,6 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         dst[3] = src[3];
     }
 
-
     //const bool isLittleEndian = true;
     public void WriteFloat(float x)
     {
@@ -876,7 +931,7 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
                     Copy4(b, (byte*)&x);
                 }
 #else
-                    *(float*)b = x;
+                *(float*)b = x;
 #endif
             }
         }
@@ -910,7 +965,7 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
                     *((int*)&x) = (b[0]) | (b[1] << 8) | (b[2] << 16) | (b[3] << 24);
                 }
 #else
-                    x = *(float*)b;
+                x = *(float*)b;
 #endif
             }
         }
@@ -936,7 +991,7 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
                     Copy8(b, (byte*)&x);
                 }
 #else
-                    *(double*)b = x;
+                *(double*)b = x;
 #endif
             }
             //if (!BitConverter.IsLittleEndian)
@@ -972,7 +1027,7 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
                     *((long*)&x) = ((long)high << 32) | (uint)low;
                 }
 #else
-                    x = *(double*)b;
+                x = *(double*)b;
 #endif
             }
         }
@@ -991,7 +1046,7 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         return (int)ReadUint();
     }
 
-    // marshal int 
+    // marshal int
     // n -> (n << 1) ^ (n >> 31)
     // Read
     // (x >>> 1) ^ ((x << 31) >> 31)
@@ -1006,7 +1061,6 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         uint x = ReadUint();
         return (int)((x >> 1) ^ ((x & 1) << 31));
     }
-
 
     // marshal long
     // n -> (n << 1) ^ (n >> 63)
@@ -1154,7 +1208,6 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         return new Vector4(x, y, z, w);
     }
 
-
     public void WriteQuaternion(Quaternion x)
     {
         WriteFloat(x.X);
@@ -1171,7 +1224,6 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         float w = ReadFloat();
         return new Quaternion(x, y, z, w);
     }
-
 
     public void WriteMatrix4x4(Matrix4x4 x)
     {
@@ -1211,10 +1263,7 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         float m42 = ReadFloat();
         float m43 = ReadFloat();
         float m44 = ReadFloat();
-        return new Matrix4x4(m11, m12, m13, m14,
-            m21, m22, m23, m24,
-            m31, m32, m33, m34,
-            m41, m42, m43, m44);
+        return new Matrix4x4(m11, m12, m13, m14, m21, m22, m23, m24, m31, m32, m33, m34, m41, m42, m43, m44);
     }
 
     public void WriteObjectWithFieldTag<T>(T obj)
@@ -1222,29 +1271,77 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         switch (obj)
         {
             case int i:
-            { WriteByte(FieldTag.INT); WriteInt(i); break; }
+            {
+                WriteByte(FieldTag.INT);
+                WriteInt(i);
+                break;
+            }
             case long l:
-            { WriteByte(FieldTag.LONG); WriteLong(l); break; }
+            {
+                WriteByte(FieldTag.LONG);
+                WriteLong(l);
+                break;
+            }
             case string s:
-            { WriteByte(FieldTag.STRING); WriteString(s); break; }
+            {
+                WriteByte(FieldTag.STRING);
+                WriteString(s);
+                break;
+            }
             case bool b:
-            { WriteByte(FieldTag.BOOL); WriteBool(b); break; }
+            {
+                WriteByte(FieldTag.BOOL);
+                WriteBool(b);
+                break;
+            }
             case short s2:
-            { WriteByte(FieldTag.SHORT); WriteShort(s2); break; }
+            {
+                WriteByte(FieldTag.SHORT);
+                WriteShort(s2);
+                break;
+            }
             case float f:
-            { WriteByte(FieldTag.FLOAT); WriteFloat(f); break; }
+            {
+                WriteByte(FieldTag.FLOAT);
+                WriteFloat(f);
+                break;
+            }
             case double d:
-            { WriteByte(FieldTag.DOUBLE); WriteDouble(d); break; }
+            {
+                WriteByte(FieldTag.DOUBLE);
+                WriteDouble(d);
+                break;
+            }
             case byte b2:
-            { WriteByte(FieldTag.BYTE); WriteByte(b2); break; }
+            {
+                WriteByte(FieldTag.BYTE);
+                WriteByte(b2);
+                break;
+            }
             case byte[] b3:
-            { WriteByte(FieldTag.BYTES); WriteBytes(b3); break; }
+            {
+                WriteByte(FieldTag.BYTES);
+                WriteBytes(b3);
+                break;
+            }
             case Vector2 v2:
-            { WriteByte(FieldTag.VECTOR2); WriteVector2(v2); break; }
+            {
+                WriteByte(FieldTag.VECTOR2);
+                WriteVector2(v2);
+                break;
+            }
             case Vector3 v3:
-            { WriteByte(FieldTag.VECTOR3); WriteVector3(v3); break; }
+            {
+                WriteByte(FieldTag.VECTOR3);
+                WriteVector3(v3);
+                break;
+            }
             case Vector4 v4:
-            { WriteByte(FieldTag.VECTOR4); WriteVector4(v4); break; }
+            {
+                WriteByte(FieldTag.VECTOR4);
+                WriteVector4(v4);
+                break;
+            }
             default:
                 throw new SerializationException("unknown object:" + obj);
         }
@@ -1276,7 +1373,6 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         EnsureRead(n);
         ReaderIndex += n;
     }
-
 
     public void WriteByteBufWithSize(ByteBuf o)
     {
@@ -1310,7 +1406,6 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
     //    ReaderIndex += n;
     //    return new ByteBuf(Bytes, curReadIndex, ReaderIndex);
     //}
-
 
     public bool TryReadByte(out byte x)
     {
@@ -1361,22 +1456,32 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
             else if (h < 0xc0)
             {
                 if (!CanRead(2))
-                { return EDeserializeError.NOT_ENOUGH; }
+                {
+                    return EDeserializeError.NOT_ENOUGH;
+                }
                 n = ((h & 0x3f) << 8) | Bytes[ReaderIndex + 1];
                 ReaderIndex += 2;
             }
             else if (h < 0xe0)
             {
                 if (!CanRead(3))
-                { return EDeserializeError.NOT_ENOUGH; }
+                {
+                    return EDeserializeError.NOT_ENOUGH;
+                }
                 n = ((h & 0x1f) << 16) | (Bytes[ReaderIndex + 1] << 8) | Bytes[ReaderIndex + 2];
                 ReaderIndex += 3;
             }
             else if (h < 0xf0)
             {
                 if (!CanRead(4))
-                { return EDeserializeError.NOT_ENOUGH; }
-                n = ((h & 0x0f) << 24) | (Bytes[ReaderIndex + 1] << 16) | (Bytes[ReaderIndex + 2] << 8) | Bytes[ReaderIndex + 3];
+                {
+                    return EDeserializeError.NOT_ENOUGH;
+                }
+                n =
+                    ((h & 0x0f) << 24)
+                    | (Bytes[ReaderIndex + 1] << 16)
+                    | (Bytes[ReaderIndex + 2] << 8)
+                    | Bytes[ReaderIndex + 3];
                 ReaderIndex += 4;
             }
             else
@@ -1409,7 +1514,6 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
 
         return EDeserializeError.OK;
     }
-
 
     // TODO
     // 优化 未知大小的对象，比如 bean 的序列化
@@ -1599,7 +1703,11 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         else if (h < 0xf0)
         {
             EnsureRead(3);
-            segmentSize = ((h & 0x0f) << 24) | ((int)Bytes[ReaderIndex] << 16) | ((int)Bytes[ReaderIndex + 1] << 8) | Bytes[ReaderIndex + 2];
+            segmentSize =
+                ((h & 0x0f) << 24)
+                | ((int)Bytes[ReaderIndex] << 16)
+                | ((int)Bytes[ReaderIndex + 1] << 8)
+                | Bytes[ReaderIndex + 2];
             int endPos = ReaderIndex + segmentSize;
             Bytes[ReaderIndex] = Bytes[endPos];
             Bytes[ReaderIndex + 1] = Bytes[endPos + 1];
@@ -1680,7 +1788,6 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
     {
         return new ByteBuf(CopyData());
     }
-
 
     public static ByteBuf FromString(string value)
     {

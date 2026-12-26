@@ -114,7 +114,9 @@ public abstract class SchemaCollectorBase : ISchemaCollector
         {
             if (_constAliases.ContainsKey(name))
             {
-                s_logger.Warn(MessageCatalog.Format("warn.schema.duplicate_const_alias", name, _constAliases[name], alias));
+                s_logger.Warn(
+                    MessageCatalog.Format("warn.schema.duplicate_const_alias", name, _constAliases[name], alias)
+                );
             }
             _constAliases[name] = alias;
         }

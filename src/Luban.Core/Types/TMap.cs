@@ -18,15 +18,21 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Diagnostics;
 using Luban.Defs;
+using Luban.Diagnostics;
 using Luban.TypeVisitors;
 
 namespace Luban.Types;
 
 public class TMap : TType
 {
-    public static TMap Create(bool isNullable, Dictionary<string, string> tags, TType keyType, TType valueType, bool isOrderedMap)
+    public static TMap Create(
+        bool isNullable,
+        Dictionary<string, string> tags,
+        TType keyType,
+        TType valueType,
+        bool isOrderedMap
+    )
     {
         return new TMap(isNullable, tags, keyType, valueType, isOrderedMap);
     }
@@ -43,7 +49,8 @@ public class TMap : TType
 
     public bool IsOrderedMap { get; }
 
-    private TMap(bool isNullable, Dictionary<string, string> tags, TType keyType, TType valueType, bool isOrderedMap) : base(isNullable, tags)
+    private TMap(bool isNullable, Dictionary<string, string> tags, TType keyType, TType valueType, bool isOrderedMap)
+        : base(isNullable, tags)
     {
         KeyType = keyType;
         ValueType = valueType;

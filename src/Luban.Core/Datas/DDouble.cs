@@ -34,9 +34,8 @@ public class DDouble : DType<double>
 
     public override string TypeName => "double";
 
-    private DDouble(double x) : base(x)
-    {
-    }
+    private DDouble(double x)
+        : base(x) { }
 
     public override void Apply<T>(IDataActionVisitor<T> visitor, T x)
     {

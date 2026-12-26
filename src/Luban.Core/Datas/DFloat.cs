@@ -38,9 +38,8 @@ public class DFloat : DType<float>
         return new DFloat(x);
     }
 
-    private DFloat(float x) : base(x)
-    {
-    }
+    private DFloat(float x)
+        : base(x) { }
 
     public override void Apply<T>(IDataActionVisitor<T> visitor, T x)
     {

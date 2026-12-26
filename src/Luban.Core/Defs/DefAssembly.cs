@@ -87,7 +87,13 @@ public class DefAssembly
         return _constAliases.TryGetValue(alias, out value);
     }
 
-    public DefAssembly(RawAssembly assembly, string target, List<string> outputTables, List<RawGroup> groupDefs, Dictionary<string, string> variants)
+    public DefAssembly(
+        RawAssembly assembly,
+        string target,
+        List<string> outputTables,
+        List<RawGroup> groupDefs,
+        Dictionary<string, string> variants
+    )
     {
         _targets = assembly.Targets;
         Target = GetTarget(target);
@@ -184,18 +190,17 @@ public class DefAssembly
     {
         if (groups.Count == 0)
         {
-            return groupDefs == null || Target.Groups.Any(g => groupDefs.FirstOrDefault(gd => gd.Names.Contains(g))?.IsDefault == true);
+            return groupDefs == null
+                || Target.Groups.Any(g => groupDefs.FirstOrDefault(gd => gd.Names.Contains(g))?.IsDefault == true);
         }
         return groups.Any(g => Target.Groups.Contains(g));
     }
-
 
     private readonly Dictionary<string, DefRefGroup> _refGroups = new();
 
     public Dictionary<string, DefTable> TablesByName { get; } = new();
 
     public Dictionary<string, DefTable> TablesByFullName { get; } = new();
-
 
     private readonly Dictionary<(DefTypeBase, bool), TType> _cacheDefTTypes = new();
 
@@ -207,7 +212,12 @@ public class DefAssembly
         }
         if (!TablesByName.TryAdd(table.Name, table))
         {
-            throw new LubanException(table.Source, "error.def.table.duplicate_name", table.FullName, TablesByName[table.Name].FullName);
+            throw new LubanException(
+                table.Source,
+                "error.def.table.duplicate_name",
+                table.FullName,
+                TablesByName[table.Name].FullName
+            );
         }
     }
 
@@ -215,7 +225,6 @@ public class DefAssembly
     {
         return TablesByFullName.TryGetValue(name, out var t) ? t : null;
     }
-
 
     public List<DefTable> GetAllTables()
     {
@@ -246,13 +255,23 @@ public class DefAssembly
 
         if (!_notCaseSenseTypes.TryAdd(fullName.ToLower(), type))
         {
-            throw new LubanException(type.Source, "error.def.type.duplicate_case_insensitive", fullName, _notCaseSenseTypes[fullName.ToLower()].FullName);
+            throw new LubanException(
+                type.Source,
+                "error.def.type.duplicate_case_insensitive",
+                fullName,
+                _notCaseSenseTypes[fullName.ToLower()].FullName
+            );
         }
 
         string namespaze = type.Namespace;
         if (_namespaces.Add(namespaze) && !_notCaseSenseNamespaces.TryAdd(namespaze.ToLower(), type))
         {
-            throw new LubanException(type.Source, "error.def.type.duplicate_namespace_case_insensitive", fullName, _notCaseSenseNamespaces[namespaze.ToLower()].FullName);
+            throw new LubanException(
+                type.Source,
+                "error.def.type.duplicate_namespace_case_insensitive",
+                fullName,
+                _notCaseSenseNamespaces[namespaze.ToLower()].FullName
+            );
         }
 
         Types.Add(fullName, type);
@@ -437,12 +456,21 @@ public class DefAssembly
         {
             throw new ArgumentException($"invalid map element type:'{keyValueType}'");
         }
-        return TMap.Create(false, tags,
+        return TMap.Create(
+            false,
+            tags,
             CreateNotContainerType(module, keyValueType.Substring(0, typeSepIndex).Trim(), true),
-            CreateType(module, keyValueType.Substring(typeSepIndex + 1).Trim(), true), isTreeMap);
+            CreateType(module, keyValueType.Substring(typeSepIndex + 1).Trim(), true),
+            isTreeMap
+        );
     }
 
-    TType CreateContainerType(string module, string containerType, Dictionary<string, string> containerTags, string elementType)
+    TType CreateContainerType(
+        string module,
+        string containerType,
+        Dictionary<string, string> containerTags,
+        string elementType
+    )
     {
         switch (containerType)
         {
@@ -465,7 +493,9 @@ public class DefAssembly
                 return CreateMapType(module, containerTags, elementType, false);
             default:
             {
-                throw new ArgumentException($"invalid container type. module:'{module}' container:'{containerType}' element:'{elementType}'");
+                throw new ArgumentException(
+                    $"invalid container type. module:'{module}' container:'{containerType}' element:'{elementType}'"
+                );
             }
         }
     }

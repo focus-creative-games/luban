@@ -120,4 +120,3 @@ public interface IDataFuncVisitor2<T1, T2, TR>
 
     TR Accept(DMap data, TType type, T1 x, T2 y);
 }
-

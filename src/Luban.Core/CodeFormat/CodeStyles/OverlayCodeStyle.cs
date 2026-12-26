@@ -30,8 +30,15 @@ public class OverlayCodeStyle : CodeStyleBase
     private readonly INamingConventionFormatter _fieldFormatter;
     private readonly INamingConventionFormatter _enumItemFormatter;
 
-    public OverlayCodeStyle(ICodeStyle defaultStyle, string namespaceFormatterName, string typeFormatterName, string methodFormatterName,
-        string propertyFormatterName, string fieldFormatterName, string enumItemFormatterName)
+    public OverlayCodeStyle(
+        ICodeStyle defaultStyle,
+        string namespaceFormatterName,
+        string typeFormatterName,
+        string methodFormatterName,
+        string propertyFormatterName,
+        string fieldFormatterName,
+        string enumItemFormatterName
+    )
     {
         _defaultStyle = defaultStyle;
         _namespaceFormatter = CreateFormatter(namespaceFormatterName);

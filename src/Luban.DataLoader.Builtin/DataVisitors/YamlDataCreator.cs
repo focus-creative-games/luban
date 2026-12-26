@@ -18,9 +18,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Diagnostics;
 using Luban.Datas;
 using Luban.Defs;
+using Luban.Diagnostics;
 using Luban.Types;
 using Luban.TypeVisitors;
 using Luban.Utils;
@@ -118,7 +118,10 @@ class YamlDataCreator : ITypeFuncVisitor<YamlNode, DefAssembly, DType>
         DefBean implBean;
         if (bean.IsAbstractType)
         {
-            if (!m.Children.TryGetValue(s_typeNodeName, out var typeNode) && !m.Children.TryGetValue(s_typeNodeNameFallback, out typeNode))
+            if (
+                !m.Children.TryGetValue(s_typeNodeName, out var typeNode)
+                && !m.Children.TryGetValue(s_typeNodeNameFallback, out typeNode)
+            )
             {
                 throw new LubanException("error.data.polymorphic_need_type", bean.FullName, FieldNames.JsonTypeNameKey);
             }
@@ -161,7 +164,6 @@ class YamlDataCreator : ITypeFuncVisitor<YamlNode, DefAssembly, DType>
                 dce.Push(bean, f);
                 throw dce;
             }
-
         }
         return new DBean(type, implBean, fields);
     }

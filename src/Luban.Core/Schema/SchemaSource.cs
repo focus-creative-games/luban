@@ -35,8 +35,7 @@ public sealed class SchemaSource
     public string Sheet { get; set; }
 
     /// <summary>Log-friendly form: <c>Sheet@file</c> or just <c>file</c>.</summary>
-    public string Display =>
-        string.IsNullOrEmpty(Sheet) ? File : $"{Sheet}@{File}";
+    public string Display => string.IsNullOrEmpty(Sheet) ? File : $"{Sheet}@{File}";
 
     public static SchemaSource Create(string file, string sheet = null)
     {
@@ -44,11 +43,7 @@ public sealed class SchemaSource
         {
             return null;
         }
-        return new SchemaSource
-        {
-            File = Relativize(file),
-            Sheet = string.IsNullOrEmpty(sheet) ? null : sheet,
-        };
+        return new SchemaSource { File = Relativize(file), Sheet = string.IsNullOrEmpty(sheet) ? null : sheet };
     }
 
     /// <summary>

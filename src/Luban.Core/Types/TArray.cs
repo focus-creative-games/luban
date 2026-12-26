@@ -18,8 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Diagnostics;
 using Luban.Defs;
+using Luban.Diagnostics;
 using Luban.TypeVisitors;
 
 namespace Luban.Types;
@@ -39,7 +39,8 @@ public class TArray : TType
 
     public TType FinalElementType { get; protected set; }
 
-    private TArray(bool isNullable, Dictionary<string, string> tags, TType elementType) : base(isNullable, tags)
+    private TArray(bool isNullable, Dictionary<string, string> tags, TType elementType)
+        : base(isNullable, tags)
     {
         ElementType = elementType;
         if (ElementType.TypeName == "array")

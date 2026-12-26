@@ -25,7 +25,6 @@ namespace Luban.DataTransformer;
 [AttributeUsage(AttributeTargets.Class, Inherited = false, AllowMultiple = false)]
 public class DataTransformerAttribute : BehaviourBaseAttribute
 {
-    public DataTransformerAttribute(string name) : base(name)
-    {
-    }
+    public DataTransformerAttribute(string name)
+        : base(name) { }
 }

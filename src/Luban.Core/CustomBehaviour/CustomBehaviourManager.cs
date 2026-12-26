@@ -18,9 +18,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Reflection;
 using Luban.Diagnostics;
 using Luban.Pipeline;
-using System.Reflection;
 
 namespace Luban.CustomBehaviour;
 
@@ -44,7 +44,9 @@ public class CustomBehaviourManager
         _behaviourCreators.Clear();
     }
 
-    public T CreateBehaviour<T, C>(string name) where C : Attribute, ICustomBehaviour where T : class
+    public T CreateBehaviour<T, C>(string name)
+        where C : Attribute, ICustomBehaviour
+        where T : class
     {
         if (_behaviourCreators.TryGetValue((typeof(C), name), out var bi))
         {
@@ -54,7 +56,9 @@ public class CustomBehaviourManager
         throw new LubanException("error.behaviour.not_exists", name, typeof(T));
     }
 
-    public bool TryCreateBehaviour<T, C>(string name, out T behaviour) where C : Attribute, ICustomBehaviour where T : class
+    public bool TryCreateBehaviour<T, C>(string name, out T behaviour)
+        where C : Attribute, ICustomBehaviour
+        where T : class
     {
         if (_behaviourCreators.TryGetValue((typeof(C), name), out var bi))
         {
@@ -75,7 +79,13 @@ public class CustomBehaviourManager
                 s_logger.Warn(MessageCatalog.Format("warn.behaviour.ignored", type, name, priority));
                 return;
             }
-            s_logger.Debug("Behaviour type:{} name:{} priority:{} is overrided by priority:{}", type, name, bi.Priority, priority);
+            s_logger.Debug(
+                "Behaviour type:{} name:{} priority:{} is overrided by priority:{}",
+                type,
+                name,
+                bi.Priority,
+                priority
+            );
         }
         s_logger.Trace("register behaviour type:{} name:{} priority:{}", type, name, priority);
         _behaviourCreators[(type, name)] = new BehaviourInfo() { Priority = priority, Creator = behaviourCreator };

@@ -18,13 +18,13 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Diagnostics;
+using System.Xml.Linq;
 using Luban.Datas;
 using Luban.Defs;
+using Luban.Diagnostics;
 using Luban.Types;
 using Luban.TypeVisitors;
 using Luban.Utils;
-using System.Xml.Linq;
 
 namespace Luban.DataLoader.Builtin.DataVisitors;
 
@@ -80,11 +80,13 @@ class XmlDataCreator : ITypeFuncVisitor<XElement, DefAssembly, DType>
     private XElement GetBeanField(XElement x, DefField f)
     {
         var eles = x.Elements(f.Name);
-        var ele = string.IsNullOrEmpty(f.CurrentVariantNameWithoutFieldName) ? eles.FirstOrDefault() : eles.FirstOrDefault(e =>
-        {
-            var v = e.Attribute("variant");
-            return v != null && v.Value == f.CurrentVariantNameWithoutFieldName;
-        });
+        var ele = string.IsNullOrEmpty(f.CurrentVariantNameWithoutFieldName)
+            ? eles.FirstOrDefault()
+            : eles.FirstOrDefault(e =>
+            {
+                var v = e.Attribute("variant");
+                return v != null && v.Value == f.CurrentVariantNameWithoutFieldName;
+            });
         if (ele != null)
         {
             return ele;
@@ -92,11 +94,13 @@ class XmlDataCreator : ITypeFuncVisitor<XElement, DefAssembly, DType>
         if (!string.IsNullOrEmpty(f.Alias))
         {
             eles = x.Elements(f.Alias);
-            return string.IsNullOrEmpty(f.CurrentVariantNameWithoutFieldName) ? eles.FirstOrDefault() : eles.FirstOrDefault(e =>
-            {
-                var v = e.Attribute("variant");
-                return v != null && v.Value == f.CurrentVariantNameWithoutFieldName;
-            });
+            return string.IsNullOrEmpty(f.CurrentVariantNameWithoutFieldName)
+                ? eles.FirstOrDefault()
+                : eles.FirstOrDefault(e =>
+                {
+                    var v = e.Attribute("variant");
+                    return v != null && v.Value == f.CurrentVariantNameWithoutFieldName;
+                });
         }
         return null;
     }
@@ -152,7 +156,6 @@ class XmlDataCreator : ITypeFuncVisitor<XElement, DefAssembly, DType>
                 dce.Push(bean, f);
                 throw dce;
             }
-
         }
         return new DBean(type, implBean, fields);
     }

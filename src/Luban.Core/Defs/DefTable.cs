@@ -93,7 +93,8 @@ public class DefTable : DefTypeBase
 
     public List<ITableValidator> Validators { get; } = new();
 
-    public string OutputDataFile => string.IsNullOrWhiteSpace(_outputFile) ? FullName.Replace('.', '_').ToLower() : _outputFile;
+    public string OutputDataFile =>
+        string.IsNullOrWhiteSpace(_outputFile) ? FullName.Replace('.', '_').ToLower() : _outputFile;
 
     public override void Compile()
     {
@@ -120,7 +121,7 @@ public class DefTable : DefTypeBase
                 {
                     if (ValueTType.DefBean.TryGetField(Index, out var f, out var i))
                     {
-                        if(!f.NeedExport() && this.NeedExport())
+                        if (!f.NeedExport() && this.NeedExport())
                         {
                             throw new LubanException(Source, "error.def.table.index_not_exported", FullName, f.Name);
                         }
@@ -142,7 +143,12 @@ public class DefTable : DefTypeBase
 
                     if (!f.NeedExport() && this.NeedExport())
                     {
-                        throw new LubanException(Source, "error.def.table.default_index_not_exported", FullName, f.Name);
+                        throw new LubanException(
+                            Source,
+                            "error.def.table.default_index_not_exported",
+                            FullName,
+                            f.Name
+                        );
                     }
                     IndexField = f;
                     Index = IndexField.Name;
@@ -155,7 +161,11 @@ public class DefTable : DefTypeBase
             }
             case TableMode.LIST:
             {
-                var indexs = Index.Split('+', ',').Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).ToList();
+                var indexs = Index
+                    .Split('+', ',')
+                    .Where(s => !string.IsNullOrWhiteSpace(s))
+                    .Select(s => s.Trim())
+                    .ToList();
                 foreach (var idx in indexs)
                 {
                     if (ValueTType.DefBean.TryGetField(idx, out var f, out var i))
@@ -191,7 +201,13 @@ public class DefTable : DefTypeBase
             }
             if (!indexType.Apply(IsValidTableKeyTypeVisitor.Ins))
             {
-                throw new LubanException(Source, "error.def.table.index_invalid_type", FullName, idxName, index.IndexField.Type);
+                throw new LubanException(
+                    Source,
+                    "error.def.table.index_invalid_type",
+                    FullName,
+                    idxName,
+                    index.IndexField.Type
+                );
             }
         }
     }

@@ -18,9 +18,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.DataLoader;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Luban.DataLoader;
 
 namespace Luban.Diagnostics;
 
@@ -88,8 +88,14 @@ public sealed class AgentResult
 
     public string ToJson() => JsonSerializer.Serialize(this, s_options);
 
-    public static AgentResult Success(string command, object result = null)
-        => new() { Ok = true, ExitCode = AgentExitCode.Ok, Command = command, Result = result };
+    public static AgentResult Success(string command, object result = null) =>
+        new()
+        {
+            Ok = true,
+            ExitCode = AgentExitCode.Ok,
+            Command = command,
+            Result = result,
+        };
 
     public static AgentResult FromReport(string command, DiagnosticReport report)
     {
@@ -119,7 +125,12 @@ public sealed class AgentResult
             Command = "usage",
             Errors =
             {
-                new DiagnosticItem { Category = "cli", Code = "error.cli.usage", Message = message },
+                new DiagnosticItem
+                {
+                    Category = "cli",
+                    Code = "error.cli.usage",
+                    Message = message,
+                },
             },
         };
     }

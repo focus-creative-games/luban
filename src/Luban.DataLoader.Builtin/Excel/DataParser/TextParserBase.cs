@@ -18,10 +18,10 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Text;
 using Luban.DataLoader.Builtin.DataVisitors;
 using Luban.Datas;
 using Luban.Types;
-using System.Text;
 
 namespace Luban.DataLoader.Builtin.Excel.DataParser;
 
@@ -94,7 +94,6 @@ public abstract class TextParserBase<T> : TextParserBase
     protected abstract DMap ParseMap(TMap type, T rawData, TitleRow title);
 
     protected abstract KeyValuePair<DType, DType> ParseMapEntry(TMap type, T rawData, TitleRow title);
-
 
     public override DBean ParseBean(TBean type, List<Cell> cells, TitleRow title)
     {

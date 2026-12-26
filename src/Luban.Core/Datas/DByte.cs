@@ -41,9 +41,8 @@ public class DByte : DType<byte>
 
     public override string TypeName => "byte";
 
-    private DByte(byte x) : base(x)
-    {
-    }
+    private DByte(byte x)
+        : base(x) { }
 
     public override void Apply<T>(IDataActionVisitor<T> visitor, T x)
     {

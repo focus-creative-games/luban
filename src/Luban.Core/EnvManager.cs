@@ -49,10 +49,11 @@ public class EnvManager
         return _options.TryGetValue(optionName, out var value) ? value : defaultValue;
     }
 
-
     public string GetOption(string namespaze, string name, bool useGlobalIfNotExits)
     {
-        return TryGetOption(namespaze, name, useGlobalIfNotExits, out var value) ? value : throw new LubanException("error.env.option_not_exists", name);
+        return TryGetOption(namespaze, name, useGlobalIfNotExits, out var value)
+            ? value
+            : throw new LubanException("error.env.option_not_exists", name);
     }
 
     public bool TryGetOption(string namespaze, string name, bool useGlobalIfNotExits, out string value)
@@ -105,5 +106,4 @@ public class EnvManager
         }
         return defaultValue;
     }
-
 }

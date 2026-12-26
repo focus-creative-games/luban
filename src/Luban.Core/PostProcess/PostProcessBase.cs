@@ -30,6 +30,9 @@ public abstract class PostProcessBase : IPostProcess
         }
     }
 
-    public abstract void PostProcess(OutputFileManifest oldOutputFileManifest, OutputFileManifest newOutputFileManifest,
-        OutputFile outputFile);
+    public abstract void PostProcess(
+        OutputFileManifest oldOutputFileManifest,
+        OutputFileManifest newOutputFileManifest,
+        OutputFile outputFile
+    );
 }

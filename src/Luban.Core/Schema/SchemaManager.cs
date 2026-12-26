@@ -18,10 +18,10 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Diagnostics;
-using Luban.CustomBehaviour;
-using Luban.Pipeline;
 using System.Reflection;
+using Luban.CustomBehaviour;
+using Luban.Diagnostics;
+using Luban.Pipeline;
 
 namespace Luban.Schema;
 
@@ -83,7 +83,13 @@ public class SchemaManager
             }
         }
         s_logger.Trace("add schema loader creator. type:{} priority:{} extName:{}", type, priority, extName);
-        _schemaLoaders[(extName, type)] = new LoaderInfo() { Type = type, ExtName = extName, Priority = priority, Creator = creator };
+        _schemaLoaders[(extName, type)] = new LoaderInfo()
+        {
+            Type = type,
+            ExtName = extName,
+            Priority = priority,
+            Creator = creator,
+        };
     }
 
     public void ScanRegisterSchemaLoaderCreator(Assembly assembly)

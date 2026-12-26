@@ -29,7 +29,12 @@ public abstract class AllInOneTemplateCodeTargetBase : TemplateCodeTargetBase
 
     public override void Handle(GenerationContext ctx, OutputFileManifest manifest)
     {
-        string outputSchemaFileName = EnvManager.Current.GetOptionOrDefault(Name, $"outputFile", true, DefaultOutputFileName);
+        string outputSchemaFileName = EnvManager.Current.GetOptionOrDefault(
+            Name,
+            $"outputFile",
+            true,
+            DefaultOutputFileName
+        );
         manifest.AddFile(CreateOutputFile($"{outputSchemaFileName}", GenerateSchema(ctx)));
     }
 
@@ -41,14 +46,14 @@ public abstract class AllInOneTemplateCodeTargetBase : TemplateCodeTargetBase
         OnCreateTemplateContext(tplCtx);
         var extraEnvs = new ScriptObject
         {
-            { "__ctx", ctx},
-            { "__name", ctx.Target.Manager},
-            { "__namespace", ctx.Target.TopModule},
-            { "__full_name", TypeUtil.MakeFullName(ctx.Target.TopModule, ctx.Target.Manager)},
-            { "__tables", ctx.ExportTables},
-            { "__beans", ctx.ExportBeans},
-            { "__enums", ctx.ExportEnums},
-            { "__code_style", CodeStyle},
+            { "__ctx", ctx },
+            { "__name", ctx.Target.Manager },
+            { "__namespace", ctx.Target.TopModule },
+            { "__full_name", TypeUtil.MakeFullName(ctx.Target.TopModule, ctx.Target.Manager) },
+            { "__tables", ctx.ExportTables },
+            { "__beans", ctx.ExportBeans },
+            { "__enums", ctx.ExportEnums },
+            { "__code_style", CodeStyle },
         };
         tplCtx.PushGlobal(extraEnvs);
         writer.Write(template.Render(tplCtx));

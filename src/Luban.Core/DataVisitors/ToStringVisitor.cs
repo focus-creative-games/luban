@@ -18,8 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Datas;
 using System.Text;
+using Luban.Datas;
 
 namespace Luban.DataVisitors;
 
@@ -57,7 +57,6 @@ public class ToStringVisitor : ToLiteralVisitorBase
         x.Append('}');
         return x.ToString();
     }
-
 
     private void Append(List<DType> datas, StringBuilder x)
     {

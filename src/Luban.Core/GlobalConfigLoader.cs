@@ -18,12 +18,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Text;
+using System.Text.Json;
 using Luban.Diagnostics;
 using Luban.RawDefs;
 using Luban.Schema;
 using Luban.Utils;
-using System.Text;
-using System.Text.Json;
 
 namespace Luban;
 
@@ -33,11 +33,7 @@ public class GlobalConfigLoader : IConfigLoader
 
     private string _curDir;
 
-    public GlobalConfigLoader()
-    {
-
-    }
-
+    public GlobalConfigLoader() { }
 
     private class Group
     {
@@ -93,8 +89,18 @@ public class GlobalConfigLoader : IConfigLoader
 
         var configFileName = Path.GetFileName(fileName);
         var dataInputDir = Path.Combine(_curDir, globalConf.DataDir);
-        List<RawGroup> groups = globalConf.Groups.Select(g => new RawGroup() { Names = g.Names, IsDefault = g.Default }).ToList();
-        List<RawTarget> targets = globalConf.Targets.Select(t => new RawTarget() { Name = t.Name, Manager = t.Manager, Groups = t.Groups, TopModule = t.TopModule }).ToList();
+        List<RawGroup> groups = globalConf
+            .Groups.Select(g => new RawGroup() { Names = g.Names, IsDefault = g.Default })
+            .ToList();
+        List<RawTarget> targets = globalConf
+            .Targets.Select(t => new RawTarget()
+            {
+                Name = t.Name,
+                Manager = t.Manager,
+                Groups = t.Groups,
+                TopModule = t.TopModule,
+            })
+            .ToList();
 
         List<SchemaFileInfo> importFiles = new();
         foreach (var schemaFile in globalConf.SchemaFiles)
@@ -124,5 +130,4 @@ public class GlobalConfigLoader : IConfigLoader
             Profiles = globalConf.Profiles ?? new(StringComparer.Ordinal),
         };
     }
-
 }

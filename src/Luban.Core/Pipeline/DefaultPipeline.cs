@@ -21,13 +21,13 @@
 using Luban.CodeTarget;
 using Luban.DataTarget;
 using Luban.Defs;
+using Luban.Diagnostics;
 using Luban.OutputSaver;
 using Luban.PostProcess;
 using Luban.RawDefs;
 using Luban.Schema;
 using Luban.Validator;
 using NLog;
-using Luban.Diagnostics;
 
 namespace Luban.Pipeline;
 
@@ -46,9 +46,7 @@ public class DefaultPipeline : IPipeline
 
     private GenerationContext _genCtx;
 
-    public DefaultPipeline()
-    {
-    }
+    public DefaultPipeline() { }
 
     public void Run(PipelineArguments args)
     {
@@ -124,28 +122,41 @@ public class DefaultPipeline : IPipeline
     protected void ProcessTargets()
     {
         // Finish loading before starting output tasks: a failed load must not leave writers running.
-        if (_args.ForceLoadTableDatas || _args.DataTargets.Count > 0 ||
-            !string.IsNullOrWhiteSpace(EnvManager.Current.GetOptionRaw("validation.requiredChecks")))
+        if (
+            _args.ForceLoadTableDatas
+            || _args.DataTargets.Count > 0
+            || !string.IsNullOrWhiteSpace(EnvManager.Current.GetOptionRaw("validation.requiredChecks"))
+        )
         {
             LoadDatas();
         }
         PipelineScope.Current.Validation.CheckRequirements();
-        if (PipelineScope.Current.Validation.RequirementsFailed) return;
+        if (PipelineScope.Current.Validation.RequirementsFailed)
+        {
+            return;
+        }
 
         var tasks = new List<Task>();
         foreach (string target in _args.CodeTargets)
         {
             string codeTargetName = target;
-            tasks.Add(Task.Run(() =>
-            {
-                ICodeTarget m = CodeTargetManager.Ins.CreateCodeTarget(codeTargetName);
-                ProcessCodeTarget(codeTargetName, m);
-            }));
+            tasks.Add(
+                Task.Run(() =>
+                {
+                    ICodeTarget m = CodeTargetManager.Ins.CreateCodeTarget(codeTargetName);
+                    ProcessCodeTarget(codeTargetName, m);
+                })
+            );
         }
 
         if (_args.DataTargets.Count > 0)
         {
-            string dataExporterName = EnvManager.Current.GetOptionOrDefault("", BuiltinOptionNames.DataExporter, true, "default");
+            string dataExporterName = EnvManager.Current.GetOptionOrDefault(
+                "",
+                BuiltinOptionNames.DataExporter,
+                true,
+                "default"
+            );
             s_logger.Debug("dataExporter: {}", dataExporterName);
             IDataExporter dataExporter = DataTargetManager.Ins.CreateDataExporter(dataExporterName);
             foreach (string mission in _args.DataTargets)
@@ -196,9 +207,13 @@ public class DefaultPipeline : IPipeline
     private void Save(OutputFileManifest manifest)
     {
         string name = manifest.TargetName;
-        string outputSaverName = EnvManager.Current.GetOptionOrDefault(name, BuiltinOptionNames.OutputSaver, true, "local");
+        string outputSaverName = EnvManager.Current.GetOptionOrDefault(
+            name,
+            BuiltinOptionNames.OutputSaver,
+            true,
+            "local"
+        );
         var saver = OutputSaverManager.Ins.GetOutputSaver(outputSaverName);
         saver.Save(manifest);
     }
-
 }

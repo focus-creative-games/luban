@@ -28,12 +28,12 @@ public struct Cell
         this.Column = column;
         this.Value = value;
     }
+
     public int Row { get; } // 从 1 开始
 
     public int Column { get; } // 从 0 开始，考虑改了它？
 
     public object Value { get; }
-
 
     public static string ToAlphaString(int column)
     {

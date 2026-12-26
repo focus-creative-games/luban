@@ -57,10 +57,7 @@ public abstract class TType
 
     public abstract bool TryParseFrom(string s);
 
-    public virtual void PostCompile(DefField field)
-    {
-
-    }
+    public virtual void PostCompile(DefField field) { }
 
     public virtual bool IsCollection => false;
 

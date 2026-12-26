@@ -34,7 +34,8 @@ public class DataCreateException : System.Exception
 
     public string OriginStackTrace { get; }
 
-    public DataCreateException(Exception e, string dataLocation) : base(e.Message, e)
+    public DataCreateException(Exception e, string dataLocation)
+        : base(e.Message, e)
     {
         this.OriginStackTrace = e.StackTrace;
         this.OriginErrorMsg = e.Message;

@@ -18,13 +18,13 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Diagnostics;
 using Luban.CustomBehaviour;
 using Luban.Defs;
+using Luban.Diagnostics;
+using Luban.Inspection;
 using Luban.Pipeline;
 using Luban.Types;
 using Luban.Utils;
-using Luban.Inspection;
 
 namespace Luban.DataLoader;
 
@@ -34,10 +34,7 @@ public class DataLoaderManager
 
     public static DataLoaderManager Ins => PipelineScope.Current.DataLoaders;
 
-    public void Init()
-    {
-
-    }
+    public void Init() { }
 
     public void LoadDatas(GenerationContext ctx)
     {
@@ -63,15 +60,27 @@ public class DataLoaderManager
                 s_logger.Trace("load table:{} file:{}", table.FullName, inputFile);
                 var (actualFile, subAssetName) = FileUtil.SplitFileAndSheetName(FileUtil.Standardize(inputFile));
                 var options = new Dictionary<string, string>();
-                foreach (var atomFile in PipelineScope.Current.SourceFiles.Resolve(table.FullName, inputDataDir, Path.Combine(inputDataDir, actualFile), subAssetName))
+                foreach (
+                    var atomFile in PipelineScope.Current.SourceFiles.Resolve(
+                        table.FullName,
+                        inputDataDir,
+                        Path.Combine(inputDataDir, actualFile),
+                        subAssetName
+                    )
+                )
                 {
                     s_logger.Trace("load table:{} atomfile:{}", table.FullName, atomFile);
                     inputs.Add((atomFile, subAssetName, options));
                 }
             }
-            var tasks = inputs.Select(input => Task.Run(() => LoadTableFile(table, input.File, input.SubAsset, input.Options))).ToArray();
+            var tasks = inputs
+                .Select(input => Task.Run(() => LoadTableFile(table, input.File, input.SubAsset, input.Options)))
+                .ToArray();
             Task.WaitAll(tasks);
-            foreach (var task in tasks) records.AddRange(task.Result);
+            foreach (var task in tasks)
+            {
+                records.AddRange(task.Result);
+            }
         }
         catch
         {
@@ -93,27 +102,50 @@ public class DataLoaderManager
         }
     }
 
-    public List<Record> LoadTableFile(DefTable table, string file, string subAssetName, Dictionary<string, string> options)
+    public List<Record> LoadTableFile(
+        DefTable table,
+        string file,
+        string subAssetName,
+        Dictionary<string, string> options
+    )
     {
         try
         {
             s_logger.Trace("load table:{} file:{}", table.FullName, file);
-            if (!File.Exists(file) && !Directory.Exists(file) && !PipelineScope.Current.SourceFiles.Overlay.ContainsKey(TextSourceFiles.FullPath(file)))
+            if (
+                !File.Exists(file)
+                && !Directory.Exists(file)
+                && !PipelineScope.Current.SourceFiles.Overlay.ContainsKey(TextSourceFiles.FullPath(file))
+            )
             {
                 throw new LubanException("error.data.input_not_exist", table.FullName, file);
             }
-            string loaderName = options.TryGetValue("loader", out var name) ? name : FileUtil.GetExtensionWithoutDot(file);
+            string loaderName = options.TryGetValue("loader", out var name)
+                ? name
+                : FileUtil.GetExtensionWithoutDot(file);
             var loader = CreateDataLoader(loaderName);
             using var stream = PipelineScope.Current.SourceFiles.OpenRead(file);
             loader.Load(file, subAssetName, stream);
             bool multi = IsMultiRecordFile(file, subAssetName);
-            var records = multi ? loader.ReadMulti(table.ValueTType) : new List<Record> { loader.ReadOne(table.ValueTType) };
+            var records = multi
+                ? loader.ReadMulti(table.ValueTType)
+                : new List<Record> { loader.ReadOne(table.ValueTType) };
             for (int i = 0; i < records.Count; i++)
             {
                 var record = records[i];
-                if (record == null) continue;
-                record.Origin = new RecordOrigin { File = TextSourceFiles.FullPath(file), Format = loaderName,
-                    Selector = subAssetName, Collection = multi, Index = record.SourceRecordIndex ?? i };
+                if (record == null)
+                {
+                    continue;
+                }
+
+                record.Origin = new RecordOrigin
+                {
+                    File = TextSourceFiles.FullPath(file),
+                    Format = loaderName,
+                    Selector = subAssetName,
+                    Collection = multi,
+                    Index = record.SourceRecordIndex ?? i,
+                };
             }
             return records.Where(r => r != null).ToList();
         }
@@ -131,11 +163,18 @@ public class DataLoaderManager
         }
     }
 
-    public List<Record> LoadTableFile(TBean valueType, string file, string subAssetName, Dictionary<string, string> options)
+    public List<Record> LoadTableFile(
+        TBean valueType,
+        string file,
+        string subAssetName,
+        Dictionary<string, string> options
+    )
     {
         try
         {
-            string loaderName = options.TryGetValue("loader", out var name) ? name : FileUtil.GetExtensionWithoutDot(file);
+            string loaderName = options.TryGetValue("loader", out var name)
+                ? name
+                : FileUtil.GetExtensionWithoutDot(file);
             var loader = CreateDataLoader(loaderName);
             using var stream = PipelineScope.Current.SourceFiles.OpenRead(file);
             loader.Load(file, subAssetName, stream);

@@ -18,11 +18,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Defs;
-using Luban.Utils;
 using Luban.Datas;
+using Luban.Defs;
 using Luban.Diagnostics;
 using Luban.Pipeline;
+using Luban.Utils;
 
 namespace Luban.Validator;
 
@@ -37,23 +37,43 @@ public class DataValidatorContext
 
     public DefAssembly Assembly { get; }
 
-    public DiagnosticItem CreateDiagnostic(IDataValidator validator, DType value, string code, string message,
-        object expected = null, IEnumerable<DiagnosticSource> related = null)
+    public DiagnosticItem CreateDiagnostic(
+        IDataValidator validator,
+        DType value,
+        string code,
+        string message,
+        object expected = null,
+        IEnumerable<DiagnosticSource> related = null
+    )
     {
         var visitor = CurrentVisitor;
         var table = visitor?.CurrentTable;
         var record = visitor?.CurrentValidateRecord;
         var path = visitor?.FieldPath;
         var source = record?.GetSource(path);
-        object key = table == null || record == null || table.IndexList.Count == 0 ? null :
-            table.IndexList.ToDictionary(i => i.IndexField.Name, i => ValidationSession.Value(record.Data.Fields[i.IndexFieldIdIndex]));
+        object key =
+            table == null || record == null || table.IndexList.Count == 0
+                ? null
+                : table.IndexList.ToDictionary(
+                    i => i.IndexField.Name,
+                    i => ValidationSession.Value(record.Data.Fields[i.IndexFieldIdIndex])
+                );
         return new DiagnosticItem
         {
-            Category = "validation", Code = code, Rule = ValidationSession.RuleName(validator), Message = message,
-            Table = table?.FullName, RecordKey = key, RecordIndex = record?.AutoIndex, FieldPath = path,
-            ActualValue = ValidationSession.Value(value), Expected = expected ?? new { constraint = validator.Args },
-            Source = source, File = source?.File, Location = source?.Cell ?? source?.Path ?? source?.Sheet,
-            RelatedLocations = related?.ToList()
+            Category = "validation",
+            Code = code,
+            Rule = ValidationSession.RuleName(validator),
+            Message = message,
+            Table = table?.FullName,
+            RecordKey = key,
+            RecordIndex = record?.AutoIndex,
+            FieldPath = path,
+            ActualValue = ValidationSession.Value(value),
+            Expected = expected ?? new { constraint = validator.Args },
+            Source = source,
+            File = source?.File,
+            Location = source?.Cell ?? source?.Path ?? source?.Sheet,
+            RelatedLocations = related?.ToList(),
         };
     }
 
@@ -64,8 +84,8 @@ public class DataValidatorContext
         PipelineScope.Current.Validation.Add(CreateDiagnostic(validator, value, code, message, expected));
     }
 
-    public void Run(IDataValidator validator, Luban.Types.TType type, DType value)
-        => PipelineScope.Current.Validation.RunRule(validator, type, value, this, CurrentVisitor.IsUnchecked);
+    public void Run(IDataValidator validator, Luban.Types.TType type, DType value) =>
+        PipelineScope.Current.Validation.RunRule(validator, type, value, this, CurrentVisitor.IsUnchecked);
 
     public DataValidatorContext(DefAssembly ass)
     {
@@ -77,20 +97,22 @@ public class DataValidatorContext
         var tasks = new List<Task>();
         foreach (var t in tables)
         {
-            tasks.Add(Task.Run(() =>
-            {
-                var records = GenerationContext.Current.GetTableAllDataList(t);
-                var visitor = new DataValidatorVisitor(this);
-                try
+            tasks.Add(
+                Task.Run(() =>
                 {
-                    CurrentVisitor = visitor;
-                    visitor.ValidateTable(t, records);
-                }
-                finally
-                {
-                    CurrentVisitor = null;
-                }
-            }));
+                    var records = GenerationContext.Current.GetTableAllDataList(t);
+                    var visitor = new DataValidatorVisitor(this);
+                    try
+                    {
+                        CurrentVisitor = visitor;
+                        visitor.ValidateTable(t, records);
+                    }
+                    finally
+                    {
+                        CurrentVisitor = null;
+                    }
+                })
+            );
         }
 
         Task.WaitAll(tasks.ToArray());

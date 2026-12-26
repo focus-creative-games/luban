@@ -28,7 +28,6 @@ namespace Luban.DataLoader.Builtin.Excel.DataParser;
 
 public class LuaParser : TextParserBase<LuaTable>
 {
-
     protected override LuaTable CreateRawData(string dataStr)
     {
         var env = LuaDataSource.LuaManager.CreateEnvironment();

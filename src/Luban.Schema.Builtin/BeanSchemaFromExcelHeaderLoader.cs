@@ -51,7 +51,6 @@ public class BeanSchemaFromExcelHeaderLoader : IBeanSchemaLoader
             Tags = new Dictionary<string, string>(),
         };
 
-
         (var actualFile, var sheetName) = FileUtil.SplitFileAndSheetName(FileUtil.Standardize(fileName));
 
         if (!File.Exists(actualFile))
@@ -62,7 +61,13 @@ public class BeanSchemaFromExcelHeaderLoader : IBeanSchemaLoader
                 var firstExcelFile = files.FirstOrDefault(f => FileUtil.IsExcelFile(f));
                 if (firstExcelFile == null)
                 {
-                    throw new LubanException(source, "error.schema.excel_dir_required", table.Name, valueTypeFullName, source?.Display ?? fileName);
+                    throw new LubanException(
+                        source,
+                        "error.schema.excel_dir_required",
+                        table.Name,
+                        valueTypeFullName,
+                        source?.Display ?? fileName
+                    );
                 }
                 actualFile = firstExcelFile;
                 source = SchemaSource.Create(actualFile, sheetName);
@@ -70,12 +75,23 @@ public class BeanSchemaFromExcelHeaderLoader : IBeanSchemaLoader
             }
             else
             {
-                throw new LubanException(source ?? table.Source, "error.schema.input_not_found", table.Name, source?.Display ?? fileName);
+                throw new LubanException(
+                    source ?? table.Source,
+                    "error.schema.input_not_found",
+                    table.Name,
+                    source?.Display ?? fileName
+                );
             }
         }
         else if (!FileUtil.IsExcelFile(actualFile))
         {
-            throw new LubanException(source, "error.schema.excel_file_required", table.Name, valueTypeFullName, source?.Display ?? fileName);
+            throw new LubanException(
+                source,
+                "error.schema.excel_file_required",
+                table.Name,
+                valueTypeFullName,
+                source?.Display ?? fileName
+            );
         }
         else
         {
@@ -102,7 +118,13 @@ public class BeanSchemaFromExcelHeaderLoader : IBeanSchemaLoader
                 RawField rawField = cb.Fields.Find(f => f.Name == actualName);
                 if (rawField == null)
                 {
-                    throw new LubanException(source, "error.schema.variant_field_not_found", source?.Display ?? fileName, actualName, name);
+                    throw new LubanException(
+                        source,
+                        "error.schema.variant_field_not_found",
+                        source?.Display ?? fileName,
+                        actualName,
+                        name
+                    );
                 }
                 rawField.Variants.Add(variantName);
                 continue;
@@ -130,7 +152,13 @@ public class BeanSchemaFromExcelHeaderLoader : IBeanSchemaLoader
                 var pair = attrs[i].Split('=', 2);
                 if (pair.Length != 2)
                 {
-                    throw new LubanException(source, "error.schema.invalid_title_attr", source?.Display ?? fileName, name, attrs[i]);
+                    throw new LubanException(
+                        source,
+                        "error.schema.invalid_title_attr",
+                        source?.Display ?? fileName,
+                        name,
+                        attrs[i]
+                    );
                 }
                 var attrName = pair[0].Trim();
                 var attrValue = pair[1].Trim();
@@ -143,11 +171,23 @@ public class BeanSchemaFromExcelHeaderLoader : IBeanSchemaLoader
                     case "sep":
                     case "regex":
                     {
-                        throw new LubanException(source, "error.schema.title_type_attr", source?.Display ?? fileName, name, attrName, cf.Type, attrs[i]);
+                        throw new LubanException(
+                            source,
+                            "error.schema.title_type_attr",
+                            source?.Display ?? fileName,
+                            name,
+                            attrName,
+                            cf.Type,
+                            attrs[i]
+                        );
                     }
                     case "group":
                     {
-                        cf.Groups = attrValue.Split(',').Select(s => s.Trim()).Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+                        cf.Groups = attrValue
+                            .Split(',')
+                            .Select(s => s.Trim())
+                            .Where(s => !string.IsNullOrWhiteSpace(s))
+                            .ToList();
                         break;
                     }
                     case "comment":
@@ -162,14 +202,24 @@ public class BeanSchemaFromExcelHeaderLoader : IBeanSchemaLoader
                     }
                     default:
                     {
-                        throw new LubanException(source, "error.schema.invalid_title_attr", source?.Display ?? fileName, name, attrs[i]);
+                        throw new LubanException(
+                            source,
+                            "error.schema.invalid_title_attr",
+                            source?.Display ?? fileName,
+                            name,
+                            attrs[i]
+                        );
                     }
                 }
             }
 
             if (!string.IsNullOrEmpty(f.Groups))
             {
-                cf.Groups = f.Groups.Split(',').Select(s => s.Trim()).Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+                cf.Groups = f
+                    .Groups.Split(',')
+                    .Select(s => s.Trim())
+                    .Where(s => !string.IsNullOrWhiteSpace(s))
+                    .ToList();
             }
 
             cb.Fields.Add(cf);

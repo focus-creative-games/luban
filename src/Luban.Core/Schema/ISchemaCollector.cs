@@ -41,7 +41,5 @@ public interface ISchemaCollector
     /// <summary>
     /// Inject --variant map before <see cref="Load"/>. Default no-op for custom collectors.
     /// </summary>
-    void SetVariants(Dictionary<string, string> variants)
-    {
-    }
+    void SetVariants(Dictionary<string, string> variants) { }
 }

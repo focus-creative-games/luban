@@ -18,8 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Diagnostics;
 using Luban.DataVisitors;
+using Luban.Diagnostics;
 using Luban.Types;
 
 namespace Luban.Datas;
@@ -48,7 +48,9 @@ public class DMap : DType
 
     public override bool Equals(object obj)
     {
-        return obj is DMap d && DataMap.Count == d.DataMap.Count && DataMap.All(e => d.DataMap.TryGetValue(e.Key, out var v) && object.Equals(e.Value, v));
+        return obj is DMap d
+            && DataMap.Count == d.DataMap.Count
+            && DataMap.All(e => d.DataMap.TryGetValue(e.Key, out var v) && object.Equals(e.Value, v));
     }
 
     public override int GetHashCode()

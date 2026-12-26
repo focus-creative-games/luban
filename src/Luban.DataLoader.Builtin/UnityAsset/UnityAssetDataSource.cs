@@ -19,9 +19,9 @@
 // SOFTWARE.
 
 using Luban.DataLoader.Builtin.DataVisitors;
-using Luban.Diagnostics;
 using Luban.Datas;
 using Luban.Defs;
+using Luban.Diagnostics;
 using Luban.Types;
 using Luban.Utils;
 using YamlDotNet.RepresentationModel;
@@ -32,6 +32,7 @@ namespace Luban.DataLoader.Builtin.UnityAsset;
 public class UnityAssetDataSource : DataLoaderBase
 {
     private YamlNode _root;
+
     public override void Load(string rawUrl, string sheetOrFieldName, Stream stream)
     {
         var ys = new YamlStream();

@@ -32,7 +32,6 @@ public class DDateTime : DType
 
     public DDateTime(DateTime time)
     {
-
         this.Time = time;
     }
 

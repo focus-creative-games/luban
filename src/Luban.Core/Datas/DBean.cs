@@ -46,7 +46,9 @@ public class DBean : DType
 
     public override bool Equals(object obj)
     {
-        return obj is DBean d && string.Equals(ImplType?.FullName, d.ImplType?.FullName) && DataUtil.IsCollectionEqual(Fields, d.Fields);
+        return obj is DBean d
+            && string.Equals(ImplType?.FullName, d.ImplType?.FullName)
+            && DataUtil.IsCollectionEqual(Fields, d.Fields);
     }
 
     public override int GetHashCode()

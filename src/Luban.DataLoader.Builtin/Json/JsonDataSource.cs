@@ -18,13 +18,13 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Text.Json;
 using Luban.DataLoader.Builtin.DataVisitors;
 using Luban.Datas;
 using Luban.Defs;
+using Luban.Diagnostics;
 using Luban.Types;
 using Luban.Utils;
-using Luban.Diagnostics;
-using System.Text.Json;
 
 namespace Luban.DataLoader.Builtin.Json;
 
@@ -37,11 +37,12 @@ public class JsonDataSource : DataLoaderBase
     public override void Load(string rawUrl, string sheetOrFieldName, Stream stream)
     {
         RawUrl = rawUrl;
-        this._data = JsonDocument.Parse(stream, new JsonDocumentOptions()
-        {
-            AllowTrailingCommas = true,
-            CommentHandling = JsonCommentHandling.Skip,
-        }).RootElement;
+        this._data = JsonDocument
+            .Parse(
+                stream,
+                new JsonDocumentOptions() { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }
+            )
+            .RootElement;
 
         if (!string.IsNullOrEmpty(sheetOrFieldName))
         {
@@ -67,7 +68,11 @@ public class JsonDataSource : DataLoaderBase
         foreach (var ele in _data.EnumerateArray())
         {
             Record rec = ReadRecord(ele, type, _sourcePath + $"[{index}]");
-            if (rec != null) rec.SourceRecordIndex = index;
+            if (rec != null)
+            {
+                rec.SourceRecordIndex = index;
+            }
+
             index++;
             if (rec != null)
             {
@@ -107,12 +112,21 @@ public class JsonDataSource : DataLoaderBase
         {
             foreach (var field in bean.ImplType.HierarchyFields)
             {
-                var name = new[] { field.CurrentVariantNameWithFieldName, field.Name, field.Alias }
-                    .FirstOrDefault(n => !string.IsNullOrEmpty(n) && raw.TryGetProperty(n, out _));
-                if (name == null) continue;
-                CaptureLocations(record, bean.GetField(field.Name), raw.GetProperty(name),
+                var name = new[] { field.CurrentVariantNameWithFieldName, field.Name, field.Alias }.FirstOrDefault(n =>
+                    !string.IsNullOrEmpty(n) && raw.TryGetProperty(n, out _)
+                );
+                if (name == null)
+                {
+                    continue;
+                }
+
+                CaptureLocations(
+                    record,
+                    bean.GetField(field.Name),
+                    raw.GetProperty(name),
                     string.IsNullOrEmpty(path) ? field.Name : path + "." + field.Name,
-                    rawPath + "[" + JsonSerializer.Serialize(name) + "]");
+                    rawPath + "[" + JsonSerializer.Serialize(name) + "]"
+                );
             }
         }
         else if (value is DMap map)
@@ -128,9 +142,20 @@ public class JsonDataSource : DataLoaderBase
         }
         else
         {
-            var elements = value switch { DList x => x.Datas, DArray x => x.Datas, DSet x => x.Datas, _ => null };
+            var elements = value switch
+            {
+                DList x => x.Datas,
+                DArray x => x.Datas,
+                DSet x => x.Datas,
+                _ => null,
+            };
             if (elements != null)
-                for (int i = 0; i < elements.Count; i++) CaptureLocations(record, elements[i], raw[i], path + $"[{i}]", rawPath + $"[{i}]");
+            {
+                for (int i = 0; i < elements.Count; i++)
+                {
+                    CaptureLocations(record, elements[i], raw[i], path + $"[{i}]", rawPath + $"[{i}]");
+                }
+            }
         }
     }
 

@@ -28,7 +28,8 @@ class RowColumnSheet
 
     public string UrlWithoutParams { get; }
 
-    public string UrlWithParams => string.IsNullOrEmpty(SheetName) ? UrlWithoutParams : $"{SheetName}@{UrlWithoutParams}";
+    public string UrlWithParams =>
+        string.IsNullOrEmpty(SheetName) ? UrlWithoutParams : $"{SheetName}@{UrlWithoutParams}";
 
     public string SheetName { get; }
 

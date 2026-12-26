@@ -33,9 +33,8 @@ public class TFloat : TType
 
     public override string TypeName => "float";
 
-    private TFloat(bool isNullable, Dictionary<string, string> tags) : base(isNullable, tags)
-    {
-    }
+    private TFloat(bool isNullable, Dictionary<string, string> tags)
+        : base(isNullable, tags) { }
 
     public override bool TryParseFrom(string s)
     {

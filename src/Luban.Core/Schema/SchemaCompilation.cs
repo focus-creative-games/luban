@@ -52,16 +52,19 @@ public static class SchemaCompilation
             args.Target,
             args.OutputTables ?? new List<string>(),
             args.Config.Groups,
-            args.Variants);
+            args.Variants
+        );
 
         var ctx = new GenerationContext();
-        ctx.Init(new GenerationContextBuilder
-        {
-            Assembly = defAssembly,
-            IncludeTags = args.IncludeTags,
-            ExcludeTags = args.ExcludeTags,
-            TimeZone = args.TimeZone,
-        });
+        ctx.Init(
+            new GenerationContextBuilder
+            {
+                Assembly = defAssembly,
+                IncludeTags = args.IncludeTags,
+                ExcludeTags = args.ExcludeTags,
+                TimeZone = args.TimeZone,
+            }
+        );
         return ctx;
     }
 }

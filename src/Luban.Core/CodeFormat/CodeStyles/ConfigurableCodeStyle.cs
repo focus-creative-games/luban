@@ -29,8 +29,14 @@ public class ConfigurableCodeStyle : CodeStyleBase
     private readonly INamingConventionFormatter _fieldFormatter;
     private readonly INamingConventionFormatter _enumItemFormatter;
 
-    public ConfigurableCodeStyle(string namespaceFormatterName, string typeFormatterName, string methodFormatterName,
-        string propertyFormatterName, string fieldFormatterName, string enumItemFormatterName)
+    public ConfigurableCodeStyle(
+        string namespaceFormatterName,
+        string typeFormatterName,
+        string methodFormatterName,
+        string propertyFormatterName,
+        string fieldFormatterName,
+        string enumItemFormatterName
+    )
     {
         _namespaceFormatter = CodeFormatManager.Ins.CreateFormatter(namespaceFormatterName);
         _typeFormatter = CodeFormatManager.Ins.CreateFormatter(typeFormatterName);

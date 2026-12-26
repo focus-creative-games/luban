@@ -76,7 +76,11 @@ public static class FileUtil
         if (OperatingSystem.IsWindows())
         {
             var fileName = Path.GetFileName(path);
-            var files = Directory.GetFiles(Path.GetDirectoryName(path), fileName, new EnumerationOptions() { MatchCasing = MatchCasing.CaseSensitive });
+            var files = Directory.GetFiles(
+                Path.GetDirectoryName(path),
+                fileName,
+                new EnumerationOptions() { MatchCasing = MatchCasing.CaseSensitive }
+            );
             return files.Length > 0;
         }
         else
@@ -126,10 +130,10 @@ public static class FileUtil
     public static bool IsExcelFile(string fullName)
     {
         return fullName.EndsWith(".csv", StringComparison.Ordinal)
-               || fullName.EndsWith(".tsv", StringComparison.Ordinal)
-               || fullName.EndsWith(".xls", StringComparison.Ordinal)
-               || fullName.EndsWith(".xlsx", StringComparison.Ordinal)
-               || fullName.EndsWith(".xlsm", StringComparison.Ordinal);
+            || fullName.EndsWith(".tsv", StringComparison.Ordinal)
+            || fullName.EndsWith(".xls", StringComparison.Ordinal)
+            || fullName.EndsWith(".xlsx", StringComparison.Ordinal)
+            || fullName.EndsWith(".xlsm", StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -209,8 +213,10 @@ public static class FileUtil
         if (File.Exists(file))
         {
             var oldBytes = ReadAllBytes(file);
-            if (oldBytes.Length == bytes.Length &&
-                StructuralComparisons.StructuralEqualityComparer.Equals(bytes, oldBytes))
+            if (
+                oldBytes.Length == bytes.Length
+                && StructuralComparisons.StructuralEqualityComparer.Equals(bytes, oldBytes)
+            )
             {
                 return false;
             }

@@ -26,10 +26,7 @@ public class PipelineManager
 {
     public static PipelineManager Ins => PipelineScope.Current.Pipelines;
 
-    public void Init()
-    {
-
-    }
+    public void Init() { }
 
     public IPipeline CreatePipeline(string name)
     {

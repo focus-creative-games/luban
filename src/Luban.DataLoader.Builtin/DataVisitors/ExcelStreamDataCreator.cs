@@ -20,9 +20,9 @@
 
 using Luban.DataLoader.Builtin.Excel;
 using Luban.DataLoader.Builtin.Utils;
-using Luban.Diagnostics;
 using Luban.Datas;
 using Luban.Defs;
+using Luban.Diagnostics;
 using Luban.Types;
 using Luban.TypeVisitors;
 using Luban.Utils;
@@ -50,7 +50,6 @@ class ExcelStreamDataCreator : ITypeFuncVisitor<ExcelStream, DType>
 
     public DType Accept(TBool type, ExcelStream x)
     {
-
         var d = x.Read();
         if (CheckNull(type.IsNullable, d))
         {

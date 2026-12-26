@@ -27,10 +27,7 @@ public class DataTargetManager
 {
     public static DataTargetManager Ins => PipelineScope.Current.DataTargets;
 
-    public void Init()
-    {
-
-    }
+    public void Init() { }
 
     public IDataExporter CreateDataExporter(string name)
     {

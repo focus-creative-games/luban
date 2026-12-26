@@ -29,9 +29,8 @@ public class TBool : TType
         return new TBool(isNullable, tags);
     }
 
-    private TBool(bool isNullable, Dictionary<string, string> tags) : base(isNullable, tags)
-    {
-    }
+    private TBool(bool isNullable, Dictionary<string, string> tags)
+        : base(isNullable, tags) { }
 
     public bool IsBool => true;
 

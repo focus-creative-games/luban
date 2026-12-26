@@ -131,6 +131,12 @@ public static class TableVariantResolver
             throw new LubanException(group[0].Source, "error.def.table.variant_not_set", fullName);
         }
 
-        throw new LubanException(group[0].Source, "error.def.table.variant_not_in_list", fullName, selected, string.Join(",", byVariant.Keys));
+        throw new LubanException(
+            group[0].Source,
+            "error.def.table.variant_not_in_list",
+            fullName,
+            selected,
+            string.Join(",", byVariant.Keys)
+        );
     }
 }

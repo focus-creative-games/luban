@@ -18,12 +18,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+using System.Xml.Linq;
 using Luban.Defs;
 using Luban.Diagnostics;
 using Luban.RawDefs;
 using Luban.Schema;
 using Luban.Utils;
-using System.Xml.Linq;
 
 namespace Luban.Schema.Builtin;
 
@@ -135,14 +135,16 @@ public class XmlSchemaLoader : SchemaLoaderBase
                 case "var":
                 {
                     XmlSchemaUtil.ValidAttrKeys(_fileName, item, _enumItemOptionalAttrs, _enumItemRequiredAttrs);
-                    en.Items.Add(new EnumItem()
-                    {
-                        Name = GetRequiredName(item),
-                        Alias = XmlUtil.GetOptionalAttribute(item, "alias"),
-                        Value = XmlUtil.GetOptionalAttribute(item, "value"),
-                        Comment = XmlUtil.GetOptionalAttribute(item, "comment"),
-                        Tags = DefUtil.ParseAttrs(XmlUtil.GetOptionalAttribute(item, "tags")),
-                    });
+                    en.Items.Add(
+                        new EnumItem()
+                        {
+                            Name = GetRequiredName(item),
+                            Alias = XmlUtil.GetOptionalAttribute(item, "alias"),
+                            Value = XmlUtil.GetOptionalAttribute(item, "value"),
+                            Comment = XmlUtil.GetOptionalAttribute(item, "comment"),
+                            Tags = DefUtil.ParseAttrs(XmlUtil.GetOptionalAttribute(item, "tags")),
+                        }
+                    );
                     break;
                 }
                 case "mapper":
@@ -160,7 +162,17 @@ public class XmlSchemaLoader : SchemaLoaderBase
         Collector.Add(en);
     }
 
-    private readonly List<string> _tableOptionalAttrs = new() { "index", "mode", "group", "comment", "readSchemaFromFile", "output", "tags", "variant" };
+    private readonly List<string> _tableOptionalAttrs = new()
+    {
+        "index",
+        "mode",
+        "group",
+        "comment",
+        "readSchemaFromFile",
+        "output",
+        "tags",
+        "variant",
+    };
     private readonly List<string> _tableRequireAttrs = new() { "name", "value", "input" };
 
     private void AddTable(XElement e)
@@ -184,7 +196,23 @@ public class XmlSchemaLoader : SchemaLoaderBase
         string tags = XmlUtil.GetOptionalAttribute(e, "tags");
         string output = XmlUtil.GetOptionalAttribute(e, "output");
         string variant = XmlUtil.GetOptionalAttribute(e, "variant");
-        Collector.Add(SchemaLoaderUtil.CreateTable(_fileName, name, module, valueType, index, mode, group, comment, defineFromFile, input, tags, output, variant));
+        Collector.Add(
+            SchemaLoaderUtil.CreateTable(
+                _fileName,
+                name,
+                module,
+                valueType,
+                index,
+                mode,
+                group,
+                comment,
+                defineFromFile,
+                input,
+                tags,
+                output,
+                variant
+            )
+        );
     }
 
     private static readonly List<string> _fieldOptionalAttrs = new()
@@ -217,7 +245,8 @@ public class XmlSchemaLoader : SchemaLoaderBase
         //     typeStr = typeStr + "#(path=" + pathStr + ")";
         // }
 
-        return SchemaLoaderUtil.CreateField(_fileName,
+        return SchemaLoaderUtil.CreateField(
+            _fileName,
             GetRequiredName(e),
             XmlUtil.GetOptionalAttribute(e, "alias"),
             typeStr,
@@ -229,7 +258,16 @@ public class XmlSchemaLoader : SchemaLoaderBase
         );
     }
 
-    private static readonly List<string> _beanOptionsAttrs = new() { "parent", "valueType", "alias", "sep", "comment", "tags", "group" };
+    private static readonly List<string> _beanOptionsAttrs = new()
+    {
+        "parent",
+        "valueType",
+        "alias",
+        "sep",
+        "comment",
+        "tags",
+        "group",
+    };
     private static readonly List<string> _beanRequireAttrs = new() { "name" };
 
     private TypeMapper CreateTypeMapper(XElement e, string fullName)
@@ -252,7 +290,6 @@ public class XmlSchemaLoader : SchemaLoaderBase
         };
         return mapper;
     }
-
 
     protected void AddBean(XElement e)
     {

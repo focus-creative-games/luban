@@ -26,7 +26,6 @@ public static class TimeZoneUtil
 
     public static TimeZoneInfo GetTimeZone(string timeZoneName)
     {
-
         if (string.IsNullOrEmpty(timeZoneName))
         {
             try
@@ -41,7 +40,9 @@ public static class TimeZoneUtil
                 }
                 catch (Exception)
                 {
-                    throw new ArgumentException("The default timezone ID 'Asia/Shanghai' and 'China Standard Time' was not found on local computer. please set valid timezone manually.");
+                    throw new ArgumentException(
+                        "The default timezone ID 'Asia/Shanghai' and 'China Standard Time' was not found on local computer. please set valid timezone manually."
+                    );
                 }
             }
         }

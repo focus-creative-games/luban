@@ -18,13 +18,13 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Diagnostics;
+using System.Reflection;
+using System.Text;
 using Luban.CodeFormat;
 using Luban.CodeFormat.CodeStyles;
 using Luban.Defs;
+using Luban.Diagnostics;
 using Luban.Utils;
-using System.Reflection;
-using System.Text;
 
 namespace Luban.CodeTarget;
 
@@ -58,14 +58,15 @@ public abstract class CodeTargetBase : ICodeTarget
 
         var env = EnvManager.Current;
         string namingKey = BuiltinOptionNames.NamingConvention;
-        return new OverlayCodeStyle(baseStyle,
+        return new OverlayCodeStyle(
+            baseStyle,
             env.GetOptionOrDefault($"{namingKey}.{Name}", "namespace", true, ""),
             env.GetOptionOrDefault($"{namingKey}.{Name}", "type", true, ""),
             env.GetOptionOrDefault($"{namingKey}.{Name}", "method", true, ""),
             env.GetOptionOrDefault($"{namingKey}.{Name}", "property", true, ""),
             env.GetOptionOrDefault($"{namingKey}.{Name}", "field", true, ""),
             env.GetOptionOrDefault($"{namingKey}.{Name}", "enumItem", true, "")
-            );
+        );
     }
 
     protected abstract IReadOnlySet<string> PreservedKeyWords { get; }
@@ -170,41 +171,61 @@ public abstract class CodeTargetBase : ICodeTarget
     public virtual void Handle(GenerationContext ctx, OutputFileManifest manifest)
     {
         var tasks = new List<Task<OutputFile>>();
-        tasks.Add(Task.Run(() =>
-        {
-            var writer = new CodeWriter();
-            GenerateTables(ctx, ctx.ExportTables, writer);
-            return CreateOutputFile($"{GetFileNameWithoutExtByTypeName(ctx.Target.Manager)}.{FileSuffixName}", writer.ToResult(FileHeader));
-        }));
+        tasks.Add(
+            Task.Run(() =>
+            {
+                var writer = new CodeWriter();
+                GenerateTables(ctx, ctx.ExportTables, writer);
+                return CreateOutputFile(
+                    $"{GetFileNameWithoutExtByTypeName(ctx.Target.Manager)}.{FileSuffixName}",
+                    writer.ToResult(FileHeader)
+                );
+            })
+        );
 
         foreach (var table in ctx.ExportTables)
         {
-            tasks.Add(Task.Run(() =>
-            {
-                var writer = new CodeWriter();
-                GenerateTable(ctx, table, writer);
-                return CreateOutputFile($"{GetFileNameWithoutExtByTypeName(table.FullName)}.{FileSuffixName}", writer.ToResult(FileHeader));
-            }));
+            tasks.Add(
+                Task.Run(() =>
+                {
+                    var writer = new CodeWriter();
+                    GenerateTable(ctx, table, writer);
+                    return CreateOutputFile(
+                        $"{GetFileNameWithoutExtByTypeName(table.FullName)}.{FileSuffixName}",
+                        writer.ToResult(FileHeader)
+                    );
+                })
+            );
         }
 
         foreach (var bean in ctx.ExportBeans)
         {
-            tasks.Add(Task.Run(() =>
-            {
-                var writer = new CodeWriter();
-                GenerateBean(ctx, bean, writer);
-                return CreateOutputFile($"{GetFileNameWithoutExtByTypeName(bean.FullName)}.{FileSuffixName}", writer.ToResult(FileHeader));
-            }));
+            tasks.Add(
+                Task.Run(() =>
+                {
+                    var writer = new CodeWriter();
+                    GenerateBean(ctx, bean, writer);
+                    return CreateOutputFile(
+                        $"{GetFileNameWithoutExtByTypeName(bean.FullName)}.{FileSuffixName}",
+                        writer.ToResult(FileHeader)
+                    );
+                })
+            );
         }
 
         foreach (var @enum in ctx.ExportEnums)
         {
-            tasks.Add(Task.Run(() =>
-            {
-                var writer = new CodeWriter();
-                GenerateEnum(ctx, @enum, writer);
-                return CreateOutputFile($"{GetFileNameWithoutExtByTypeName(@enum.FullName)}.{FileSuffixName}", writer.ToResult(FileHeader));
-            }));
+            tasks.Add(
+                Task.Run(() =>
+                {
+                    var writer = new CodeWriter();
+                    GenerateEnum(ctx, @enum, writer);
+                    return CreateOutputFile(
+                        $"{GetFileNameWithoutExtByTypeName(@enum.FullName)}.{FileSuffixName}",
+                        writer.ToResult(FileHeader)
+                    );
+                })
+            );
         }
 
         Task.WaitAll(tasks.ToArray());
@@ -227,14 +248,21 @@ public abstract class CodeTargetBase : ICodeTarget
 
     private static string GetLineEnding()
     {
-        string endings = EnvManager.Current.GetOptionOrDefault("code", BuiltinOptionNames.LineEnding, true, "").ToLowerInvariant();
+        string endings = EnvManager
+            .Current.GetOptionOrDefault("code", BuiltinOptionNames.LineEnding, true, "")
+            .ToLowerInvariant();
         return StringUtil.GetLineEnding(endings);
     }
 
     protected OutputFile CreateOutputFile(string path, string content)
     {
         string finalContent = content.ReplaceLineEndings(GetLineEnding());
-        return new OutputFile() { File = path, Content = finalContent, Encoding = FileEncoding };
+        return new OutputFile()
+        {
+            File = path,
+            Content = finalContent,
+            Encoding = FileEncoding,
+        };
     }
 
     public abstract void GenerateTables(GenerationContext ctx, List<DefTable> tables, CodeWriter writer);

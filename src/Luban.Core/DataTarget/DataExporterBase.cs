@@ -26,7 +26,6 @@ public abstract class DataExporterBase : IDataExporter
 {
     public const string FamilyPrefix = "dataExporter";
 
-
     public virtual void Handle(GenerationContext ctx, IDataTarget dataTarget, OutputFileManifest manifest)
     {
         List<DefTable> tables = dataTarget.ExportAllRecords ? ctx.Tables : ctx.ExportTables;
@@ -34,10 +33,14 @@ public abstract class DataExporterBase : IDataExporter
         {
             case AggregationType.Table:
             {
-                var tasks = tables.Select(table => Task.Run(() =>
-                {
-                    manifest.AddFile(dataTarget.ExportTable(table, ctx.GetTableExportDataList(table)));
-                })).ToArray();
+                var tasks = tables
+                    .Select(table =>
+                        Task.Run(() =>
+                        {
+                            manifest.AddFile(dataTarget.ExportTable(table, ctx.GetTableExportDataList(table)));
+                        })
+                    )
+                    .ToArray();
                 Task.WaitAll(tasks);
                 break;
             }
@@ -53,10 +56,12 @@ public abstract class DataExporterBase : IDataExporter
                 {
                     foreach (var record in ctx.GetTableExportDataList(table))
                     {
-                        tasks.Add(Task.Run(() =>
-                        {
-                            manifest.AddFile(dataTarget.ExportRecord(table, record));
-                        }));
+                        tasks.Add(
+                            Task.Run(() =>
+                            {
+                                manifest.AddFile(dataTarget.ExportRecord(table, record));
+                            })
+                        );
                     }
                 }
                 Task.WaitAll(tasks.ToArray());
@@ -70,8 +75,5 @@ public abstract class DataExporterBase : IDataExporter
         }
     }
 
-    protected virtual void ExportCustom(List<DefTable> tables, OutputFileManifest manifest, IDataTarget dataTarget)
-    {
-
-    }
+    protected virtual void ExportCustom(List<DefTable> tables, OutputFileManifest manifest, IDataTarget dataTarget) { }
 }

@@ -33,8 +33,21 @@ public static class SchemaLoaderUtil
         return s.Split(',', ';').Select(x => x.Trim()).Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
     }
 
-    public static RawTable CreateTable(string schemaFile, string name, string module, string valueType, string index, string mode, string group,
-        string comment, bool readSchemaFromFile, string input, string tags, string outputFileName, string variant = null)
+    public static RawTable CreateTable(
+        string schemaFile,
+        string name,
+        string module,
+        string valueType,
+        string index,
+        string mode,
+        string group,
+        string comment,
+        bool readSchemaFromFile,
+        string input,
+        string tags,
+        string outputFileName,
+        string variant = null
+    )
     {
         var source = SchemaSource.FromPath(schemaFile);
         var p = new RawTable()
@@ -58,7 +71,13 @@ public static class SchemaLoaderUtil
         }
         if (string.IsNullOrWhiteSpace(valueType))
         {
-            throw new LubanException(source, "error.schema.table_empty_value_type", source?.Display ?? schemaFile, p.Name, valueType);
+            throw new LubanException(
+                source,
+                "error.schema.table_empty_value_type",
+                source?.Display ?? schemaFile,
+                p.Name,
+                valueType
+            );
         }
         p.InputFiles.AddRange(input.Split(',').Select(s => s.Trim()).Where(s => !string.IsNullOrWhiteSpace(s)));
 
@@ -95,7 +114,13 @@ public static class SchemaLoaderUtil
             {
                 if (!string.IsNullOrWhiteSpace(indexStr))
                 {
-                    throw new LubanException(source, "error.schema.singleton_index", source?.Display ?? schemaFile, tableName, modeStr);
+                    throw new LubanException(
+                        source,
+                        "error.schema.singleton_index",
+                        source?.Display ?? schemaFile,
+                        tableName,
+                        modeStr
+                    );
                 }
                 mode = TableMode.ONE;
                 break;
@@ -104,7 +129,13 @@ public static class SchemaLoaderUtil
             {
                 if (!string.IsNullOrWhiteSpace(indexStr) && indexs.Length > 1)
                 {
-                    throw new LubanException(source, "error.schema.map_multi_index", source?.Display ?? schemaFile, tableName, indexStr);
+                    throw new LubanException(
+                        source,
+                        "error.schema.map_multi_index",
+                        source?.Display ?? schemaFile,
+                        tableName,
+                        indexStr
+                    );
                 }
                 mode = TableMode.MAP;
                 break;
@@ -134,9 +165,17 @@ public static class SchemaLoaderUtil
         return mode;
     }
 
-    public static RawField CreateField(string schemaFile, string name, string alias, string type, string group,
-        string comment, string tags, string variants,
-        bool ignoreNameValidation)
+    public static RawField CreateField(
+        string schemaFile,
+        string name,
+        string alias,
+        string type,
+        string group,
+        string comment,
+        string tags,
+        string variants,
+        bool ignoreNameValidation
+    )
     {
         var f = new RawField()
         {

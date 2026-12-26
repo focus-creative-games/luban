@@ -37,7 +37,6 @@ public readonly struct TemporalByteBuf : IDisposable
 
 public class ThreadLocalTemporalByteBufPool
 {
-
     [ThreadStatic]
     private static ByteBufPool s_pool;
 

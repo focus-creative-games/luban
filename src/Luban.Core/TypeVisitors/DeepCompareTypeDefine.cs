@@ -94,11 +94,12 @@ class DeepCompareTypeDefine : ITypeFuncVisitor<TType, Dictionary<DefTypeBase, bo
             {
                 var f1 = a.Fields[i];
                 var f2 = b.Fields[i];
-                if (f1.Name != f2.Name
+                if (
+                    f1.Name != f2.Name
                     || f1.NeedExport() != f2.NeedExport()
                     || f1.CType.IsNullable != f2.CType.IsNullable
                     || f1.CType.GetType() != f2.CType.GetType()
-                   )
+                )
                 {
                     return setupNotEqual();
                 }
@@ -108,7 +109,6 @@ class DeepCompareTypeDefine : ITypeFuncVisitor<TType, Dictionary<DefTypeBase, bo
                     return setupNotEqual();
                 }
             }
-
 
             var parentType = (DefBean)a.ParentDefType;
             if (parentType != null && !Compare(parentType, (DefBean)b.ParentDefType, ctx, inWalk))
@@ -194,11 +194,11 @@ class DeepCompareTypeDefine : ITypeFuncVisitor<TType, Dictionary<DefTypeBase, bo
             return v;
         }
 
-
-        var same = a.FullName == b.FullName
-                   && a.IsFlags == b.IsFlags
-                   && a.IsUniqueItemId == b.IsUniqueItemId
-                   && IsEnumItemEquals(a.Items, b.Items);
+        var same =
+            a.FullName == b.FullName
+            && a.IsFlags == b.IsFlags
+            && a.IsUniqueItemId == b.IsUniqueItemId
+            && IsEnumItemEquals(a.Items, b.Items);
         y.Add(a, same);
         return same;
     }

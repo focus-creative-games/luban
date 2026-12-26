@@ -20,9 +20,9 @@
 
 using Luban.DataLoader.Builtin.Lite;
 using Luban.DataLoader.Builtin.Utils;
-using Luban.Diagnostics;
 using Luban.Datas;
 using Luban.Defs;
+using Luban.Diagnostics;
 using Luban.Types;
 using Luban.TypeVisitors;
 using Luban.Utils;
@@ -46,7 +46,6 @@ class LiteStreamDataCreator : ITypeFuncVisitor<LiteStream, DType>
 
     public DType Accept(TBool type, LiteStream x)
     {
-
         string d = x.ReadData();
         if (CheckNull(type.IsNullable, d))
         {
@@ -237,7 +236,6 @@ class LiteStreamDataCreator : ITypeFuncVisitor<LiteStream, DType>
             var fields = CreateBeanFields(implType, x);
             x.ReadStructOrCollectionEnd();
             return new DBean(type, implType, fields);
-
         }
         else
         {

@@ -27,10 +27,7 @@ public class OutputSaverManager
 {
     public static OutputSaverManager Ins => PipelineScope.Current.OutputSavers;
 
-    public void Init()
-    {
-
-    }
+    public void Init() { }
 
     public IOutputSaver GetOutputSaver(string name)
     {

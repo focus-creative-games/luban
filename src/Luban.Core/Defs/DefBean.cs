@@ -71,10 +71,10 @@ public class DefBean : DefTypeBase
 
     public bool IsValueType { get; }
 
-
     private List<DefField> _hierarchyExportFields;
 
-    public List<DefField> HierarchyExportFields => _hierarchyExportFields ??= HierarchyFields.Where(f => f.NeedExport()).ToList();
+    public List<DefField> HierarchyExportFields =>
+        _hierarchyExportFields ??= HierarchyFields.Where(f => f.NeedExport()).ToList();
 
     private List<DefField> _exportFields;
 
@@ -95,7 +95,12 @@ public class DefBean : DefTypeBase
 
     public bool IsDefineEquals(DefBean b)
     {
-        return DeepCompareTypeDefine.Ins.Compare(this, b, new Dictionary<DefTypeBase, bool>(), new HashSet<DefTypeBase>());
+        return DeepCompareTypeDefine.Ins.Compare(
+            this,
+            b,
+            new Dictionary<DefTypeBase, bool>(),
+            new HashSet<DefTypeBase>()
+        );
     }
 
     public DefBean(RawBean b)

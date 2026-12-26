@@ -18,8 +18,8 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Diagnostics;
 using System.Xml.Linq;
+using Luban.Diagnostics;
 
 namespace Luban.Utils;
 

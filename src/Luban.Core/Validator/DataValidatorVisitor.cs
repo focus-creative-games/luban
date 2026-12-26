@@ -48,24 +48,44 @@ public class DataValidatorVisitor : TypeActionVisitorAdaptor<DType>
             CurrentValidateRecord = record;
             IsUnchecked = DataUtil.IsUnchecked(record);
             PipelineScope.Current.Validation.RecordValidated(IsUnchecked);
-            _path.Clear(); _fields.Clear();
+            _path.Clear();
+            _fields.Clear();
             _path.Push(table.FullName);
-            if (table.IsMapTable) _path.Push(record.Data.Fields[table.IndexFieldIdIndex]);
+            if (table.IsMapTable)
+            {
+                _path.Push(record.Data.Fields[table.IndexFieldIdIndex]);
+            }
+
             Visit(table.ValueTType, record.Data);
         }
     }
 
     private void Visit(TType type, DType data)
     {
-        foreach (var validator in type.Validators) Ctx.Run(validator, type, data);
-        if (data != null) type.Apply(this, data);
+        foreach (var validator in type.Validators)
+        {
+            Ctx.Run(validator, type, data);
+        }
+
+        if (data != null)
+        {
+            type.Apply(this, data);
+        }
     }
 
     private void At(object path, string field, Action visit)
     {
-        _path.Push(path); _fields.Add(field);
-        try { visit(); }
-        finally { _path.Pop(); _fields.RemoveAt(_fields.Count - 1); }
+        _path.Push(path);
+        _fields.Add(field);
+        try
+        {
+            visit();
+        }
+        finally
+        {
+            _path.Pop();
+            _fields.RemoveAt(_fields.Count - 1);
+        }
     }
 
     public override void Accept(TBean type, DType data)
@@ -74,7 +94,8 @@ public class DataValidatorVisitor : TypeActionVisitorAdaptor<DType>
         var fields = ((DefBean)type.DefBean.Assembly.GetDefType(bean.ImplType.FullName)).HierarchyFields;
         for (var i = 0; i < bean.Fields.Count; i++)
         {
-            var field = fields[i]; var value = bean.Fields[i];
+            var field = fields[i];
+            var value = bean.Fields[i];
             At(field.Name, "." + field.Name, () => Visit(field.CType, value));
         }
     }
@@ -89,8 +110,11 @@ public class DataValidatorVisitor : TypeActionVisitorAdaptor<DType>
     }
 
     public override void Accept(TArray type, DType data) => List(type.ElementType, ((DArray)data).Datas);
+
     public override void Accept(TList type, DType data) => List(type.ElementType, ((DList)data).Datas);
+
     public override void Accept(TSet type, DType data) => List(type.ElementType, ((DSet)data).Datas);
+
     public override void Accept(TMap type, DType data)
     {
         foreach (var entry in ((DMap)data).DataMap)

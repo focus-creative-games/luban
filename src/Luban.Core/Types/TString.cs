@@ -31,9 +31,8 @@ public class TString : TType
 
     public override string TypeName => "string";
 
-    private TString(bool isNullable, Dictionary<string, string> tags) : base(isNullable, tags)
-    {
-    }
+    private TString(bool isNullable, Dictionary<string, string> tags)
+        : base(isNullable, tags) { }
 
     public override bool TryParseFrom(string s)
     {
@@ -59,7 +58,6 @@ public class TString : TType
     {
         return visitor.Accept(this, x);
     }
-
 
     public override TR Apply<T1, T2, TR>(ITypeFuncVisitor<T1, T2, TR> visitor, T1 x, T2 y)
     {

@@ -36,7 +36,6 @@ public class DList : DType
         this.Datas = datas;
     }
 
-
     public override bool Equals(object obj)
     {
         return obj is DList d && DataUtil.IsCollectionEqual(Datas, d.Datas);

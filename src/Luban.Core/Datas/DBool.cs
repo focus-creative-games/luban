@@ -25,7 +25,6 @@ namespace Luban.Datas;
 
 public class DBool : DType<bool>
 {
-
     private static readonly DBool s_false = new(false);
     private static readonly DBool s_true = new(true);
 
@@ -36,9 +35,8 @@ public class DBool : DType<bool>
 
     public override string TypeName => "bool";
 
-    private DBool(bool x) : base(x)
-    {
-    }
+    private DBool(bool x)
+        : base(x) { }
 
     public override void Apply<T>(IDataActionVisitor<T> visitor, T x)
     {

@@ -264,7 +264,6 @@ public abstract class DecoratorFuncVisitor<T1, T2, TR> : ITypeFuncVisitor<T1, T2
 
 public abstract class DecoratorFuncVisitor<T1, T2, T3, TR> : ITypeFuncVisitor<T1, T2, T3, TR>
 {
-
     public abstract TR DoAccept(TType tpye, T1 x, T2 y, T3 z);
 
     public virtual TR Accept(TBool type, T1 x, T2 y, T3 z)
@@ -341,12 +340,10 @@ public abstract class DecoratorFuncVisitor<T1, T2, T3, TR> : ITypeFuncVisitor<T1
     {
         return DoAccept(type, x, y, z);
     }
-
 }
 
 public abstract class DecoratorFuncVisitor<T1, T2, T3, T4, TR> : ITypeFuncVisitor<T1, T2, T3, T4, TR>
 {
-
     public abstract TR DoAccept(TType tpye, T1 a, T2 b, T3 c, T4 d);
 
     public virtual TR Accept(TBool type, T1 a, T2 b, T3 c, T4 d)
@@ -423,5 +420,4 @@ public abstract class DecoratorFuncVisitor<T1, T2, T3, T4, TR> : ITypeFuncVisito
     {
         return DoAccept(type, a, b, c, d);
     }
-
 }

@@ -18,12 +18,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-using Luban.Diagnostics;
+using System.Reflection;
 using Luban.CodeFormat.CodeStyles;
 using Luban.CustomBehaviour;
+using Luban.Diagnostics;
 using Luban.Pipeline;
 using NLog;
-using System.Reflection;
 
 namespace Luban.CodeFormat;
 
@@ -32,7 +32,6 @@ public class CodeFormatManager
     private static readonly ILogger s_logger = LogManager.GetCurrentClassLogger();
 
     public static CodeFormatManager Ins => PipelineScope.Current.CodeFormat;
-
 
     public ICodeStyle NoneCodeStyle { get; private set; }
 
@@ -52,26 +51,50 @@ public class CodeFormatManager
 
     public ICodeStyle DartDefaultCodeStyle { get; private set; }
 
-    public void Init()
-    {
-    }
+    public void Init() { }
 
     public void PostInit()
     {
         NoneCodeStyle = RegisterCodeStyle("none", "none", "none", "none", "none", "none", "none");
-        CsharpDefaultCodeStyle = RegisterCodeStyle("csharp-default", "pascal", "pascal", "pascal", "pascal", "camel", "none");
+        CsharpDefaultCodeStyle = RegisterCodeStyle(
+            "csharp-default",
+            "pascal",
+            "pascal",
+            "pascal",
+            "pascal",
+            "camel",
+            "none"
+        );
         JavaDefaultCodeStyle = RegisterCodeStyle("java-default", "pascal", "pascal", "camel", "camel", "camel", "none");
         GoDefaultCodeStyle = RegisterCodeStyle("go-default", "snake", "pascal", "camel", "camel", "pascal", "none");
         LuaDefaultCodeStyle = RegisterCodeStyle("lua-default", "snake", "pascal", "camel", "camel", "snake", "none");
-        TypescriptDefaultCodeStyle = RegisterCodeStyle("typescript-default", "pascal", "pascal", "camel", "camel", "camel", "none");
+        TypescriptDefaultCodeStyle = RegisterCodeStyle(
+            "typescript-default",
+            "pascal",
+            "pascal",
+            "camel",
+            "camel",
+            "camel",
+            "none"
+        );
         CppDefaultCodeStyle = RegisterCodeStyle("cpp-default", "snake", "pascal", "pascal", "pascal", "camel", "none");
-        PythonDefaultCodeStyle = RegisterCodeStyle("python-default", "snake", "pascal", "snake", "snake", "snake", "none");
+        PythonDefaultCodeStyle = RegisterCodeStyle(
+            "python-default",
+            "snake",
+            "pascal",
+            "snake",
+            "snake",
+            "snake",
+            "none"
+        );
         DartDefaultCodeStyle = RegisterCodeStyle("dart-default", "pascal", "pascal", "camel", "camel", "camel", "none");
     }
 
     public INamingConventionFormatter CreateFormatter(string formatterName)
     {
-        return CustomBehaviourManager.Ins.CreateBehaviour<INamingConventionFormatter, NamingConventionAttribute>(formatterName);
+        return CustomBehaviourManager.Ins.CreateBehaviour<INamingConventionFormatter, NamingConventionAttribute>(
+            formatterName
+        );
     }
 
     public ICodeStyle GetCodeStyle(string codeStyleName)
@@ -84,11 +107,24 @@ public class CodeFormatManager
         CustomBehaviourManager.Ins.RegisterBehaviour(typeof(CodeStyleAttribute), name, 0, () => codeStyle);
     }
 
-    public ICodeStyle RegisterCodeStyle(string name, string namespaceNamingConvention, string typeNamingConvention,
-        string methodNamingConvention, string propertyNamingConvention, string fieldNamingConvention, string enumNamingConvention)
+    public ICodeStyle RegisterCodeStyle(
+        string name,
+        string namespaceNamingConvention,
+        string typeNamingConvention,
+        string methodNamingConvention,
+        string propertyNamingConvention,
+        string fieldNamingConvention,
+        string enumNamingConvention
+    )
     {
-        var codeStyle = new ConfigurableCodeStyle(namespaceNamingConvention, typeNamingConvention,
-            methodNamingConvention, propertyNamingConvention, fieldNamingConvention, enumNamingConvention);
+        var codeStyle = new ConfigurableCodeStyle(
+            namespaceNamingConvention,
+            typeNamingConvention,
+            methodNamingConvention,
+            propertyNamingConvention,
+            fieldNamingConvention,
+            enumNamingConvention
+        );
         RegisterCodeStyle(name, codeStyle);
         return codeStyle;
     }
@@ -101,7 +137,11 @@ public class CodeFormatManager
             {
                 if (!typeof(ICodeStyle).IsAssignableFrom(type))
                 {
-                    throw new LubanException("error.codegen.code_style_interface", type.FullName, typeof(ICodeStyle).FullName);
+                    throw new LubanException(
+                        "error.codegen.code_style_interface",
+                        type.FullName,
+                        typeof(ICodeStyle).FullName
+                    );
                 }
                 var codeStyle = (ICodeStyle)Activator.CreateInstance(type);
                 RegisterCodeStyle(attr.Name, codeStyle);
