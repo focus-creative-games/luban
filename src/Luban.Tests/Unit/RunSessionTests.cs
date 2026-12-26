@@ -90,6 +90,28 @@ public class RunSessionTests
     }
 
     [Fact]
+    public void ReportsDoNotShareLiveCountersOrDiagnosticLocations()
+    {
+        var validation = new ValidationSession(new EnvManager(new()));
+        validation.Scope.LoadedTables.AddRange(["Z", "A"]);
+        var item = new DiagnosticItem
+        {
+            Source = new() { File = "original" },
+            Args = ["first"],
+        };
+        validation.Add(item);
+        item.Source.File = "changed";
+        var report = validation.Report();
+        validation.RecordValidated(false);
+        Assert.Equal(0, report.Validation.Scope.ValidatedRecords);
+        Assert.Equal(["A", "Z"], report.Validation.Scope.LoadedTables);
+        Assert.Equal(["Z", "A"], validation.Scope.LoadedTables);
+        Assert.Equal("original", report.Errors.Single().Source.File);
+        report.Errors.Single().Args.Clear();
+        Assert.Single(validation.Report().Errors.Single().Args);
+    }
+
+    [Fact]
     public void OptionsAreCopiedAtTheExecutionBoundary()
     {
         var values = new Dictionary<string, string> { ["value"] = "original" };

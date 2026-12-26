@@ -9,6 +9,8 @@ namespace Luban.Diagnostics;
 
 public sealed class DiagnosticSource
 {
+    internal DiagnosticSource Snapshot() => (DiagnosticSource)MemberwiseClone();
+
     public string File { get; set; }
     public string Sheet { get; set; }
     public string Cell { get; set; }
@@ -35,6 +37,19 @@ public sealed class ValidationCheck
 
 public sealed class ValidationScope
 {
+    internal ValidationScope Snapshot()
+    {
+        var copy = (ValidationScope)MemberwiseClone();
+        copy.Groups = Groups.ToList();
+        copy.RequestedTables = RequestedTables.ToList();
+        copy.LoadedTables = LoadedTables.OrderBy(name => name, StringComparer.Ordinal).ToList();
+        copy.ExportedTables = ExportedTables.ToList();
+        copy.Variants = new(Variants, Variants.Comparer);
+        copy.IncludeTags = IncludeTags.ToList();
+        copy.ExcludeTags = ExcludeTags.ToList();
+        return copy;
+    }
+
     public string Config { get; set; }
     public string ToolVersion { get; set; }
     public string Target { get; set; }
@@ -374,7 +389,7 @@ public sealed class ValidationSession
                     check.Status = "failed";
                 }
             }
-            _diagnostics.Add(item);
+            _diagnostics.Add(item.Snapshot());
             // Keep the same first N diagnostics under deterministic ordering, regardless of thread scheduling.
             _diagnostics.Sort(CompareDiagnostics);
             if (_diagnostics.Count > _limit)
@@ -479,7 +494,7 @@ public sealed class ValidationSession
             {
                 Ok = !HasFailures && !RequirementsFailed,
                 ExitCode = exitCode,
-                Errors = _diagnostics.ToList(),
+                Errors = _diagnostics.Select(item => item.Snapshot()).ToList(),
             };
             report.Validation = new ValidationReport
             {
@@ -504,12 +519,11 @@ public sealed class ValidationSession
                         Unit = c.Unit,
                     })
                     .ToList(),
-                Scope = Scope,
+                Scope = Scope.Snapshot(),
                 MaxDiagnostics = _limit,
                 TotalDiagnostics = _total,
                 OmittedDiagnostics = _total - _diagnostics.Count,
             };
-            Scope.LoadedTables.Sort(StringComparer.Ordinal);
             return report;
         }
     }

@@ -198,6 +198,15 @@ public sealed class DiagnosticReport
 
 public sealed class DiagnosticItem
 {
+    internal DiagnosticItem Snapshot()
+    {
+        var copy = (DiagnosticItem)MemberwiseClone();
+        copy.Args = Args?.ToList();
+        copy.Source = Source?.Snapshot();
+        copy.RelatedLocations = RelatedLocations?.Select(location => location?.Snapshot()).ToList();
+        return copy;
+    }
+
     public string Severity { get; set; } = "error";
     public string Rule { get; set; }
     public string Table { get; set; }
