@@ -82,6 +82,9 @@ public class TemplateManager
         if (addFirst)
         {
             _templateSearchPaths.Insert(0, templateSearchPath);
+            // A higher-priority directory can shadow both parsed templates and cached source.
+            _templateStrings.Clear();
+            _templates.Clear();
         }
         else
         {

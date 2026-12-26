@@ -138,12 +138,53 @@ public class RunSessionTests
     }
 
     [Fact]
+    public void InspectionCapturesScopeAndProtectsSharedJsonDefaults()
+    {
+        InspectionTestSupport.WithData("validators/range/pass", (session, data, args, snapshot) =>
+        {
+            long count = snapshot.Scope.ValidatedRecords;
+            session.Validation.RecordValidated(false);
+            Assert.Equal(count, snapshot.Scope.ValidatedRecords);
+            Assert.True(DataInspection.JsonOptions.IsReadOnly);
+            Assert.False(new JsonSerializerOptions(DataInspection.JsonOptions).IsReadOnly);
+        });
+    }
+
+    [Fact]
+    public void StringCacheAppliesOnlyToTheRequestedRead()
+    {
+        var buffer = new Serialization.ByteBuf();
+        buffer.WriteString("first");
+        buffer.WriteString("second");
+        Assert.Equal("cached", buffer.ReadString(bytes => "cached"));
+        Assert.Equal("second", buffer.ReadString());
+    }
+
+    [Fact]
+    public void ChildTemplateOverrideInvalidatesOnlyItsOwnCachedSourceAndSyntax()
+    {
+        using var workspace = new TempWorkspace();
+        var parent = RunSession.Create(new(), false);
+        var overrides = Directory.CreateDirectory(Path.Combine(workspace.Root, "override"));
+        File.WriteAllText(Path.Combine(workspace.Root, "probe.sbn"), "base");
+        File.WriteAllText(Path.Combine(overrides.FullName, "probe.sbn"), "child");
+        parent.Templates.AddTemplateSearchPath(workspace.Root, addFirst: true);
+        Assert.Equal("base", parent.Templates.GetTemplate("probe").Render());
+        var child = parent.CreateChild();
+        child.Templates.AddTemplateSearchPath(overrides.FullName, addFirst: true);
+        Assert.Equal("child", child.Templates.GetTemplateString("probe"));
+        Assert.Equal("child", child.Templates.GetTemplate("probe").Render());
+        Assert.Equal("base", parent.Templates.GetTemplate("probe").Render());
+    }
+
+    [Fact]
     public void OptionsAreCopiedAtTheExecutionBoundary()
     {
-        var values = new Dictionary<string, string> { ["value"] = "original" };
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["value"] = "original" };
         var options = new EnvManager(values);
         values["value"] = "changed";
         Assert.Equal("original", options.GetOptionRaw("value"));
+        Assert.Equal("original", options.SnapshotOptions()["VALUE"]);
         options.SnapshotOptions()["value"] = "other";
         Assert.Equal("original", options.GetOptionRaw("value"));
     }

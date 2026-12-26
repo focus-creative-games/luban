@@ -1090,10 +1090,9 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
         }
     }
 
-    // byte[], [start, end)
-    public static Func<ReadOnlyMemory<byte>, string> StringCacheFinder { get; set; }
+    public string ReadString() => ReadString(null);
 
-    public string ReadString()
+    public string ReadString(Func<ReadOnlyMemory<byte>, string> stringCacheFinder)
     {
         var n = ReadSize();
         if (n > 0)
@@ -1101,14 +1100,13 @@ public sealed class ByteBuf : ICloneable, IEquatable<ByteBuf>
             EnsureRead(n);
             string s;
 
-            if (StringCacheFinder == null)
+            if (stringCacheFinder == null)
             {
                 s = Encoding.UTF8.GetString(Bytes, ReaderIndex, n);
             }
             else
             {
-                // 只缓存比较小的字符串
-                s = StringCacheFinder(new ReadOnlyMemory<byte>(Bytes, ReaderIndex, n));
+                s = stringCacheFinder(new ReadOnlyMemory<byte>(Bytes, ReaderIndex, n));
             }
             ReaderIndex += n;
             return s;

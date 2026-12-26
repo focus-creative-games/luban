@@ -22,5 +22,5 @@ namespace Luban.DataLoader.Builtin.DataVisitors;
 
 class UnityAssetDataCreator : YamlDataCreator
 {
-    public static new UnityAssetDataCreator Ins = new();
+    public static new UnityAssetDataCreator Ins { get; } = new();
 }

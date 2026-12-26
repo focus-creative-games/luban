@@ -43,7 +43,7 @@ public class ThreadLocalTemporalByteBufPool
     [ThreadStatic]
     private static ByteBuf s_fastBuf;
 
-    public static int MaxPoolCacheNum { get; set; } = 100;
+    public const int MaxPoolCacheNum = 100;
 
     private static ByteBufPool Pool => s_pool ??= new ByteBufPool(MaxPoolCacheNum);
 

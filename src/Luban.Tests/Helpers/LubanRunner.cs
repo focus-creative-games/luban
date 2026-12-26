@@ -31,8 +31,16 @@ public sealed class LubanRunResult
 
 public static class LubanRunner
 {
-    private static bool s_nlogConfigured;
-    private static readonly object s_lock = new();
+    static LubanRunner()
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        LogManager
+            .Setup()
+            .LoadConfiguration(builder =>
+            {
+                builder.ForLogger().FilterMinLevel(LogLevel.Warn).WriteToConsole();
+            });
+    }
 
     public static LubanRunResult Run(
         string confPath,
@@ -49,9 +57,6 @@ public static class LubanRunner
         bool throwOnError = true
     )
     {
-        EnsureLogging();
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
         confPath = Path.GetFullPath(confPath);
         if (!File.Exists(confPath))
         {
@@ -176,24 +181,5 @@ public static class LubanRunner
             extraOptions,
             throwOnError
         );
-    }
-
-    private static void EnsureLogging()
-    {
-        lock (s_lock)
-        {
-            if (s_nlogConfigured)
-            {
-                return;
-            }
-
-            LogManager
-                .Setup()
-                .LoadConfiguration(builder =>
-                {
-                    builder.ForLogger().FilterMinLevel(LogLevel.Warn).WriteToConsole();
-                });
-            s_nlogConfigured = true;
-        }
     }
 }

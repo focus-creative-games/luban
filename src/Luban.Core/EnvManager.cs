@@ -29,10 +29,10 @@ public class EnvManager
 
     public EnvManager(Dictionary<string, string> options)
     {
-        _options = new Dictionary<string, string>(options ?? new());
+        _options = options == null ? new() : new(options, options.Comparer);
     }
 
-    public Dictionary<string, string> SnapshotOptions() => new(_options);
+    public Dictionary<string, string> SnapshotOptions() => new(_options, _options.Comparer);
 
     public bool HasOptionRaw(string optionName)
     {

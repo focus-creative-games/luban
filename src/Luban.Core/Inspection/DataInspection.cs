@@ -76,12 +76,17 @@ public static class DataInspection
         WriteIndented = true,
     };
 
+    static DataInspection()
+    {
+        JsonOptions.MakeReadOnly(populateMissingResolver: true);
+    }
+
     public static InspectionSnapshot Capture(GenerationContext ctx, ValidationScope scope = null)
     {
         var snapshot = new InspectionSnapshot
         {
             Schema = SchemaJsonExporter.Build(ctx, true),
-            Scope = scope,
+            Scope = scope?.Snapshot(),
             Tables = ctx
                 .Tables.OrderBy(t => t.FullName, StringComparer.Ordinal)
                 .Select(t => new InspectionTable

@@ -125,7 +125,7 @@ internal static class Program
         public bool Verbose { get; set; }
     }
 
-    private static ILogger s_logger;
+    private static readonly ILogger s_logger = LogManager.GetCurrentClassLogger();
 
     private static void Main(string[] args)
     {
@@ -460,7 +460,6 @@ internal static class Program
         ThreadPool.SetMaxThreads(Math.Max(16, processorCount * 2), 2);
 
         NLog.LogManager.Setup().LoadConfigurationFromFile(opts.LogConfig);
-        s_logger = LogManager.GetCurrentClassLogger();
         PrintCopyRight();
     }
 

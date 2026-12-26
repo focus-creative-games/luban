@@ -79,7 +79,14 @@ public class Title
         }
     }
 
-    private static HashSet<string> s_validTags = new() { "sep", "non_empty", "multi_rows", "default", "format" };
+    private static readonly HashSet<string> s_validTags = new()
+    {
+        "sep",
+        "non_empty",
+        "multi_rows",
+        "default",
+        "format",
+    };
 
     public void Init()
     {

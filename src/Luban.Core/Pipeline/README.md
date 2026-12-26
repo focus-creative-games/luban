@@ -64,8 +64,11 @@ Custom pipelines can accept `RunSession` in their constructor. Embedded callers 
 replace scope entry/static manager access with the supplied session's factory methods.
 
 Run `python tests/scripts/check-runtime-dependencies.py` to reject ambient APIs and
-thread-local execution state. Allocation-only byte-buffer pools and third-party runtime
-support sources are excluded. Logging setup remains host-owned. Pass `messages: new MessageCatalog("zh")` to
+thread-local execution state. Only the two allocation-only thread-local buffers and third-party runtime
+support sources are exempt. Use `buffer.ReadString(cacheFinder)` for per-read string caching.
+The shared buffer pool limit is constant. Copy `DataInspection.JsonOptions` before customization.
+
+Logging setup remains host-owned. Pass `messages: new MessageCatalog("zh")` to
 `RunSession.Create` to select a language. Children inherit the immutable catalog. Standalone
 exceptions use English. Render their keys and arguments through `session.Validation.Report(error)`
 for localized diagnostics. Loader, bean schema loader and text editor constructors may request
