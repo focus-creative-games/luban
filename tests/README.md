@@ -58,5 +58,5 @@ python tests/scripts/check-runtime-dependencies.py
 
 This check forbids ambient session/manager accessors and thread-local business state.
 RunSession tests exercise independent concurrent runs, per-target type mappers across
-awaits, constructor-injected plugins, captured date time zones, immutable record positions
+awaits, fixed assembly discovery, constructor-injected behaviours, captured date time zones, immutable record positions
 and parallel previews that leave baseline data, overlays and validation reports intact.

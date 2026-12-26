@@ -5,6 +5,7 @@ Build src/Luban.sln first. Uses only the Python standard library and temporary i
 import argparse
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 
@@ -105,6 +106,16 @@ def main():
     agent, luban = dll("Luban.Agent", args.configuration), dll("Luban", args.configuration)
     discovery(agent)
     with tempfile.TemporaryDirectory(prefix="luban-agent-") as temporary:
+        # Run both hosts with an unrelated DLL beside the executable. Directory scanning
+        # would attempt to load this invalid assembly before processing any configuration.
+        def isolated_host(path):
+            host = Path(path)
+            folder = Path(temporary) / host.stem
+            shutil.copytree(host.parent, folder)
+            (folder / "Luban.Unlisted.dll").write_bytes(b"not a managed assembly")
+            return str(folder / host.name)
+
+        agent, luban = isolated_host(agent), isolated_host(luban)
         root = Path(temporary) / "项目 配置"
         (root / "Defines").mkdir(parents=True)
         (root / "Data").mkdir()
