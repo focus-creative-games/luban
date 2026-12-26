@@ -33,6 +33,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Luban.Core\Luban.Core.csproj" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
     <PackageReference Include="ModelContextProtocol" Version="2.4.1" />
   </ItemGroup>

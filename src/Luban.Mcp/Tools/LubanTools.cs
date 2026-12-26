@@ -24,6 +24,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ModelContextProtocol.Server;
+using Luban.Inspection;
+using Luban.Schema;
 
 namespace Luban.Mcp;
 
@@ -39,62 +41,116 @@ public static class LubanTools
     [McpServerTool, Description("List Luban tables via Luban.Agent. Prefers LUBAN_AGENT_DLL.")]
     public static async Task<string> ListTables(
         [Description("Absolute path to luban.conf")] string conf,
-        [Description("Export target name, e.g. client/server/all")] string target = "all",
+        [Description("Export target; defaults to the selected profile, otherwise all")] string? target = null,
         [Description("Optional path to Luban.Agent.dll")] string? agentDll = null,
+        RunProfile? options = null,
+        string? profile = null,
         CancellationToken cancellationToken = default)
     {
-        return await RunAgentAsync(
-            ["list-tables", "--conf", conf, "-t", target],
-            agentDll,
-            cancellationToken);
+        return await RunInspectionAsync(new() { Mode = "list-tables", Conf = conf, Profile = profile,
+            Options = Options(target, options, profile) }, agentDll, cancellationToken);
     }
 
     [McpServerTool, Description("Get compiled Luban schema JSON via Luban.Agent (optional name filter).")]
     public static async Task<string> GetSchema(
         [Description("Absolute path to luban.conf")] string conf,
-        [Description("Export target name")] string target = "all",
+        [Description("Export target; defaults to profile or all")] string? target = null,
         [Description("Optional filter: fullName contains this string")] string? nameFilter = null,
         [Description("Optional path to Luban.Agent.dll")] string? agentDll = null,
+        RunProfile? options = null,
+        string? profile = null,
         CancellationToken cancellationToken = default)
     {
-        var args = new List<string> { "schema", "--conf", conf, "-t", target };
-        if (!string.IsNullOrWhiteSpace(nameFilter))
-        {
-            args.Add("--name");
-            args.Add(nameFilter);
-        }
-        return await RunAgentAsync(args, agentDll, cancellationToken);
+        return await RunInspectionAsync(new() { Mode = "schema", Conf = conf, Profile = profile, Name = nameFilter,
+            Options = Options(target, options, profile) }, agentDll, cancellationToken);
     }
 
     [McpServerTool, Description("Describe a table/bean/enum by name via Luban.Agent.")]
     public static async Task<string> Describe(
         [Description("Absolute path to luban.conf")] string conf,
         [Description("Table/bean/enum name or fullName substring")] string name,
-        [Description("Export target name")] string target = "all",
+        [Description("Export target; defaults to profile or all")] string? target = null,
         [Description("Optional path to Luban.Agent.dll")] string? agentDll = null,
+        RunProfile? options = null,
+        string? profile = null,
         CancellationToken cancellationToken = default)
     {
-        return await RunAgentAsync(
-            ["describe", "--conf", conf, "-t", target, "--name", name],
-            agentDll,
-            cancellationToken);
+        return await RunInspectionAsync(new() { Mode = "describe", Conf = conf, Name = name, Profile = profile,
+            Options = Options(target, options, profile) }, agentDll, cancellationToken);
     }
 
     [McpServerTool, Description("Validate Luban config/data via Luban.Agent (no file output).")]
     public static async Task<string> Validate(
         [Description("Absolute path to luban.conf")] string conf,
-        [Description("Export target name")] string target = "all",
-        [Description("Extra CLI args, space-separated, e.g. -x pathValidator.rootDir=...")] string? extraArgs = null,
+        [Description("Export target; defaults to profile or all")] string? target = null,
+        [Description("Legacy CLI arguments; prefer structured options. Cannot be combined with options/profile.")] string? extraArgs = null,
         [Description("Optional path to Luban.Agent.dll")] string? agentDll = null,
+        [Description("Structured variants, tag filters, xargs, requiredChecks and maxDiagnostics")] RunProfile? options = null,
+        string? profile = null,
         CancellationToken cancellationToken = default)
     {
-        var args = new List<string> { "validate", "--conf", conf, "-t", target };
-        if (!string.IsNullOrWhiteSpace(extraArgs))
-        {
-            args.AddRange(SplitArgs(extraArgs));
-        }
+        if (string.IsNullOrWhiteSpace(extraArgs))
+            return await RunInspectionAsync(new() { Mode = "validate", Conf = conf, Profile = profile,
+                Options = Options(target, options, profile) }, agentDll, cancellationToken);
+        if (options != null || profile != null) throw new ArgumentException("extraArgs cannot be combined with options/profile");
+        var args = new List<string> { "validate", "--conf", conf, "-t", target ?? "all" };
+        args.AddRange(SplitArgs(extraArgs));
         return await RunAgentAsync(args, agentDll, cancellationToken);
     }
+
+    [McpServerTool, Description("Query parsed records by table, typed key, JSON Pointer filters and projection. Read-only; page limit 1..1000.")]
+    public static Task<string> QueryData(string conf, DataQuery query, RunProfile? options = null, string? profile = null,
+        string? agentDll = null, CancellationToken cancellationToken = default) =>
+        RunInspectionAsync(new() { Mode = "query", Conf = conf, Query = query, Profile = profile, Options = Options(null, options, profile) }, agentDll, cancellationToken);
+
+    [McpServerTool, Description("Locate parsed records/fields in input files, JSON paths or Excel cells. Fields use JSON Pointers. Read-only.")]
+    public static Task<string> LocateSource(string conf, DataQuery query, RunProfile? options = null, string? profile = null,
+        string? agentDll = null, CancellationToken cancellationToken = default) =>
+        RunInspectionAsync(new() { Mode = "locate", Conf = conf, Query = query, Profile = profile, Options = Options(null, options, profile) }, agentDll, cancellationToken);
+
+    [McpServerTool, Description("List named execution profiles from luban.conf. Does not load data.")]
+    public static Task<string> ListProfiles(string conf, string? agentDll = null, CancellationToken cancellationToken = default) =>
+        RunInspectionAsync(new() { Mode = "profiles", Conf = conf }, agentDll, cancellationToken);
+
+    [McpServerTool, Description("Capture a complete parsed-data snapshot with schema, sources and declared reference edges; no file writes.")]
+    public static Task<string> CreateSnapshot(string conf, RunProfile? options = null, string? profile = null,
+        string? agentDll = null, CancellationToken cancellationToken = default) =>
+        RunInspectionAsync(new() { Mode = "snapshot", Conf = conf, Profile = profile, Options = Options(null, options, profile) }, agentDll, cancellationToken);
+
+    [McpServerTool, Description("Compare a saved inspection snapshot (raw or AgentResult JSON) with current parsed data and schema. No file writes.")]
+    public static Task<string> SemanticDiff(string conf, string baseline, RunProfile? options = null, string? profile = null,
+        int limit = 1000, string? agentDll = null, CancellationToken cancellationToken = default) =>
+        RunInspectionAsync(new() { Mode = "diff", Conf = conf, Baseline = baseline, Limit = limit,
+            Profile = profile, Options = Options(null, options, profile) }, agentDll, cancellationToken);
+
+    [McpServerTool, Description("Find incoming declared ref dependencies, including nested containers and map keys. Selected identifies the first resolved alternative.")]
+    public static Task<string> FindReferences(string conf, ReferenceQuery? query = null, RunProfile? options = null,
+        string? profile = null, string? agentDll = null, CancellationToken cancellationToken = default) =>
+        RunInspectionAsync(new() { Mode = "references", Conf = conf, Reference = query ?? new(),
+            Profile = profile, Options = Options(null, options, profile) }, agentDll, cancellationToken);
+
+    [McpServerTool, Description("Preview replace/addRecord/removeRecord operations in memory. Reparse types, rebuild indexes and validate all effective tables; return semantic diff and direct reference impacts. Never writes input/output files.")]
+    public static Task<string> PreviewChanges(string conf, List<ProposedChange> changes, RunProfile? options = null,
+        string? profile = null, int limit = 1000, string? agentDll = null, CancellationToken cancellationToken = default) =>
+        RunInspectionAsync(new() { Mode = "preview", Conf = conf, Changes = changes, Limit = limit,
+            Profile = profile, Options = Options(null, options, profile) }, agentDll, cancellationToken);
+
+    [McpServerTool, Description("Generate code/data with structured options and/or a named profile. options.codeTargets/dataTargets/outputCodeDir/outputDataDir replace quoted CLI strings.")]
+    public static Task<string> GenerateConfigured(string conf, RunProfile? options = null, string? profile = null,
+        bool strict = true, string? lubanDll = null, CancellationToken cancellationToken = default)
+    {
+        var args = new List<string> { "--conf", conf, "--optionsJson", JsonSerializer.Serialize(Options(null, options, profile), DataInspection.JsonOptions), "--errorFormat", "json" };
+        if (profile != null) { args.Add("--profile"); args.Add(profile); }
+        if (strict) args.Add("--strict");
+        return RunDotnetDllAsync(ResolveLubanDll(lubanDll), args, "Luban.dll not found. Set LUBAN_DLL.", cancellationToken);
+    }
+
+    private static RunProfile Options(string? target, RunProfile? options, string? profile) =>
+        RunProfileResolver.Overlay(options ?? new(), new RunProfile { Target = target ?? (options?.Target == null && profile == null ? "all" : null) });
+
+    private static Task<string> RunInspectionAsync(InspectionRequest request, string? agentDll, CancellationToken ct) =>
+        RunDotnetDllAsync(ResolveAgentDll(agentDll), ["--requestStdin"], "Luban.Agent.dll not found. Set LUBAN_AGENT_DLL.", ct,
+            JsonSerializer.Serialize(request, DataInspection.JsonOptions));
 
     [McpServerTool, Description("Run main Luban generation (Luban.dll). Prefer --errorFormat json.")]
     public static async Task<string> Generate(
@@ -174,7 +230,7 @@ public static class LubanTools
     private static Task<string> RunAgentAsync(IReadOnlyList<string> args, string? agentDll, CancellationToken ct)
         => RunDotnetDllAsync(ResolveAgentDll(agentDll), args, "Luban.Agent.dll not found. Set env LUBAN_AGENT_DLL.", ct);
 
-    private static async Task<string> RunDotnetDllAsync(string? dll, IReadOnlyList<string> args, string missingMessage, CancellationToken ct)
+    private static async Task<string> RunDotnetDllAsync(string? dll, IReadOnlyList<string> args, string missingMessage, CancellationToken ct, string? stdin = null)
     {
         if (dll == null)
         {
@@ -186,6 +242,7 @@ public static class LubanTools
             FileName = "dotnet",
             RedirectStandardOutput = true,
             RedirectStandardError = true,
+            RedirectStandardInput = stdin != null,
             UseShellExecute = false,
             CreateNoWindow = true,
             StandardOutputEncoding = Encoding.UTF8,
@@ -201,18 +258,37 @@ public static class LubanTools
         proc.Start();
         var stdoutTask = proc.StandardOutput.ReadToEndAsync(ct);
         var stderrTask = proc.StandardError.ReadToEndAsync(ct);
-        await proc.WaitForExitAsync(ct);
+        try
+        {
+            if (stdin != null)
+            {
+                await proc.StandardInput.WriteAsync(stdin.AsMemory(), ct);
+                proc.StandardInput.Close();
+            }
+            await proc.WaitForExitAsync(ct);
+        }
+        catch (OperationCanceledException)
+        {
+            if (!proc.HasExited) proc.Kill(entireProcessTree: true);
+            await proc.WaitForExitAsync(CancellationToken.None);
+            throw;
+        }
         var stdout = await stdoutTask;
         var stderr = await stderrTask;
 
         var reportJson = ExtractLastJsonObject(stdout) ?? ExtractLastJsonObject(stderr);
+        var parsedReport = reportJson != null ? TryParseJson(reportJson) : null;
+        bool reportFailed = parsedReport is JsonElement element && element.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.False;
         return JsonSerializer.Serialize(new
         {
-            ok = proc.ExitCode == 0,
+            ok = proc.ExitCode == 0 && parsedReport != null && !reportFailed,
             exitCode = proc.ExitCode,
-            report = reportJson != null ? TryParseJson(reportJson) : null,
-            stderr,
-            stdout,
+            report = parsedReport,
+            message = parsedReport == null ? "Process did not return a JSON report" : null,
+            stderr = stderr.Length > 16384 ? stderr[..16384] : stderr,
+            stderrTruncated = stderr.Length > 16384,
+            stdout = parsedReport == null ? (stdout.Length > 16384 ? stdout[..16384] : stdout) : null,
+            stdoutTruncated = parsedReport == null && stdout.Length > 16384,
         }, s_json);
     }
 
@@ -280,41 +356,22 @@ public static class LubanTools
 
     private static string? ExtractLastJsonObject(string text)
     {
-        if (string.IsNullOrWhiteSpace(text))
+        var bytes = Encoding.UTF8.GetBytes(text ?? "");
+        string? result = null;
+        for (int i = 0; i < bytes.Length; i++)
         {
-            return null;
-        }
-        int end = text.LastIndexOf('}');
-        if (end < 0)
-        {
-            return null;
-        }
-        int depth = 0;
-        for (int i = end; i >= 0; i--)
-        {
-            if (text[i] == '}')
+            if (bytes[i] != (byte)'{') continue;
+            try
             {
-                depth++;
+                var reader = new Utf8JsonReader(bytes.AsSpan(i), isFinalBlock: true, state: default);
+                using var doc = JsonDocument.ParseValue(ref reader);
+                if (doc.RootElement.TryGetProperty("ok", out _) && doc.RootElement.TryGetProperty("exitCode", out _))
+                    result = Encoding.UTF8.GetString(bytes, i, checked((int)reader.BytesConsumed));
+                i += checked((int)reader.BytesConsumed) - 1;
             }
-            else if (text[i] == '{')
-            {
-                depth--;
-                if (depth == 0)
-                {
-                    var candidate = text[i..(end + 1)];
-                    try
-                    {
-                        using var _ = JsonDocument.Parse(candidate);
-                        return candidate;
-                    }
-                    catch
-                    {
-                        return null;
-                    }
-                }
-            }
+            catch (JsonException) { }
         }
-        return null;
+        return result;
     }
 
     private static object? TryParseJson(string json)

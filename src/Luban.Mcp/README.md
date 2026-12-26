@@ -1,6 +1,7 @@
 # Luban.Mcp
 
-stdio MCP Server for Luban: list/get schema, validate, generate, search docs.
+stdio MCP Server for Luban: inspect parsed data/schema, locate sources, validate,
+compare snapshots, reverse-query references, preview changes, generate and search docs.
 
 ## Build
 
@@ -36,6 +37,70 @@ dotnet build src/Luban.Mcp/Luban.Mcp.csproj -c Release -o <out>/Luban.Mcp
 
 ## Tools
 
-- `ListTables` / `GetSchema` / `Describe` / `Validate` / `Generate` / `SearchDocs`
+| Tool name | Parameters / purpose |
+| --- | --- |
+| `list_tables`, `get_schema`, `describe` | Compiled schema and resolved type trees |
+| `query_data`, `locate_source` | Structured `query`: table, typed key, JSON Pointer filters/projection, pagination |
+| `list_profiles` | Named execution profile summaries |
+| `validate` | Structured `options`: variants, tags, xargs, requiredChecks, maxDiagnostics |
+| `create_snapshot`, `semantic_diff` | Complete parsed snapshot / compare a saved snapshot with current data |
+| `find_references` | Incoming explicit `ref` edges, including alternatives and nested values |
+| `preview_changes` | In-memory typed operations with candidate validation, diff and reference impacts |
+| `generate_configured` | Generate using structured options and/or a named profile |
+| `generate` | Compatibility entry point accepting an argument string |
+| `search_docs` | Search local markdown |
+
+Inspection tools accept `conf`, optional `profile`, optional structured `options`, and
+an optional `agentDll` override. With no profile/target override, the target defaults to
+`all`. A profile's target is preserved unless the caller explicitly supplies another.
+Typed objects/arrays are advertised through `tools/list` JSON schemas. Agent requests
+are sent as UTF-8 JSON on stdin, avoiding shell quoting and command-line length limits.
+
+Example `query_data` arguments:
+
+```json
+{
+  "conf": "/project/luban.conf",
+  "profile": "ci",
+  "options": { "variants": { "default": "en" } },
+  "query": {
+    "table": "TbItem",
+    "filters": [{ "path": "/price", "op": "ge", "value": 100 }],
+    "fields": ["/id", "/name", "/price"],
+    "offset": 0,
+    "limit": 50
+  }
+}
+```
+
+Example `generate_configured` arguments:
+
+```json
+{
+  "conf": "/project/luban.conf",
+  "profile": "client",
+  "options": {
+    "codeTargets": ["cs-bin"],
+    "dataTargets": ["bin"],
+    "outputCodeDir": "Generated/Code",
+    "outputDataDir": "Generated/Data",
+    "requiredChecks": ["type", "index", "ref"]
+  },
+  "strict": true
+}
+```
+
+Structured/profile resource and output paths resolve relative to `luban.conf`.
+Use structured options in `validate` instead of compatibility `extraArgs`; the two
+forms cannot be combined. `generate` remains available for existing integrations.
+
+Tool responses wrap the backend JSON as `report`; `ok` respects both the process exit
+code and `report.ok`. Captured stdout is omitted when it duplicates a parsed report.
+Fallback logs are bounded and expose truncation flags. Cancellation stops the child
+process tree. Query/reference/diff/preview results also disclose their own limits,
+scope, skipped/blocked checks and incomplete analysis.
+
+After building the solution, run `python tests/scripts/agent-smoke.py --mcp` to verify
+tool discovery, structured schemas, UTF-8 requests and actual backend calls.
 
 See documentation: `docs/ai/mcp` in luban-doc.
