@@ -2,7 +2,7 @@ using Luban.Schema;
 
 namespace Luban.Inspection;
 
-/// <summary>Structured process request, transported over stdin by MCP without shell quoting.</summary>
+/// <summary>Structured Agent CLI request, transported over stdin without shell quoting.</summary>
 public sealed class InspectionRequest
 {
     public string Mode { get; set; }
@@ -17,7 +17,5 @@ public sealed class InspectionRequest
     public List<RecordEdit> Edits { get; set; }
     public RecordEditOptions EditOptions { get; set; }
 
-    /// <summary>Internal transport signal; checked before committing, never used as an output path.</summary>
-    public string CancelFile { get; set; }
     public int? Limit { get; set; }
 }

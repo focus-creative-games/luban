@@ -1,15 +1,12 @@
-"""Process-level Agent/CLI checks; add --mcp to exercise the real MCP stdio protocol.
+"""Process-level Agent CLI checks.
 
 Build src/Luban.sln first. Uses only the Python standard library and temporary inputs.
 """
 import argparse
 import json
-import os
 from pathlib import Path
-import queue
 import subprocess
 import tempfile
-import threading
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,47 +46,64 @@ def run_agent(agent, request, expected=0):
     return result
 
 
-class McpClient:
-    def __init__(self, mcp):
-        self.proc = subprocess.Popen(["dotnet", mcp], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                     stderr=subprocess.DEVNULL, text=True, encoding="utf-8", cwd=ROOT)
-        self.lines = queue.Queue()
-        self.reader = threading.Thread(target=lambda: [self.lines.put(line) for line in self.proc.stdout], daemon=True)
-        self.reader.start()
-        self.identifier = 0
-        self.call("initialize", {"protocolVersion": "2025-03-26", "capabilities": {},
-                                 "clientInfo": {"name": "luban-integration", "version": "1"}})
-        self.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+def cli(agent, *arguments, expected=0):
+    proc = subprocess.run(["dotnet", agent, *arguments], capture_output=True, text=True,
+                          encoding="utf-8", cwd=ROOT, timeout=30)
+    assert proc.returncode == expected, (arguments, proc.stdout, proc.stderr)
+    result = json.loads(proc.stdout)
+    assert result["exitCode"] == expected, result
+    return result
 
-    def send(self, value):
-        self.proc.stdin.write(json.dumps(value, ensure_ascii=False) + "\n")
-        self.proc.stdin.flush()
 
-    def call(self, method, params):
-        self.identifier += 1
-        self.send({"jsonrpc": "2.0", "id": self.identifier, "method": method, "params": params})
-        while True:
-            value = json.loads(self.lines.get(timeout=30))
-            if value.get("id") == self.identifier:
-                assert "error" not in value, value
-                return value["result"]
-
-    def tool(self, name, arguments):
-        value = self.call("tools/call", {"name": name, "arguments": arguments})
-        assert not value.get("isError"), value
-        return json.loads(next(c["text"] for c in value["content"] if c["type"] == "text"))
-
-    def close(self):
-        self.proc.kill()
-        self.proc.wait(timeout=10)
+def discovery(agent):
+    # Discovery works in an empty directory and never needs a project/configuration.
+    capabilities = cli(agent, "capabilities")["result"]
+    commands = {c["name"]: c for c in capabilities["commands"]}
+    assert set(capabilities["modes"]) == commands.keys()
+    assert capabilities["commandCatalogVersion"] == 1
+    assert [c["name"] for c in commands.values() if c["writesSource"]] == ["edit"]
+    assert cli(agent, "--help")["command"] == "help"
+    assert cli(agent)["command"] == "help"
+    assert cli(agent, "query", "--help")["result"]["commands"][0]["name"] == "query"
+    combined = cli(agent, "request-schema")["result"]
+    assert len(combined["oneOf"]) == len(commands)
+    output = cli(agent, "response-schema")["result"]
+    assert {"version", "ok", "exitCode", "errors"} <= set(output["required"])
+    assert output["properties"]["exitCode"]["enum"] == [0, 1, 2, 3, 4]
+    for name in commands:
+        help_result = cli(agent, "help", "--name", name)["result"]["commands"]
+        assert len(help_result) == 1 and help_result[0]["name"] == name
+        assert all(option["description"] and "`" not in option["type"] for option in help_result[0]["options"])
+        schema = cli(agent, "request-schema", "--name", name)["result"]
+        assert schema["additionalProperties"] is False
+        assert schema["properties"]["mode"]["const"] == name
+        assert schema["examples"] == [help_result[0]["stdinExample"]]
+        assert ("conf" in schema["required"]) == commands[name]["requiresProject"]
+        assert "cancelFile" not in schema["properties"]
+    query_schema = cli(agent, "request-schema", "--name", "query")["result"]["properties"]["query"]
+    assert query_schema["required"] == ["table"]
+    assert query_schema["properties"]["limit"]["maximum"] == 1000
+    assert query_schema["properties"]["filters"]["items"]["properties"]["op"]["default"] == "eq"
+    edit_schema = cli(agent, "request-schema", "--name", "edit")["result"]
+    assert len(edit_schema["oneOf"]) == 2
+    assert edit_schema["properties"]["edits"]["maxItems"] == 1000
+    assert edit_schema["properties"]["edits"]["items"]["required"] == ["table"]
+    cli(agent, "help", "--name", "not-a-command", expected=3)
+    cli(agent, "request-schema", "--name", "not-a-command", expected=3)
+    cli(agent, "query", "--unknown", expected=3)
+    run_agent(agent, {"mode": "query", "conf": "missing.conf", "edits": []}, expected=3)
+    run_agent(agent, {"mode": "edit", "conf": "missing.conf", "cancelFile": "cancel"}, expected=3)
+    run_agent(agent, {"mode": "help", "name": "query"})
+    run_agent(agent, {"mode": "request-schema", "name": "edit"})
+    print("Agent discovery: command catalog, help aliases, typed schemas and invalid requests passed")
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--configuration", default="Debug")
-    parser.add_argument("--mcp", action="store_true")
     args = parser.parse_args()
     agent, luban = dll("Luban.Agent", args.configuration), dll("Luban", args.configuration)
+    discovery(agent)
     with tempfile.TemporaryDirectory(prefix="luban-agent-") as temporary:
         root = Path(temporary) / "项目 配置"
         (root / "Defines").mkdir(parents=True)
@@ -151,7 +165,7 @@ def main():
         assert report_in(generated.stderr)["ok"]
         assert (root / "Generated Code" / "schema.json").is_file()
         assert (root / "Generated Data" / "tbitem.json").is_file()
-        edits = [{"table": "TbItem", "key": 1, "path": "/name", "value": "CLI edited"}]
+        edits = [{"table": "TbItem", "key": 1, "path": "/name", "value": "CLI 新名 {braces} \"quotes\""}]
         planned = run_agent(agent, {**base, "mode": "edit", "edits": edits, "editOptions": {"dryRun": True}})
         assert not planned["result"]["applied"] and planned["result"]["dryRun"]
         assert item_file.read_text(encoding="utf-8") == original
@@ -159,7 +173,7 @@ def main():
         saved = run_agent(agent, {**base, "mode": "edit", "edits": edits,
             "editOptions": {"expectedFileHashes": {str(item_file): version}}})
         assert saved["result"]["applied"] and saved["result"]["commitState"] == "committed"
-        assert json.loads(item_file.read_text(encoding="utf-8"))[0]["name"] == "CLI edited"
+        assert json.loads(item_file.read_text(encoding="utf-8"))[0]["name"] == "CLI 新名 {braces} \"quotes\""
         edited_bytes = item_file.read_bytes()
         failed = run_agent(agent, {**base, "mode": "edit", "edits": [
             {"table": "TbItem", "key": 1, "path": "/id", "value": 2}]}, expected=1)
@@ -167,39 +181,6 @@ def main():
         print("Agent/CLI: query, source, schema, profiles, validation, diff and preview passed")
         print("Agent edit: guarded dry-run, write-through and invalid-batch refusal passed")
 
-        if args.mcp:
-            client = McpClient(dll("Luban.Mcp", args.configuration))
-            try:
-                tools = client.call("tools/list", {})["tools"]
-                advertised = {t["name"]: t for t in tools}
-                assert {"query_data", "locate_source", "preview_changes", "edit_records", "semantic_diff", "find_references", "generate_configured"} <= advertised.keys()
-                assert advertised["query_data"]["inputSchema"]["properties"]["query"]["type"] == "object"
-                assert not advertised["edit_records"]["annotations"]["readOnlyHint"]
-                assert advertised["edit_records"]["annotations"]["destructiveHint"]
-                common = {**base, "agentDll": agent}
-                result = client.tool("query_data", {**common, "query": query})
-                assert result["ok"] and result["report"]["result"]["total"] == 1
-                assert result["stdout"] is None
-                result = client.tool("preview_changes", {**common, "changes": [
-                    {"table": "TbItem", "key": 1, "path": "/name", "value": "新名 {braces} \\\"quotes\\\""}]})
-                assert result["ok"] and result["report"]["result"]["diff"]["totalChanges"] == 1
-                edits = [{"table": "TbItem", "key": 1, "path": "/name", "value": "MCP 写回"}]
-                result = client.tool("edit_records", {**common, "edits": edits, "editOptions": {"dryRun": True}})
-                assert result["ok"] and not result["report"]["result"]["applied"]
-                version = result["report"]["result"]["files"][0]["beforeHash"]
-                result = client.tool("edit_records", {**common, "edits": edits,
-                    "editOptions": {"expectedFileHashes": {str(item_file): version}}})
-                assert result["ok"] and result["report"]["result"]["applied"]
-                assert json.loads(item_file.read_text(encoding="utf-8"))[0]["name"] == "MCP 写回"
-                result = client.tool("validate", {**common, "options": {"requiredChecks": ["path"]}})
-                assert not result["ok"] and result["exitCode"] == 1
-                result = client.tool("generate_configured", {**base, "lubanDll": luban,
-                    "options": {"outputCodeDir": "MCP Code", "outputDataDir": "MCP Data"}})
-                assert result["ok"], result
-                assert (root / "MCP Data" / "tbitem.json").is_file()
-                print("MCP: protocol, structured schemas, stdin transport and generation passed")
-            finally:
-                client.close()
 
 
 if __name__ == "__main__":

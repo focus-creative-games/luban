@@ -43,11 +43,11 @@ jobs:
       - name: Test
         run: dotnet test src/Luban.Tests/Luban.Tests.csproj -c Release --no-build --logger "console;verbosity=normal"
 
-      - name: Exercise Agent CLI and MCP stdio tools
+      - name: Exercise Agent CLI
         timeout-minutes: 2
         run: |
           python3 tests/codegen/tooling.py
-          python3 tests/scripts/agent-smoke.py --configuration Release --mcp
+          python3 tests/scripts/agent-smoke.py --configuration Release
 
   consumers:
     needs: test

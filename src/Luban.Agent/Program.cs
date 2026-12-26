@@ -35,22 +35,9 @@ namespace Luban.Agent;
 
 internal static class Program
 {
-    private static readonly HashSet<string> s_modes = new(StringComparer.Ordinal)
-    {
-        "validate",
-        "schema",
-        "list-tables",
-        "describe",
-        "capabilities",
-        "profiles",
-        "query",
-        "locate",
-        "snapshot",
-        "diff",
-        "references",
-        "preview",
-        "edit",
-    };
+    private static readonly HashSet<string> s_modes = CommandCatalog
+        .Commands.Select(c => c.Name)
+        .ToHashSet(StringComparer.Ordinal);
     private static readonly JsonSerializerOptions s_input = new(DataInspection.JsonOptions)
     {
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
@@ -156,7 +143,6 @@ internal static class Program
 
         [Option("dryRun")]
         public bool DryRun { get; set; }
-        public string CancelFile { get; set; }
 
         [Option("requestStdin")]
         public bool RequestStdin { get; set; }
@@ -169,6 +155,11 @@ internal static class Program
         string mode = null;
         try
         {
+            if (args.Length == 0 || args.Contains("--help") || args.Contains("-h"))
+            {
+                var command = args.FirstOrDefault(a => s_modes.Contains(a));
+                args = command == null ? ["help"] : ["help", "--name", command];
+            }
             var opts = ParseArgs(args);
             if (opts.RequestStdin)
             {
@@ -177,7 +168,9 @@ internal static class Program
                     throw DataInspection.Usage("--requestStdin must be used alone");
                 }
 
-                opts = FromRequest(Read<InspectionRequest>(Console.In.ReadToEnd(), "request"));
+                var request = Read<InspectionRequest>(Console.In.ReadToEnd(), "request");
+                CommandCatalog.ValidateRequest(request, s_input);
+                opts = FromRequest(request);
             }
             mode = (opts.Mode ?? opts.PositionalMode)?.Trim().ToLowerInvariant();
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -194,6 +187,17 @@ internal static class Program
                 return;
             }
             ValidateModeOptions(opts, mode);
+            if (mode is "help" or "request-schema" or "response-schema")
+            {
+                object result = mode switch
+                {
+                    "help" => CommandCatalog.Help(opts.Name, typeof(Options)),
+                    "request-schema" => CommandCatalog.RequestSchema(opts.Name, s_input),
+                    _ => CommandCatalog.ResponseSchema(DataInspection.JsonOptions),
+                };
+                Exit(AgentResult.Success(mode, result));
+                return;
+            }
             if (string.IsNullOrWhiteSpace(opts.ConfigFile))
             {
                 throw DataInspection.Usage("--conf is required");
@@ -258,7 +262,7 @@ internal static class Program
             throw DataInspection.Usage("changes are only supported by preview/edit");
         }
 
-        if (mode != "edit" && (opts.EditOptionsJson != null || opts.DryRun || opts.CancelFile != null))
+        if (mode != "edit" && (opts.EditOptionsJson != null || opts.DryRun))
         {
             throw DataInspection.Usage("edit options are only supported by edit");
         }
@@ -273,9 +277,9 @@ internal static class Program
             throw DataInspection.Usage("limit is only supported by query/locate/references/diff/preview/edit");
         }
 
-        if (opts.Name != null && mode is not ("schema" or "list-tables" or "describe"))
+        if (opts.Name != null && mode is not ("schema" or "list-tables" or "describe" or "help" or "request-schema"))
         {
-            throw DataInspection.Usage("name is only supported by schema/list-tables/describe");
+            throw DataInspection.Usage("name is only supported by schema/list-tables/describe/help/request-schema");
         }
     }
 
@@ -313,7 +317,6 @@ internal static class Program
                 request.EditOptions == null
                     ? null
                     : JsonSerializer.Serialize(request.EditOptions, DataInspection.JsonOptions),
-            CancelFile = request.CancelFile,
             Limit = request.Limit,
             LogConfig = Path.Combine(AppContext.BaseDirectory, "nlog.xml"),
         };
@@ -336,6 +339,21 @@ internal static class Program
         new
         {
             tool = "Luban.Agent",
+            toolVersion = typeof(Program).Assembly.GetName().Version?.ToString(),
+            commandCatalogVersion = CommandCatalog.Version,
+            discovery = new
+            {
+                help = "help [--name <command>]",
+                requestSchema = "request-schema [--name <command>]",
+                responseSchema = "response-schema",
+            },
+            commands = CommandCatalog.Commands.Select(c => new
+            {
+                c.Name,
+                c.Summary,
+                c.WritesSource,
+                requiresProject = c.RequiredFields.Contains("conf"),
+            }),
             agentResultVersion = AgentResult.FormatVersion,
             schemaJsonVersion = SchemaJsonExporter.FormatVersion,
             validationReportVersion = 1,
@@ -362,7 +380,7 @@ internal static class Program
                 proposedChanges = 1000,
                 diff = 10000,
             },
-            companion = new { generate = "Luban.dll", mcp = "Luban.Mcp" },
+            companion = new { generate = "Luban.dll" },
             exitCodes = new
             {
                 ok = 0,
@@ -552,8 +570,7 @@ internal static class Program
                                 snapshot,
                                 edits,
                                 editOptions,
-                                opts.Limit ?? 1000,
-                                cancellationRequested: () => opts.CancelFile != null && File.Exists(opts.CancelFile)
+                                opts.Limit ?? 1000
                             );
                             Finish(mode, edited.Result, edited.Report);
                             return;
